@@ -212,7 +212,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 #results button .ty{float:right;font-size:10px;color:var(--dim);margin-top:2px}
 #results button.sel{background:rgba(77,163,255,.14)}
 .marine{margin-top:-6px}
-.hwmaps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 12px}.hwmaps a{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;text-decoration:none;color:inherit;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.hwmaps a:hover{background:rgba(255,255,255,.09)}.hwmaps img{width:40px;height:40px}.hwmaps b{font-size:10px;line-height:1.15;overflow-wrap:normal;word-break:keep-all}.hwmaps small{font-size:10px;color:var(--dim)}
+.hwmaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.hwmaps a{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;text-decoration:none;color:inherit;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.hwmaps a:hover{background:rgba(255,255,255,.09)}.hwmaps img{width:40px;height:40px}.hwmaps b{font-size:10px;line-height:1.15;overflow-wrap:normal;word-break:keep-all}.hwmaps small{font-size:10px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -1150,7 +1150,7 @@ async function drawVolcanoes(){
   if(!S.vol||!S.premium)return;await loadVolcanoes();if(!S.vol)return;
   const g=L.layerGroup().addTo(map);VOL.group=g;const now=Date.now();
   for(const v of VOL.list)L.marker([v.la,v.lo],{pane:'storms',icon:volIcon(VCOL[v.lv]||'#ff5a1f')})
-    .bindPopup(`<b>🌋 ${v.n}</b><br><small>${v.al?v.al+' · '+v.lv:t('active')} · ${agoTxt(now-v.ms)}</small><br>${v.url?`<a href="${v.url}" target="_blank" rel="noopener">${t('moreInfo')} ↗</a> · `:''}<a href="${HW}/volcanoeslive/" target="_blank" rel="noopener">VolcanoesLive ↗</a>`).addTo(g);
+    .bindPopup(`<b>🌋 ${v.n}</b><br><small>${v.al?v.al+' · '+v.lv:t('active')} · ${agoTxt(now-v.ms)}</small><br>${v.url?`<a href="${v.url}" target="_blank" rel="noopener">${t('moreInfo')} ↗</a> · `:''}<a href="${HW}/planetwatchlive/#volcanoes" target="_blank" rel="noopener">PlanetWatchLive ↗</a>`).addTo(g);
 }
 
 /* ---------- aurora forecast (NOAA SWPC OVATION, next ~30-90 min) ---------- */
@@ -1166,7 +1166,7 @@ async function drawAurora(){
   if(!S.aur||!S.premium)return;await loadAurora();if(!S.aur)return;
   const g=L.layerGroup();
   for(const [la,lo,p] of AUR.cells)L.rectangle([[la-.5,lo-.5],[la+.5,lo+.5]],{renderer:ovRend,stroke:false,fillColor:aurCol(p),fillOpacity:Math.min(.9,.35+p/50)})
-    .bindPopup(`<b>${t('aurora')}</b><br><small>${p}% ${t('chance')}</small><br><a href="${HW}/auroraskylive/" target="_blank" rel="noopener">${t('openIn')} AuroraSkyLive ↗</a>`).addTo(g);
+    .bindPopup(`<b>${t('aurora')}</b><br><small>${p}% ${t('chance')}</small><br><a href="${HW}/planetwatchlive/#aurora" target="_blank" rel="noopener">${t('openIn')} PlanetWatchLive ↗</a>`).addTo(g);
   if(AUR.group)map.removeLayer(AUR.group);AUR.group=S.aur?g.addTo(map):null;
 }
 setInterval(()=>{if(S.aur){AUR.t=0;drawAurora();}},10*60e3);
@@ -1310,7 +1310,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
-  <div class="sec" style="margin-top:6px">${t('moreMaps')}</div><div class="hwmaps">${[['tectorra','Tectorra',t('quakes')],['wildfirelive','WildfireLive',t('fires')],['volcanoeslive','VolcanoesLive',t('volcanoes')],['auroraskylive','AuroraSkyLive',t('aurora')],['spacestationnow','SpaceStationNow','ISS']].map(([s,n,d])=>`<a href="${HW}/${s}/" target="_blank" rel="noopener"><img src="${HW}/${s}/logo.svg?v=2" alt="" width="40" height="40"><b>${n.replace(/([a-z])([A-Z])/g,'$1<wbr>$2')}</b><small>${d}</small></a>`).join('')}</div>
+  <div class="sec" style="margin-top:6px">${t('moreMaps')}</div><div class="hwmaps">${[['tectorra','Tectorra',t('quakes')],['wildfirelive','WildfireLive',t('fires')],['planetwatchlive','PlanetWatchLive',t('volcanoes')+' · '+t('aurora')+' · '+t('cyclones')]].map(([s,n,d])=>`<a href="${HW}/${s}/" target="_blank" rel="noopener"><img src="${HW}/${s}/logo.svg?v=3" alt="" width="40" height="40"><b>${n.replace(/([a-z])([A-Z])/g,'$1<wbr>$2')}</b><small>${d}</small></a>`).join('')}</div>
   <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.5 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');
 }
