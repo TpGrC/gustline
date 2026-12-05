@@ -212,7 +212,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 #results button .ty{float:right;font-size:10px;color:var(--dim);margin-top:2px}
 #results button.sel{background:rgba(77,163,255,.14)}
 .marine{margin-top:-6px}
-.hwmaps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 12px}.hwmaps a{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;text-decoration:none;color:inherit;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.hwmaps a:hover{background:rgba(255,255,255,.09)}.hwmaps img{width:40px;height:40px}.hwmaps b{font-size:10.5px;line-height:1.1;overflow-wrap:anywhere}.hwmaps small{font-size:10px;color:var(--dim)}
+.hwmaps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 12px}.hwmaps a{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;text-decoration:none;color:inherit;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.hwmaps a:hover{background:rgba(255,255,255,.09)}.hwmaps img{width:40px;height:40px}.hwmaps b{font-size:10px;line-height:1.15;overflow-wrap:normal;word-break:keep-all}.hwmaps small{font-size:10px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -1310,7 +1310,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
-  <div class="sec" style="margin-top:6px">${t('moreMaps')}</div><div class="hwmaps">${[['tectorra','Tectorra',t('quakes')],['wildfirelive','WildfireLive',t('fires')],['volcanoeslive','VolcanoesLive',t('volcanoes')],['auroraskylive','AuroraSkyLive',t('aurora')],['spacestationnow','SpaceStationNow','ISS']].map(([s,n,d])=>`<a href="${HW}/${s}/" target="_blank" rel="noopener"><img src="${HW}/${s}/logo.svg?v=2" alt="" width="40" height="40"><b>${n}</b><small>${d}</small></a>`).join('')}</div>
+  <div class="sec" style="margin-top:6px">${t('moreMaps')}</div><div class="hwmaps">${[['tectorra','Tectorra',t('quakes')],['wildfirelive','WildfireLive',t('fires')],['volcanoeslive','VolcanoesLive',t('volcanoes')],['auroraskylive','AuroraSkyLive',t('aurora')],['spacestationnow','SpaceStationNow','ISS']].map(([s,n,d])=>`<a href="${HW}/${s}/" target="_blank" rel="noopener"><img src="${HW}/${s}/logo.svg?v=2" alt="" width="40" height="40"><b>${n.replace(/([a-z])([A-Z])/g,'$1<wbr>$2')}</b><small>${d}</small></a>`).join('')}</div>
   <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.5 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');
 }
