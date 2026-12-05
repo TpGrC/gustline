@@ -1416,7 +1416,7 @@ window.gustBack=()=>{
   return false;
 };
 if(/[?&]capture=1/.test(location.search))window.__wr={map,S,LAYERS,setIdx,showStep,openForecast,closePanel,switchModel,drawRail,drawLegend,updateLive,drawIso,drawStorms,renderPanel,openPremium};
-sizeAll();updateGeo();applyLang();resetParticles();loadMeta();loadCities(1);if(S.eq)drawQuakes();if(S.fire)drawFires();if(S.ltn)drawLightning();if(S.fly)drawFlights();if(S.ship)drawShips();if(LAYERS[S.layer].tiles)updateLive();
+sizeAll();updateGeo();applyLang();resetParticles();loadMeta();loadCities(1);if(S.eq)drawQuakes();if(S.fire)drawFires();if(S.vol)drawVolcanoes();if(S.aur)drawAurora();if(S.ltn)drawLightning();if(S.fly)drawFlights();if(S.ship)drawShips();if(LAYERS[S.layer].tiles)updateLive();
 }
 </script>
 <script>(function(){var me=false;try{var q=new URLSearchParams(location.search).get('me');if(q==='1')localStorage.setItem('wr_me','1');if(q==='0')localStorage.removeItem('wr_me');me=localStorage.getItem('wr_me')==='1';}catch(e){}
