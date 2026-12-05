@@ -1160,12 +1160,12 @@ async function loadAurora(){
   try{const j=await fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json').then(r=>r.json());
     AUR.cells=j.coordinates.filter(c=>c[2]>=3).map(([x,y,p])=>[y,x>180?x-360:x,p]);AUR.t=Date.now();}catch(e){}
 }
-const aurCol=p=>p<10?'#1fd68a':p<25?'#7dff9a':p<45?'#d6ff5c':p<65?'#ffd34d':'#ff5fa2';
+const aurCol=p=>p<6?'#00e08a':p<12?'#39ff9f':p<25?'#b4ff6a':p<45?'#fff36a':'#ff5fa2';
 async function drawAurora(){
   if(AUR.group){map.removeLayer(AUR.group);AUR.group=null;}
   if(!S.aur||!S.premium)return;await loadAurora();if(!S.aur)return;
   const g=L.layerGroup();
-  for(const [la,lo,p] of AUR.cells)L.rectangle([[la-.5,lo-.5],[la+.5,lo+.5]],{renderer:ovRend,stroke:false,fillColor:aurCol(p),fillOpacity:Math.min(.75,.12+p/90)})
+  for(const [la,lo,p] of AUR.cells)L.rectangle([[la-.5,lo-.5],[la+.5,lo+.5]],{renderer:ovRend,stroke:false,fillColor:aurCol(p),fillOpacity:Math.min(.9,.35+p/50)})
     .bindPopup(`<b>${t('aurora')}</b><br><small>${p}% ${t('chance')}</small><br><a href="${HW}/auroraskylive/" target="_blank" rel="noopener">${t('openIn')} AuroraSkyLive ↗</a>`).addTo(g);
   if(AUR.group)map.removeLayer(AUR.group);AUR.group=S.aur?g.addTo(map):null;
 }
