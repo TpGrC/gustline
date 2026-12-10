@@ -211,6 +211,19 @@ async function watchdog(env) {
 }
 
 
+/* Cron: GitHub runs the WildfireLive data job only a few times a day. Start it when the fire data is older than 40 minutes. */
+async function fireWatchdog(env) {
+  if (!env.GH_TOKEN) return;
+  try {
+    const j = await fetch('https://raw.githubusercontent.com/TpGrC/halewood-site/fire-data/fires.json?nocache=' + Date.now(), { headers: { 'User-Agent': UA } }).then(r => r.json());
+    if ((Date.now() / 1000 - j.t) / 60 < 40) return;
+    const H = { 'User-Agent': UA, Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + String(env.GH_TOKEN).trim() };
+    const runs = await fetch('https://api.github.com/repos/TpGrC/halewood-site/actions/workflows/fires.yml/runs?per_page=3', { headers: H }).then(r => r.json()).catch(() => ({}));
+    if (runs.workflow_runs && runs.workflow_runs.some(x => x.status !== 'completed')) return;
+    await fetch('https://api.github.com/repos/TpGrC/halewood-site/actions/workflows/fires.yml/dispatches', { method: 'POST', headers: H, body: JSON.stringify({ ref: 'main' }) });
+  } catch (e) { }
+}
+
 /* ================= Kyrofix licences: online activation, max 3 PCs per key, blockable keys ================= */
 // Public half of the Halewood key that signs Kyrofix licence keys (the private half never leaves the owner's PC).
 const KYRO_KEY_PUB = '3264b14662072bd73bcb2d78abb98422e2e8bf855c41e439e40afbc449f4b970';
@@ -373,7 +386,7 @@ function kyro(env, op, body) {
 const num = (v, lo, hi) => { const n = parseFloat(v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(watchdog(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); },
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);

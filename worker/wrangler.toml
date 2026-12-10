@@ -8,7 +8,7 @@ keep_vars = true
 
 [triggers]
 # hourly check: if GitHub skipped the forecast update, start it
-crons = ["50 * * * *"]
+crons = ["*/20 * * * *"]
 
 [observability]
 enabled = true
