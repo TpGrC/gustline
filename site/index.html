@@ -380,6 +380,8 @@ map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').
 const pane=(n,z,blend)=>{const p=map.createPane(n);p.style.zIndex=z;p.style.pointerEvents='none';if(blend&&!TABLET)p.style.mixBlendMode=blend;return p;};
 pane('land',200);pane('wx',350);pane('relief',380,'multiply');pane('lines',420);pane('flow',430);pane('labels',450);pane('storms',460).style.pointerEvents='auto';
 const lineRenderer=L.canvas({pane:'lines',padding:0.3});
+/* terrain: Esri hillshade blended over the map so mountains and valleys show through the weather */
+if(!TABLET){map.getPane('relief').style.filter='contrast(1.35)';L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{pane:'relief',maxNativeZoom:13,maxZoom:16,opacity:1,keepBuffer:2,attribution:'Terrain &copy; Esri'}).addTo(map);}
 /* coastlines + borders: Natural Earth 1:50m when zoomed out, 1:10m (much more detailed) from zoom 5 */
 const splitDateline=ml=>{const out=[];for(const ln of ml){let cur=[ln[0]];for(let i=1;i<ln.length;i++){if(Math.abs(ln[i][0]-ln[i-1][0])>180){if(cur.length>1)out.push(cur);cur=[];}cur.push(ln[i]);}if(cur.length>1)out.push(cur);}return out;};
 const GEO={},LAND={};
@@ -589,7 +591,7 @@ function drawFieldCPU(){
 function drawCities(){
   L.DomUtil.setPosition(lc,map.containerPointToLayerPoint([0,0]));
   lctx.setTransform(DPR,0,0,DPR,0,0);lctx.clearRect(0,0,W,H);
-  const z=map.getZoom(),boxes=[],T=S.cur&&S.cur.t.a,lim=z<3?700:z<4?2500:z<5?6000:z<6?14000:1e9;
+  const z=map.getZoom(),boxes=[],T=S.cur&&S.cur.t.a,lim=z<3?25:z<3.5?60:z<4?110:z<4.5?220:z<5?450:z<5.5?1000:z<6?2500:z<6.5?6000:z<7?14000:1e9,gap=z<4?30:z<5?20:z<6?10:4;
   if(z>=5&&!CITY2){CITY2=true;loadCities(2);}
   const b=map.getBounds(),la0=b.getSouth()-1,la1=b.getNorth()+1,lo0=b.getWest()-1,lo1=b.getEast()+1,whole=lo1-lo0>=360;
   const list=S.favs.map(f=>[f.lat,f.lon,'★ '+f.n,1]);let drawn=0;
@@ -609,7 +611,7 @@ function drawCities(){
       const q=map.latLngToContainerPoint([la,lo+dx]);
       if(q.x<-40||q.y<-20||q.x>W+40||q.y>H+20)continue;
       lctx.font='500 11px Inter,system-ui,sans-serif';
-      const w=Math.max(lctx.measureText(name).width,22)+8,b=[q.x-w/2,q.y-13,q.x+w/2,q.y+15];
+      const w=Math.max(lctx.measureText(name).width,22)+8+(fav?0:gap*2),b=[q.x-w/2,q.y-13-(fav?0:gap),q.x+w/2,q.y+15+(fav?0:gap)];
       if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;
       boxes.push(b);drawn++;
       lctx.lineWidth=2.6;lctx.strokeStyle='rgba(8,12,16,.6)';lctx.fillStyle=fav?'#ffd76a':'rgba(255,255,255,.93)';
