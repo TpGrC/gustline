@@ -412,6 +412,22 @@ export default {
       if (op && serial) { await kyro(env, op, { serial }); return Response.redirect(new URL('/admin#kyrofix', req.url).toString(), 302); }
       return kyro(env, 'list');
     }
+    if (url.pathname === '/hw/contact') {   // halewoodsystems.com forms (sales, support, billing) -> Halewood Mail inbox
+      const site = ['https://halewoodsystems.com', 'https://www.halewoodsystems.com'];
+      const o = req.headers.get('Origin') || '', h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': site.includes(o) ? o : site[0], 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST' };
+      if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+      if (req.method !== 'POST') return new Response('POST only', { status: 405, headers: h });
+      const b = await req.json().catch(() => ({})), c = (v, n) => String(v || '').replace(/\r/g, '').trim().slice(0, n);
+      if (b.website) return new Response('{"ok":true}', { headers: h });   // honeypot
+      const name = c(b.name, 120), email = c(b.email, 160), msg = c(b.message, 8000), topic = ['sales', 'support', 'billing', 'contact'].includes(b.topic) ? b.topic : 'contact';
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || msg.length < 5) return new Response('{"ok":false,"error":"missing"}', { status: 400, headers: h });
+      const ip = req.headers.get('CF-Connecting-IP') || '', key = new Request('https://rl.local/' + encodeURIComponent(ip));
+      if (await caches.default.match(key)) return new Response('{"ok":false,"error":"wait"}', { status: 429, headers: h });
+      ctx.waitUntil(caches.default.put(key, new Response('1', { headers: { 'Cache-Control': 'max-age=30' } })));
+      const extra = ['company', 'country', 'product', 'seats', 'phone', 'lang', 'page'].map(k => b[k] ? `${k}: ${c(b[k], 200)}` : '').filter(Boolean).join('\n');
+      await box(env, { op: 'add', box: 'in', frm: `${name} <${email}>`, rcpt: `${topic}@${MAIL_DOMAIN}`, subject: `[Website · ${topic}] ${c(b.subject, 160) || name}`, text: `${msg}\n\n---\nFrom: ${name} <${email}>\n${extra}`, html: '', files: [], msgid: '' });
+      return new Response('{"ok":true}', { headers: h });
+    }
     if (url.hostname.startsWith('mail.')) return mailApp(req, env, url);
     if (url.pathname.startsWith('/admin/mail')) return mailAdmin(req, env, url);
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
