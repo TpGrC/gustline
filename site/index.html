@@ -381,6 +381,8 @@ const curLev=()=>{const l=S.lev;if(!l||!levFor(S.layer).includes(l)||!S.meta||!S
 const COARSE=matchMedia('(pointer:coarse)').matches||innerWidth<=700;
 const TABLET=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)>=600;   // big touch screens: lighter GPU load
 const fitZoom=()=>Math.max(2,Math.ceil(Math.log2(Math.max(innerWidth,innerHeight*1.2)/256)*4)/4);   // never show the world twice
+/* Leaflet draws its canvas layers at 2x on any high-DPI screen; on big monitors that means huge canvases and laggy pan/zoom */
+if(innerWidth*innerHeight>1.2e6||(devicePixelRatio||1)<1.5)L.Browser.retina=false;
 const map=L.map('map',{zoomControl:false,zoomSnap:0.25,minZoom:fitZoom(),maxZoom:11,maxBounds:[[-86,-180],[86,180]],maxBoundsViscosity:1,fadeAnimation:false})
   .setView(...(()=>{const h=location.hash.slice(1).split(',').map(Number);return h.length>=3&&h.slice(0,3).every(isFinite)?[[h[0],h[1]],h[2]]:[store.get('view',[38,22])||[38,22],store.get('zoom',mobile()?3:4)];})());
 map.getContainer().style.background='#1d232b';   // sea
@@ -388,7 +390,7 @@ addEventListener('resize',()=>{map.setMinZoom(fitZoom());if(map.getZoom()<fitZoo
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('<b>Windrova</b> by <a href="https://www.youtube.com/@HalewoodSystems" target="_blank" rel="noopener">Halewood Systems</a> · Models: NOAA GFS, ECMWF (CC BY 4.0) · Forecast: MET Norway (CC BY 4.0) · Places: GeoNames, © OpenStreetMap · Map: Natural Earth · <a href="/weather/">Cities</a>');
 const pane=(n,z,blend)=>{const p=map.createPane(n);p.style.zIndex=z;p.style.pointerEvents='none';if(blend&&!TABLET)p.style.mixBlendMode=blend;return p;};
 pane('land',200);pane('photo',210);pane('wx',350);pane('sea',360);pane('relief',380,'multiply');pane('lines',420);pane('flow',430);pane('labels',450);pane('storms',460).style.pointerEvents='auto';
-const lineRenderer=L.canvas({pane:'lines',padding:0.5});
+const lineRenderer=L.canvas({pane:'lines',padding:0.15});
 /* weather colours get more see-through as you zoom in, so the ground shows */
 const wxFade=()=>{const z=map.getZoom();map.getPane('wx').style.opacity=z<6?'0.62':z<8?'0.52':'0.42';};map.on('zoomend',wxFade);wxFade();
 /* real Earth underneath: Sentinel-2 cloudless satellite mosaic (EOX, CC BY 4.0), the weather is drawn see-through on top */
@@ -399,7 +401,7 @@ if(false){map.getPane('relief').style.filter='contrast(1.35)';L.tileLayer('https
 /* coastlines + borders: Natural Earth 1:50m when zoomed out, 1:10m (much more detailed) from zoom 5 */
 const splitDateline=ml=>{const out=[];for(const ln of ml){let cur=[ln[0]];for(let i=1;i<ln.length;i++){if(Math.abs(ln[i][0]-ln[i-1][0])>180){if(cur.length>1)out.push(cur);cur=[];}cur.push(ln[i]);}if(cur.length>1)out.push(cur);}return out;};
 const GEO={},LAND={};
-const landRenderer=L.canvas({pane:'land',padding:0.5});const seaRenderer=L.canvas({pane:'sea',padding:0.5});
+const landRenderer=L.canvas({pane:'land',padding:0.15});const seaRenderer=L.canvas({pane:'sea',padding:0.15});
 // Natural Earth rings that cross the dateline: unwrap them (no stripes) and add a copy on the other side
 function unwrapLand(fc){
   const extra=[];
@@ -425,7 +427,7 @@ function landLayer(res){
     // sea: the whole world with every land outline cut out, laid softly over the weather so water reads darker and bluer than land
     const holes=[];for(const f of fc.features){const g=f.geometry;const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];for(const pl of ps)holes.push(pl[0]);}
     const sea=L.geoJSON({type:'Polygon',coordinates:[[[-540,-90],[540,-90],[540,90],[-540,90],[-540,-90]],...holes]},{pane:'sea',renderer:seaRenderer,interactive:false,smoothFactor:1.2,style:{stroke:false,fillColor:'#06142e',fillOpacity:0}});
-    return L.layerGroup([L.geoJSON(fc,{pane:'land',renderer:landRenderer,interactive:false,smoothFactor:1.2,style:{stroke:false,fillColor:'#3a4048',fillOpacity:1}}),sea]);});
+    return L.layerGroup([L.geoJSON(fc,{pane:'land',renderer:landRenderer,interactive:false,smoothFactor:1.2,style:{stroke:false,fillColor:'#3a4048',fillOpacity:1}})]);});
   return LAND[res];
 }
 let landCur=null;
@@ -568,8 +570,8 @@ async function showStep(i){
 
 /* ---------- draw ---------- */
 function sizeAll(){
-  const s=map.getSize();W=s.x;H=s.y;DPR=Math.min(TABLET?1:COARSE?1.5:2,devicePixelRatio||1);
-  const fd=TABLET?0.5:COARSE?0.75:1;
+  const s=map.getSize();W=s.x;H=s.y;DPR=Math.min(TABLET?1:COARSE?1.5:2,devicePixelRatio||1,Math.sqrt(3.2e6/Math.max(1,W*H)));DPR=Math.max(DPR,0.75);
+  const fd=TABLET?0.5:COARSE?0.75:Math.min(1,Math.sqrt(1.6e6/Math.max(1,W*H)));
   for(const[c,r]of[[glc,fd],[pc,DPR],[lc,DPR],[ic,DPR]]){const w=Math.round(W*r),h=Math.round(H*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}c.style.width=W+'px';c.style.height=H+'px';}
 }
 let colLon=new Float32Array(0),rowLat=new Float32Array(0);
@@ -1365,7 +1367,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
-  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8.1 · Halewood Systems</span></div>`;
+  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8.2 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');enhanceSelects($('setcard'));
 }
 $('gear').onclick=openSettings;
