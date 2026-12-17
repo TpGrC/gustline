@@ -528,10 +528,10 @@ export default {
     }
     if (url.hostname.startsWith('mail.')) return mailApp(req, env, url);
     if (url.pathname.startsWith('/admin/mail')) return mailAdmin(req, env, url);
-    if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-
     if (url.pathname.startsWith('/acct/')) { try { return await accountApi(req, env, url); } catch (e) { const o = req.headers.get('Origin') || ''; return new Response(JSON.stringify({ ok: false, error: 'server', detail: String(e && e.message || e).slice(0, 200) }), { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : 'https://windrova.com' } }); } }
     if (url.pathname === '/gumroad/ping' && req.method === 'POST') return gumroadPing(req, env);
+    if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+
     if (url.pathname === '/health') return cors(req, new Response('ok'));
     if (url.pathname === '/admin') return adminPage(req, env);
 
