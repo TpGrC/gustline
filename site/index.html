@@ -213,6 +213,14 @@ body:not(.sales) #donBtn{margin-left:auto}
 #results button.sel{background:rgba(77,163,255,.14)}
 .marine{margin-top:-6px}
 .hwmaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.hwmaps a{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;text-decoration:none;color:inherit;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.hwmaps a:hover{background:rgba(255,255,255,.09)}.hwmaps img{width:40px;height:40px}.hwmaps b{font-size:10px;line-height:1.15;overflow-wrap:normal;word-break:keep-all}.hwmaps small{font-size:10px;color:var(--dim)}
+.dd{position:relative;max-width:55%}
+.ddb{display:flex;align-items:center;gap:8px;background:#1b222b;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:14px Inter,sans-serif;cursor:pointer;max-width:100%}
+.ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd.open .ddb{border-color:var(--acc)}
+.ddl{display:none;position:fixed;z-index:3000;overflow:auto;background:#1b222b;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px}
+.ddl.show{display:block}
+.ddi{display:block;width:100%;text-align:left;background:none;border:0;color:#e9eef3;font:14px Inter,sans-serif;padding:9px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.ddi:hover{background:#26303b}.ddi.on{background:#2b5d8f;color:#fff}
 </style>
 </head>
 <body>
@@ -1309,6 +1317,32 @@ $('locate').onclick=()=>{
   navigator.geolocation.getCurrentPosition(pos=>{hideToast();const{latitude:la,longitude:lo}=pos.coords;map.flyTo([la,lo],8,{duration:1});openForecast(la,lo);},()=>toast(t('locBlocked')),{timeout:10000});
 };
 
+
+/* ---------- custom dropdowns (native <select> popups closed right after opening on some devices) ---------- */
+function closeDD(){document.querySelectorAll('.dd.open').forEach(d=>{d.classList.remove('open');d.querySelector('.ddb').setAttribute('aria-expanded','false');});document.querySelectorAll('.ddl.show').forEach(l=>l.classList.remove('show'));}
+function enhanceSelects(root){
+  document.querySelectorAll('body>.ddl').forEach(l=>{if(!document.contains(l._sel))l.remove();});
+  root.querySelectorAll('.row select').forEach(sel=>{
+    if(sel.dataset.dd)return;sel.dataset.dd='1';
+    const dd=document.createElement('div');dd.className='dd';
+    const btn=document.createElement('button');btn.type='button';btn.className='ddb';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+    const o=sel.options[sel.selectedIndex];
+    btn.innerHTML='<span></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>';btn.firstChild.textContent=o?o.textContent:'';
+    const list=document.createElement('div');list.className='ddl';list.setAttribute('role','listbox');list._sel=sel;list.addEventListener('click',e=>e.stopPropagation());
+    [...sel.options].forEach((op,i)=>{const it=document.createElement('button');it.type='button';it.className='ddi'+(i===sel.selectedIndex?' on':'');it.setAttribute('role','option');it.textContent=op.textContent;
+      it.addEventListener('click',e=>{e.stopPropagation();closeDD();if(sel.selectedIndex!==i){sel.selectedIndex=i;sel.dispatchEvent(new Event('change',{bubbles:true}));}});list.appendChild(it);});
+    btn.addEventListener('click',e=>{e.stopPropagation();const open=!dd.classList.contains('open');closeDD();if(!open)return;
+      dd.classList.add('open');list.classList.add('show');btn.setAttribute('aria-expanded','true');
+      const r=btn.getBoundingClientRect(),below=innerHeight-r.bottom-8,above=r.top-8,up=below<220&&above>below,h=Math.min(260,Math.max(120,up?above:below));
+      list.style.maxHeight=h+'px';list.style.minWidth=r.width+'px';list.style.right=Math.max(8,innerWidth-r.right)+'px';
+      if(up){list.style.top='auto';list.style.bottom=(innerHeight-r.top+4)+'px';}else{list.style.bottom='auto';list.style.top=(r.bottom+4)+'px';}
+      const on=list.querySelector('.on');if(on)list.scrollTop=on.offsetTop-h/2;});
+    sel.style.display='none';sel.after(dd);dd.append(btn);document.body.appendChild(list);
+  });
+  root.addEventListener('scroll',closeDD,{passive:true});
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeDD();});
+addEventListener('resize',closeDD);
 /* ---------- settings + premium ---------- */
 function openSettings(){
   const opt=(arr,sel)=>arr.map((o,i)=>`<option value="${i}" ${i===sel?'selected':''}>${o}</option>`).join('');
@@ -1321,8 +1355,8 @@ function openSettings(){
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
   <div class="sec" style="margin-top:6px">${t('moreMaps')}</div><div class="hwmaps">${[['tectorra','Tectorra',t('quakes')],['wildfirelive','WildfireLive',t('fires')],['planetwatchlive','PlanetWatchLive',t('volcanoes')+' · '+t('aurora')+' · '+t('cyclones')]].map(([s,n,d])=>`<a href="${HW}/${s}/" target="_blank" rel="noopener"><img src="${HW}/${s}/logo.svg?v=3" alt="" width="40" height="40"><b>${n.replace(/([a-z])([A-Z])/g,'$1<wbr>$2')}</b><small>${d}</small></a>`).join('')}</div>
-  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.5 · Halewood Systems</span></div>`;
-  $('settings').classList.add('show');
+  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.6 · Halewood Systems</span></div>`;
+  $('settings').classList.add('show');enhanceSelects($('setcard'));
 }
 $('gear').onclick=openSettings;
 $('settings').addEventListener('click',e=>{if(e.target===$('settings')||e.target.closest('[data-x]'))$('settings').classList.remove('show');if(e.target.id==='sPrem'){$('settings').classList.remove('show');openPremium();}if(e.target.id==='sInstall'&&installEvt){installEvt.prompt();installEvt=null;$('settings').classList.remove('show');}if(e.target.id==='sFlow'){S.flow=!S.flow;store.set('flow',S.flow);drawRail();openSettings();}});
