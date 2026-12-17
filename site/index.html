@@ -419,7 +419,7 @@ function unwrapLand(fc){
 function thinLine(c,tol){if(c.length<8)return c;const o=[c[0]];let [px,py]=c[0];for(let i=1;i<c.length-1;i++){const x=c[i][0],y=c[i][1];if(Math.abs(x-px)>tol||Math.abs(y-py)>tol){o.push(c[i]);px=x;py=y;}}o.push(c[c.length-1]);return o;}
 function thinGeom(g,tol){if(!g)return g;const t=g.type,c=g.coordinates;
   if(t==='LineString')g.coordinates=thinLine(c,tol);else if(t==='MultiLineString'||t==='Polygon')g.coordinates=c.map(r=>thinLine(r,tol));else if(t==='MultiPolygon')g.coordinates=c.map(p=>p.map(r=>thinLine(r,tol)));return g;}
-const THIN={'10m':0.02,'50m':0};
+const THIN={'10m':0.03,'50m':0};
 function landLayer(res){
   if(LAND[res])return LAND[res];
   LAND[res]=fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-${res}.json`).then(r=>r.json()).then(tp=>{
@@ -435,13 +435,28 @@ function updateLand(){const res='50m'; // fill only: the 50m outline is enough u
 if(landCur===res)return;landCur=res;
   landLayer(res).then(g=>{if(landCur!==res)return;for(const k in LAND)LAND[k].then(x=>{if(x!==g)map.removeLayer(x);});g.addTo(map);}).catch(()=>{landCur=null;});}
 map.on('zoomend',updateLand);
+/* coast + border lines, cut into 30° cells: only cells near the view are on the map, so zooming re-projects a few cells, not the whole world */
+const CellLines=L.Layer.extend({
+  initialize(cells){this._cells=cells;},
+  onAdd(map){this._map=map;map.on('moveend',this._upd,this);this._upd();},
+  onRemove(map){map.off('moveend',this._upd,this);for(const c of this._cells)if(c.on){map.removeLayer(c.g);c.on=false;}},
+  _upd(){const m=this._map;if(!m)return;const vb=m.getBounds().pad(0.6);
+    for(const c of this._cells){const v=vb.intersects(c.b);if(v&&!c.on){c.g.addTo(m);c.on=true;}else if(!v&&c.on){m.removeLayer(c.g);c.on=false;}}}
+});
 function geoLayer(res){
   if(GEO[res])return GEO[res];
   GEO[res]=fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-${res}.json`).then(r=>r.json()).then(tp=>{
-    const o=tp.objects.countries,coast=topojson.mesh(tp,o,(a,b)=>a===b),border=topojson.mesh(tp,o,(a,b)=>a!==b);if(THIN[res]){thinGeom(coast,THIN[res]);thinGeom(border,THIN[res]);}
-    const opt=(c,w,op)=>({pane:'lines',renderer:lineRenderer,interactive:false,smoothFactor:1.2,style:{color:c,weight:w,opacity:op,fill:false}});
-    return L.layerGroup([L.geoJSON({type:'MultiLineString',coordinates:splitDateline(coast.coordinates)},opt('#0b0f14',1.1,0.75)),
-      L.geoJSON({type:'MultiLineString',coordinates:splitDateline(border.coordinates)},Object.assign(opt('#0b0f14',0.8,0.55),{style:{color:'#0b0f14',weight:0.8,opacity:0.55,dashArray:'3 2',fill:false}}))]);
+    const o=tp.objects.countries,coast=topojson.mesh(tp,o,(a,b)=>a===b),border=topojson.mesh(tp,o,(a,b)=>a!==b);
+    if(THIN[res]){thinGeom(coast,THIN[res]);thinGeom(border,THIN[res]);}
+    const opt=(c,w,op,dash)=>({pane:'lines',renderer:lineRenderer,interactive:false,smoothFactor:1.5,style:{color:c,weight:w,opacity:op,fill:false,dashArray:dash||null}});
+    const cells={};
+    const put=(lines,kind)=>{for(const l of lines){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of l){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+      const k=Math.floor((x0+x1)/60)+','+Math.floor((y0+y1)/60);const c=cells[k]||(cells[k]={x0,x1,y0,y1,coast:[],border:[]});
+      c.x0=Math.min(c.x0,x0);c.x1=Math.max(c.x1,x1);c.y0=Math.min(c.y0,y0);c.y1=Math.max(c.y1,y1);c[kind].push(l);}};
+    put(splitDateline(coast.coordinates),'coast');put(splitDateline(border.coordinates),'border');
+    return new CellLines(Object.values(cells).map(c=>({b:L.latLngBounds([c.y0,c.x0],[c.y1,c.x1]),on:false,g:L.layerGroup([
+      ...(c.coast.length?[L.geoJSON({type:'MultiLineString',coordinates:c.coast},opt('#0b0f14',1.1,0.75))]:[]),
+      ...(c.border.length?[L.geoJSON({type:'MultiLineString',coordinates:c.border},opt('#0b0f14',0.8,0.55,'3 2'))]:[])])})));
   });
   return GEO[res];
 }
@@ -1367,7 +1382,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
-  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8.2 · Halewood Systems</span></div>`;
+  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8.3 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');enhanceSelects($('setcard'));
 }
 $('gear').onclick=openSettings;
