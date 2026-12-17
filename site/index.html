@@ -429,7 +429,8 @@ function landLayer(res){
   return LAND[res];
 }
 let landCur=null;
-function updateLand(){const res=map.getZoom()>=5?'10m':'50m';if(landCur===res)return;landCur=res;
+function updateLand(){const res='50m'; // fill only: the 50m outline is enough under the detailed 10m lines and keeps zooming smooth
+if(landCur===res)return;landCur=res;
   landLayer(res).then(g=>{if(landCur!==res)return;for(const k in LAND)LAND[k].then(x=>{if(x!==g)map.removeLayer(x);});g.addTo(map);}).catch(()=>{landCur=null;});}
 map.on('zoomend',updateLand);
 function geoLayer(res){
@@ -1364,7 +1365,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
-  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8 · Halewood Systems</span></div>`;
+  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8.1 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');enhanceSelects($('setcard'));
 }
 $('gear').onclick=openSettings;
