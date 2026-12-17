@@ -221,6 +221,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 .ddl.show{display:block}
 .ddi{display:block;width:100%;text-align:left;background:none;border:0;color:#e9eef3;font:14px Inter,sans-serif;padding:9px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .ddi:hover{background:#26303b}.ddi.on{background:#2b5d8f;color:#fff}
+.rsec{font:700 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#f5b83d;padding:6px 10px 4px}
 </style>
 </head>
 <body>
@@ -387,17 +388,18 @@ addEventListener('resize',()=>{map.setMinZoom(fitZoom());if(map.getZoom()<fitZoo
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('<b>Windrova</b> by <a href="https://www.youtube.com/@HalewoodSystems" target="_blank" rel="noopener">Halewood Systems</a> · Models: NOAA GFS, ECMWF (CC BY 4.0) · Forecast: MET Norway (CC BY 4.0) · Places: GeoNames, © OpenStreetMap · Map: Natural Earth · <a href="/weather/">Cities</a>');
 const pane=(n,z,blend)=>{const p=map.createPane(n);p.style.zIndex=z;p.style.pointerEvents='none';if(blend&&!TABLET)p.style.mixBlendMode=blend;return p;};
 pane('land',200);pane('photo',210);pane('wx',350);pane('sea',360);pane('relief',380,'multiply');pane('lines',420);pane('flow',430);pane('labels',450);pane('storms',460).style.pointerEvents='auto';
-const lineRenderer=L.canvas({pane:'lines',padding:0.3});
+const lineRenderer=L.canvas({pane:'lines',padding:0.5});
 /* weather colours get more see-through as you zoom in, so the ground shows */
 const wxFade=()=>{const z=map.getZoom();map.getPane('wx').style.opacity=z<6?'0.62':z<8?'0.52':'0.42';};map.on('zoomend',wxFade);wxFade();
 /* real Earth underneath: Sentinel-2 cloudless satellite mosaic (EOX, CC BY 4.0), the weather is drawn see-through on top */
-L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{pane:'photo',maxNativeZoom:14,maxZoom:16,keepBuffer:2,attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (Copernicus Sentinel data 2016)'}).addTo(map);
+L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{pane:'photo',maxNativeZoom:4,maxZoom:16,keepBuffer:1,updateWhenZooming:false}).addTo(map);
+L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{pane:'photo',maxNativeZoom:14,maxZoom:16,keepBuffer:4,updateWhenZooming:false,attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (Copernicus Sentinel data 2016)'}).addTo(map);
 /* terrain: Esri hillshade blended over the map so mountains and valleys show through the weather */
-if(false){map.getPane('relief').style.filter='contrast(1.35)';L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{pane:'relief',maxNativeZoom:13,maxZoom:16,opacity:1,keepBuffer:2,attribution:'Terrain &copy; Esri'}).addTo(map);}
+if(false){map.getPane('relief').style.filter='contrast(1.35)';L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{pane:'relief',maxNativeZoom:13,maxZoom:16,opacity:1,keepBuffer:4,updateWhenZooming:false,attribution:'Terrain &copy; Esri'}).addTo(map);}
 /* coastlines + borders: Natural Earth 1:50m when zoomed out, 1:10m (much more detailed) from zoom 5 */
 const splitDateline=ml=>{const out=[];for(const ln of ml){let cur=[ln[0]];for(let i=1;i<ln.length;i++){if(Math.abs(ln[i][0]-ln[i-1][0])>180){if(cur.length>1)out.push(cur);cur=[];}cur.push(ln[i]);}if(cur.length>1)out.push(cur);}return out;};
 const GEO={},LAND={};
-const landRenderer=L.canvas({pane:'land',padding:0.3});const seaRenderer=L.canvas({pane:'sea',padding:0.3});
+const landRenderer=L.canvas({pane:'land',padding:0.5});const seaRenderer=L.canvas({pane:'sea',padding:0.5});
 // Natural Earth rings that cross the dateline: unwrap them (no stripes) and add a copy on the other side
 function unwrapLand(fc){
   const extra=[];
@@ -411,10 +413,15 @@ function unwrapLand(fc){
   if(extra.length)fc.features.push({type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:extra}});
   return fc;
 }
+/* thin very detailed outlines once at load: drops points closer than tol degrees, so zoom/pan stay smooth */
+function thinLine(c,tol){if(c.length<8)return c;const o=[c[0]];let [px,py]=c[0];for(let i=1;i<c.length-1;i++){const x=c[i][0],y=c[i][1];if(Math.abs(x-px)>tol||Math.abs(y-py)>tol){o.push(c[i]);px=x;py=y;}}o.push(c[c.length-1]);return o;}
+function thinGeom(g,tol){if(!g)return g;const t=g.type,c=g.coordinates;
+  if(t==='LineString')g.coordinates=thinLine(c,tol);else if(t==='MultiLineString'||t==='Polygon')g.coordinates=c.map(r=>thinLine(r,tol));else if(t==='MultiPolygon')g.coordinates=c.map(p=>p.map(r=>thinLine(r,tol)));return g;}
+const THIN={'10m':0.02,'50m':0};
 function landLayer(res){
   if(LAND[res])return LAND[res];
   LAND[res]=fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-${res}.json`).then(r=>r.json()).then(tp=>{
-    const fc=unwrapLand(topojson.feature(tp,tp.objects.land));
+    const fc=unwrapLand(topojson.feature(tp,tp.objects.land));if(THIN[res])fc.features.forEach(f=>thinGeom(f.geometry,THIN[res]));
     // sea: the whole world with every land outline cut out, laid softly over the weather so water reads darker and bluer than land
     const holes=[];for(const f of fc.features){const g=f.geometry;const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];for(const pl of ps)holes.push(pl[0]);}
     const sea=L.geoJSON({type:'Polygon',coordinates:[[[-540,-90],[540,-90],[540,90],[-540,90],[-540,-90]],...holes]},{pane:'sea',renderer:seaRenderer,interactive:false,smoothFactor:1.2,style:{stroke:false,fillColor:'#06142e',fillOpacity:0}});
@@ -428,7 +435,7 @@ map.on('zoomend',updateLand);
 function geoLayer(res){
   if(GEO[res])return GEO[res];
   GEO[res]=fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-${res}.json`).then(r=>r.json()).then(tp=>{
-    const o=tp.objects.countries,coast=topojson.mesh(tp,o,(a,b)=>a===b),border=topojson.mesh(tp,o,(a,b)=>a!==b);
+    const o=tp.objects.countries,coast=topojson.mesh(tp,o,(a,b)=>a===b),border=topojson.mesh(tp,o,(a,b)=>a!==b);if(THIN[res]){thinGeom(coast,THIN[res]);thinGeom(border,THIN[res]);}
     const opt=(c,w,op)=>({pane:'lines',renderer:lineRenderer,interactive:false,smoothFactor:1.2,style:{color:c,weight:w,opacity:op,fill:false}});
     return L.layerGroup([L.geoJSON({type:'MultiLineString',coordinates:splitDateline(coast.coordinates)},opt('#0b0f14',1.1,0.75)),
       L.geoJSON({type:'MultiLineString',coordinates:splitDateline(border.coordinates)},Object.assign(opt('#0b0f14',0.8,0.55),{style:{color:'#0b0f14',weight:0.8,opacity:0.55,dashArray:'3 2',fill:false}}))]);
@@ -749,15 +756,17 @@ function setOv(id){ // only one overlay at a time; same button again turns it of
 }
 const svg=p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;
 function drawRail(){
-  $('rail').innerHTML=Object.entries(LAYERS).filter(([k,L])=>!L.hidden&&layerOK(L)).map(([k,L])=>
-    `<button data-l="${k}" class="${k===S.layer&&!anyOv()?'on':''}" aria-pressed="${k===S.layer&&!anyOv()}">${svg(L.icon)}<span class="lbl">${t(L.k)}</span>${L.premium&&!S.premium?`<span class="lock">${t('locked').toUpperCase()}</span>`:''}</button>`).join('')
+  const lay=prem=>Object.entries(LAYERS).filter(([k,L])=>!L.hidden&&layerOK(L)&&!!L.premium===prem).map(([k,L])=>
+    `<button data-l="${k}" class="${k===S.layer&&!anyOv()?'on':''}" aria-pressed="${k===S.layer&&!anyOv()}">${svg(L.icon)}<span class="lbl">${t(L.k)}</span>${L.premium&&!S.premium?`<span class="lock">${t('locked').toUpperCase()}</span>`:''}</button>`).join('');
+  $('rail').innerHTML=lay(false)
     +(levFor(S.layer).length>1&&S.meta&&S.meta.vars&&S.meta.vars.includes('u8')?`<hr><div class="alt" title="${t('altitude')}">${LEVELS.filter(x=>levFor(S.layer).includes(x[0])).map(x=>`<button data-lev="${x[0]}" class="${curLev()===x[0]?'on':''}">${x[0]?x[1]:t('surface')}${x[2]?`<small>${x[2]}</small>`:''}</button>`).join('')}</div>`:'')
     +(['wind','wave','period'].includes(LAYERS[S.layer].kind)?`<hr><button id="flowBtn" class="${S.flow?'on':''}" aria-pressed="${S.flow}">${svg('<path d="M3 7c4-3 8 3 12 0s4-2 6-1M3 13c4-3 8 3 12 0s4-2 6-1M3 19c4-3 8 3 12 0"/>')}<span class="lbl">${t('particles')}</span></button>`:'<hr>')
+    +`<button id="eqBtn" class="${S.eq?'on':''}" aria-pressed="${S.eq}">${svg('<path d="M2 12h4l2-5 3 10 3-14 3 13 2-4h3"/>')}<span class="lbl">${t('quakes')}</span></button>`
+    +`<button id="fireBtn" class="${S.fire?'on':''}" aria-pressed="${S.fire}">${svg('<path d="M12 22c4 0 7-3 7-7 0-5-5-7-4-13-3 2-5 5-5 8-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 7 7z"/>')}<span class="lbl">${t('fires')}</span></button>`
+    +`<hr><div class="rsec">${t('premium')}</div>`+lay(true)
     +`<button id="isoBtn" class="${S.iso&&S.premium?'on':''}" aria-pressed="${S.iso&&S.premium}">${svg('<path d="M3 17c3-5 6-7 9-7s6 2 9 7M5 13c2-4 4-6 7-6s5 2 7 6M8 9c1-2 2-3 4-3s3 1 4 3"/>')}<span class="lbl">${t('isobars')}</span>${S.premium?'':`<span class="lock">${t('locked').toUpperCase()}</span>`}</button>`
     +`<button id="tcBtn" class="${S.tc&&S.premium?'on':''}" aria-pressed="${S.tc&&S.premium}">${svg('<path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M12 3c-5 0-8 3.5-8 7 3-3 6-3 8-2M12 21c5 0 8-3.5 8-7-3 3-6 3-8 2"/>')}<span class="lbl">${t('cyclones')}${TC.n?` (${TC.n})`:''}</span>${S.premium?'':`<span class="lock">${t('locked').toUpperCase()}</span>`}</button>`
     +`<button id="ltnBtn" class="${S.ltn&&S.premium?'on':''}" aria-pressed="${S.ltn&&S.premium}">${svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}<span class="lbl">${t('lightning')}</span>${S.premium?'':`<span class="lock">${t('locked').toUpperCase()}</span>`}</button>`
-    +`<button id="eqBtn" class="${S.eq?'on':''}" aria-pressed="${S.eq}">${svg('<path d="M2 12h4l2-5 3 10 3-14 3 13 2-4h3"/>')}<span class="lbl">${t('quakes')}</span></button>`
-    +`<button id="fireBtn" class="${S.fire?'on':''}" aria-pressed="${S.fire}">${svg('<path d="M12 22c4 0 7-3 7-7 0-5-5-7-4-13-3 2-5 5-5 8-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 7 7z"/>')}<span class="lbl">${t('fires')}</span></button>`
     +`<button id="volBtn" class="${S.vol&&S.premium?'on':''}" aria-pressed="${S.vol&&S.premium}">${svg('<path d="M3 21l6-9h6l6 9z"/><path d="M10 12c-1-3 0-5 2-7 0 2 1 3 2 2 1 2 0 4-1 5"/>')}<span class="lbl">${t('volcanoes')}</span>${S.premium?'':`<span class="lock">${t('locked').toUpperCase()}</span>`}</button>`
     +`<button id="aurBtn" class="${S.aur&&S.premium?'on':''}" aria-pressed="${S.aur&&S.premium}">${svg('<path d="M3 14c4-6 7-1 10-6s6-3 8-4M3 20c4-5 7-1 10-5s6-3 8-3"/>')}<span class="lbl">${t('aurora')}</span>${S.premium?'':`<span class="lock">${t('locked').toUpperCase()}</span>`}</button>`;
 }
@@ -1355,7 +1364,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
-  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.7 · Halewood Systems</span></div>`;
+  <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.8 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');enhanceSelects($('setcard'));
 }
 $('gear').onclick=openSettings;
