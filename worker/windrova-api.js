@@ -385,12 +385,110 @@ function kyro(env, op, body) {
 
 const num = (v, lo, hi) => { const n = parseFloat(v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
 
+
+/* ---------- Windrova accounts: log in with the email used to buy Premium (magic link, no password) ----------
+   email -> Gumroad licence key is learned from (1) Gumroad's sale ping, (2) a key typed into Windrova once.
+   Premium is always re-checked against Gumroad, so a cancelled or refunded subscription ends on every device. */
+const WR_PID = 'fkWVzHnsXv4o39gpvn-LHg==';
+const normEmail = e => String(e || '').trim().toLowerCase();
+const okEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e);
+const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function wrVerify(key) {
+  const r = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: WR_PID, license_key: key, increment_uses_count: 'false' }) }).catch(() => null);
+  if (!r) return { error: 'net' };
+  if (r.status >= 500) return { error: 'net' };
+  const j = await r.json().catch(() => ({})), p = j.purchase || {};
+  return { ok: !!j.success, email: normEmail(p.email), active: !!(j.success && !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at) };
+}
+export class Accounts {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS acct(email TEXT PRIMARY KEY, lkey TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS tok(t TEXT PRIMARY KEY, email TEXT, exp INTEGER);
+      CREATE TABLE IF NOT EXISTS sess(s TEXT PRIMARY KEY, email TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);`); }
+  one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
+  limit(k, max, win) { const now = Date.now(), r = this.one('SELECT n,win FROM rl WHERE k=?', k);
+    if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
+    if (r.n >= max) return false; this.sql.exec('UPDATE rl SET n=n+1 WHERE k=?', k); return true; }
+  async fetch(req) {
+    const op = new URL(req.url).pathname.split('/').pop(), b = await req.json().catch(() => ({})), now = Date.now();
+    const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    if (op === 'link') { const e = normEmail(b.email); if (!okEmail(e) || !b.key) return json({ ok: false }, 400);
+      this.sql.exec('INSERT OR REPLACE INTO acct(email,lkey,at) VALUES(?,?,?)', e, String(b.key), now); return json({ ok: true }); }
+    if (op === 'start') { const e = normEmail(b.email); if (!okEmail(e)) return json({ ok: false, error: 'email' }, 400);
+      if (!this.limit('e:' + e, 3, 3600e3) || !this.limit('ip:' + (b.ip || ''), 10, 3600e3)) return json({ ok: false, error: 'slow' }, 429);
+      const a = this.one('SELECT lkey FROM acct WHERE email=?', e);
+      if (!a) return json({ ok: true, found: false, email: e });
+      const t = rnd(24); this.sql.exec('INSERT INTO tok(t,email,exp) VALUES(?,?,?)', t, e, now + 30 * 60e3);
+      this.sql.exec('DELETE FROM tok WHERE exp<?', now); return json({ ok: true, found: true, email: e, token: t }); }
+    if (op === 'finish') { const r = this.one('SELECT email,exp FROM tok WHERE t=?', String(b.token || ''));
+      this.sql.exec('DELETE FROM tok WHERE t=?', String(b.token || ''));
+      if (!r || r.exp < now) return json({ ok: false, error: 'expired' }, 400);
+      const s = rnd(32); this.sql.exec('INSERT INTO sess(s,email,at) VALUES(?,?,?)', s, r.email, now); return json({ ok: true, session: s, email: r.email }); }
+    if (op === 'me') { const r = this.one('SELECT email FROM sess WHERE s=?', String(b.session || ''));
+      if (!r) return json({ ok: false, error: 'session' }, 401);
+      const a = this.one('SELECT lkey FROM acct WHERE email=?', r.email); return json({ ok: true, email: r.email, key: a ? a.lkey : null }); }
+    if (op === 'logout') { this.sql.exec('DELETE FROM sess WHERE s=?', String(b.session || '')); return json({ ok: true }); }
+    return json({ ok: false }, 404);
+  }
+}
+const acctDO = (env, op, body) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName('windrova')).fetch('https://acct/' + op, { method: 'POST', body: JSON.stringify(body || {}) }).then(r => r.json());
+const LOGIN_TXT = {
+  en: { s: 'Your Windrova login link', h: 'Tap the link below to log in to Windrova and unlock Premium on this device. The link works once and expires in 30 minutes.', n: 'We could not find Windrova Premium for this email address. Use the email you used at checkout, or enter your licence key in Windrova (Premium > Have a licence key?).', i: 'If you did not ask for this, you can ignore this email.' },
+  el: { s: 'Ο σύνδεσμος σύνδεσης στο Windrova', h: 'Πάτα τον σύνδεσμο για να συνδεθείς στο Windrova και να ξεκλειδώσεις το Premium σε αυτή τη συσκευή. Ο σύνδεσμος λειτουργεί μία φορά και λήγει σε 30 λεπτά.', n: 'Δεν βρήκαμε Windrova Premium για αυτό το email. Χρησιμοποίησε το email της αγοράς ή βάλε το κλειδί άδειας στο Windrova (Premium > Έχεις κλειδί άδειας;).', i: 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email.' } };
+async function loginMail(env, to, lang, link) {
+  if (!env.RESEND_KEY) return false;
+  const L = LOGIN_TXT[lang] || LOGIN_TXT.en;
+  const text = link ? `${L.h}\n\n${link}\n\n${L.i}\n\nWindrova · Halewood Systems` : `${L.n}\n\nhttps://windrova.com\n\n${L.i}\n\nWindrova · Halewood Systems`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.RESEND_KEY).trim(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: `Windrova <noreply@${MAIL_DOMAIN}>`, to: [to], subject: L.s, text, reply_to: `support@${MAIL_DOMAIN}` }) }).catch(() => null);
+  return !!(r && r.ok);
+}
+async function accountApi(req, env, url) {
+  const o = req.headers.get('Origin') || '';
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : 'https://windrova.com', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Vary': 'Origin' };
+  const out = (o2, st = 200) => new Response(JSON.stringify(o2), { status: st, headers: h });
+  if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+  if (req.method !== 'POST') return out({ ok: false }, 405);
+  const op = url.pathname.split('/').pop(), b = await req.json().catch(() => ({}));
+  if (op === 'start') {
+    const r = await acctDO(env, 'start', { email: b.email, ip: req.headers.get('CF-Connecting-IP') || '' });
+    if (!r.ok) return out(r, r.error === 'slow' ? 429 : 400);
+    const sent = await loginMail(env, r.email, String(b.lang || 'en'), r.found ? `https://windrova.com/?login=${r.token}` : null);
+    return out({ ok: sent });   // same answer whether or not the email has Premium
+  }
+  if (op === 'finish') return out(await acctDO(env, 'finish', { token: b.token }));
+  if (op === 'logout') return out(await acctDO(env, 'logout', { session: b.session }));
+  if (op === 'me') {
+    const r = await acctDO(env, 'me', { session: b.session });
+    if (!r.ok) return out(r, 401);
+    if (!r.key) return out({ ok: true, email: r.email, premium: false });
+    const v = await wrVerify(r.key);
+    if (v.error) return out({ ok: true, email: r.email, premium: null });   // Gumroad unreachable: keep what the device has
+    return out({ ok: true, email: r.email, premium: v.active, key: v.active ? r.key : undefined });
+  }
+  if (op === 'claim') {   // a key typed into Windrova: remember its buyer's email so they can log in by email later
+    const v = await wrVerify(String(b.key || '').trim());
+    if (v.ok && v.email) await acctDO(env, 'link', { email: v.email, key: String(b.key).trim() });
+    return out({ ok: !!v.ok, email: v.email || null });
+  }
+  return out({ ok: false }, 404);
+}
+async function gumroadPing(req, env) {   // Gumroad > Settings > Advanced > Ping endpoint: https://windrova-api.thomaslipknot1.workers.dev/gumroad/ping
+  const f = await req.formData().catch(() => null);
+  if (!f) return new Response('bad', { status: 400 });
+  if (String(f.get('product_id') || '') !== WR_PID || !f.get('license_key')) return new Response('ignored');
+  const key = String(f.get('license_key')), v = await wrVerify(key);   // never trust the ping on its own
+  if (v.ok && v.email) await acctDO(env, 'link', { email: v.email, key });
+  return new Response('ok');
+}
+
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); },
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (req.method === 'OPTIONS' && !url.pathname.startsWith('/kyro/')) return cors(req, new Response(null, { headers: { 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } }));
+    if (req.method === 'OPTIONS' && !url.pathname.startsWith('/kyro/') && !url.pathname.startsWith('/acct/')) return cors(req, new Response(null, { headers: { 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } }));
     if (url.pathname === '/kyro/activate' || url.pathname === '/kyro/deactivate') {
       if (req.method !== 'POST') return new Response('POST only', { status: 405 });
       const body = await req.json().catch(() => ({}));
@@ -432,6 +530,8 @@ export default {
     if (url.pathname.startsWith('/admin/mail')) return mailAdmin(req, env, url);
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 
+    if (url.pathname.startsWith('/acct/')) return accountApi(req, env, url);
+    if (url.pathname === '/gumroad/ping' && req.method === 'POST') return gumroadPing(req, env);
     if (url.pathname === '/health') return cors(req, new Response('ok'));
     if (url.pathname === '/admin') return adminPage(req, env);
 

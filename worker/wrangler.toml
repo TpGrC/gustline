@@ -28,3 +28,11 @@ class_name = "Mailbox"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Mailbox"]
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Accounts"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Accounts"]
