@@ -10,6 +10,9 @@ keep_vars = true
 # hourly check: if GitHub skipped the forecast update, start it
 crons = ["*/20 * * * *"]
 
+[ai]
+binding = "AI"
+
 [observability]
 enabled = true
 

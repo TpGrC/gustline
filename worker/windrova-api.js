@@ -386,6 +386,48 @@ function kyro(env, op, body) {
 const num = (v, lo, hi) => { const n = parseFloat(v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
 
 
+
+/* ---------- Archstride AI assistant: turns the architect's words into viewer actions (Workers AI, free daily allowance) ---------- */
+const ARCH_SYS = `You are the assistant inside Archstride, a 3D walkthrough program for architects. The user is an architect (or their client) looking at a building model.
+Answer ONLY with one JSON object: {"reply": string, "actions": [ ... ]}. "reply" is short (1-3 sentences) and in the SAME language the user wrote in.
+Possible actions (use only these, only when the user asks for something they do):
+{"do":"time","hour":6-20}  sun position / time of day (e.g. sunset ~19.5, morning 8)
+{"do":"section","on":true|false,"height":0-1}  cut the building horizontally; height is a fraction of the model height (ground floor ~0.3, first floor ~0.65)
+{"do":"mode","mode":"walk"|"orbit"}  walk inside at eye level, or orbit around from outside
+{"do":"view","index":n}  go to a saved view from the list
+{"do":"tour","on":true|false}  automatic tour through the saved views
+{"do":"measure"}  turn the measuring tool on/off
+{"do":"color","material":"<exact name from the list>","hex":"#rrggbb"}  recolor a material (walls, floor, roof...). Pick the material whose name best fits; if none fits, say so.
+{"do":"fx"}  turn on realistic lighting effects (ambient occlusion, glow)
+{"do":"export"}  make the client file
+For questions (design advice, materials, orientation, regulations in general, text for the client), just answer in "reply" with no actions. You can write presentation text for clients when asked; then "reply" may be longer (up to 8 sentences). Never invent facts about the model you were not given. If asked about exact local building codes, give general guidance and say they should check the local regulations.`;
+async function archAI(req, env) {
+  const o = req.headers.get('Origin') || '';
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': o || '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Vary': 'Origin' };
+  if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+  if (req.method !== 'POST') return new Response('POST only', { status: 405, headers: h });
+  if (!env.AI) return new Response(JSON.stringify({ reply: 'AI is not available right now.', actions: [] }), { headers: h });
+  const b = await req.json().catch(() => ({}));
+  const q = String(b.q || '').slice(0, 1200).trim();
+  if (!q) return new Response(JSON.stringify({ reply: '', actions: [] }), { headers: h });
+  const c = b.ctx || {};
+  const ctx = `Model: ${String(c.model || 'demo house').slice(0, 80)}. Size (m): ${String(c.size || '?').slice(0, 40)}. Mode: ${c.mode === 'walk' ? 'walk' : 'orbit'}. Time: ${Number(c.time) || 15}.
+Saved views: ${(Array.isArray(c.views) ? c.views : []).slice(0, 30).map((v, i) => i + '=' + String(v).slice(0, 40)).join(', ') || 'none'}.
+Materials: ${(Array.isArray(c.materials) ? c.materials : []).slice(0, 60).map(m => String(m).slice(0, 40)).join(', ') || 'none'}.`;
+  const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 800) }));
+  try {
+    const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'system', content: ARCH_SYS + '\n\n' + ctx }, ...hist, { role: 'user', content: q }], max_tokens: 600, temperature: 0.3 });
+    let t = String(r && (r.response ?? '') || '');
+    if (typeof r?.response === 'object') t = JSON.stringify(r.response);
+    let out; try { out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { out = { reply: t.trim(), actions: [] }; }
+    out = { reply: String(out.reply || '').slice(0, 3000), actions: Array.isArray(out.actions) ? out.actions.slice(0, 10) : [] };
+    return new Response(JSON.stringify(out), { headers: h });
+  } catch (e) {
+    const busy = /limit|quota|429|neuron/i.test(String(e && e.message));
+    return new Response(JSON.stringify({ reply: busy ? 'The AI assistant has reached today\'s limit. Try again tomorrow.' : 'The AI assistant is not available right now.', actions: [], error: true }), { headers: h });
+  }
+}
+
 /* ---------- Windrova accounts: log in with the email used to buy Premium (magic link, no password) ----------
    email -> Gumroad licence key is learned from (1) Gumroad's sale ping, (2) a key typed into Windrova once.
    Premium is always re-checked against Gumroad, so a cancelled or refunded subscription ends on every device. */
@@ -532,6 +574,7 @@ export default {
     if (url.pathname === '/gumroad/ping' && req.method === 'POST') return gumroadPing(req, env);
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 
+    if (url.pathname === '/archstride/ai') return archAI(req, env);
     if (url.pathname === '/health') return cors(req, new Response('ok'));
     if (url.pathname === '/admin') return adminPage(req, env);
 
