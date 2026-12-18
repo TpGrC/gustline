@@ -530,6 +530,7 @@ export default {
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/archstride/ai') return archAI(req, env);
     if (req.method === 'OPTIONS' && !url.pathname.startsWith('/kyro/') && !url.pathname.startsWith('/acct/')) return cors(req, new Response(null, { headers: { 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } }));
     if (url.pathname === '/kyro/activate' || url.pathname === '/kyro/deactivate') {
       if (req.method !== 'POST') return new Response('POST only', { status: 405 });
@@ -574,7 +575,6 @@ export default {
     if (url.pathname === '/gumroad/ping' && req.method === 'POST') return gumroadPing(req, env);
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 
-    if (url.pathname === '/archstride/ai') return archAI(req, env);
     if (url.pathname === '/health') return cors(req, new Response('ok'));
     if (url.pathname === '/admin') return adminPage(req, env);
 
