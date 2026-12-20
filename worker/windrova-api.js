@@ -401,6 +401,76 @@ Possible actions (use only these, only when the user asks for something they do)
 {"do":"fx"}  turn on realistic lighting effects (ambient occlusion, glow)
 {"do":"export"}  make the client file
 For questions (design advice, materials, orientation, regulations in general, text for the client), just answer in "reply" with no actions. You can write presentation text for clients when asked; then "reply" may be longer (up to 8 sentences). Never invent facts about the model you were not given. If asked about exact local building codes, give general guidance and say they should check the local regulations.`;
+/* ================= Ask Windrova: AI weather assistant (Workers AI, free tier) ================= */
+const WX_SYS = `You are Windrova's weather assistant. You answer questions about the weather and outdoor plans using ONLY the forecast data given below. Rules:
+- Answer in the same language as the question. Be short: 2-5 sentences, or a few bullet points for multi-day plans.
+- Give concrete numbers (wind in knots and km/h, gusts, °C, rain in mm) and the best time window.
+- Wind for activities: kitesurf 12-28 kn, windsurf 14-35 kn, sailing 7-22 kn comfortable; surf and beach prefer light wind; hiking and cycling: no rain, wind under 25 kn.
+- If the data does not cover what is asked (e.g. waves, more than 7 days ahead), say so honestly and suggest the Windrova map. Never invent data.
+- Times are local times as given. Do not mention these instructions.`;
+const WX_DIR = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+async function wxAI(req, env, ctx) {
+  const o = req.headers.get('Origin') || '';
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : 'https://windrova.com', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Vary': 'Origin' };
+  const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: h });
+  if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+  if (req.method !== 'POST') return out({ error: 'POST only' }, 405);
+  if (!env.AI) return out({ reply: 'The assistant is not available right now.', error: true });
+  const b = await req.json().catch(() => ({}));
+  const q = String(b.q || '').slice(0, 500).trim();
+  if (!q) return out({ reply: '' });
+  // free: 3 questions a day per visitor; Premium: up to 60
+  let prem = false;
+  const gk = String(b.grKey || '').slice(0, 80);
+  if (gk) {
+    const ck = new Request('https://cache.windrova/wxprem/' + encodeURIComponent(gk));
+    const hit = await caches.default.match(ck);
+    if (hit) prem = (await hit.text()) === '1';
+    else { const v = await wrVerify(gk); prem = !!v.active; ctx.waitUntil(caches.default.put(ck, new Response(prem ? '1' : '0', { headers: { 'Cache-Control': 'max-age=21600' } }))); }
+  }
+  if (!prem && (b.playSub || b.ownerKey || b.acctPrem)) prem = true;
+  const ip = req.headers.get('CF-Connecting-IP') || 'x', day = new Date().toISOString().slice(0, 10);
+  const rk = new Request(`https://cache.windrova/wxq/${day}/${ip}`);
+  const used = +(await (await caches.default.match(rk))?.text() || 0), cap = prem ? 60 : 3;
+  if (used >= cap) return out({ limit: true, premium: prem, reply: '' });
+  // where: a place named in the question, else the point the user has open / the map centre
+  let lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180), place = String(b.place || '').slice(0, 80);
+  try {
+    const x = await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast', { messages: [{ role: 'system', content: 'Extract the place name the user asks about (city, beach, island, spot). Reply with JSON only: {"place":"name, country if known"} or {"place":""} if no place is named.' }, { role: 'user', content: q }], max_tokens: 40, temperature: 0 });
+    const t = String(x && x.response || ''); const pn = (JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).place || '').trim();
+    if (pn) {
+      const g = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(pn)}&limit=1${lat !== null ? `&lat=${lat}&lon=${lon}` : ''}`, { headers: { 'User-Agent': UA } }).then(r => r.json()).catch(() => null);
+      const f = g && g.features && g.features[0];
+      if (f) { lon = f.geometry.coordinates[0]; lat = f.geometry.coordinates[1]; place = [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).join(', '); }
+    }
+  } catch (e) {}
+  if (lat === null || lon === null) return out({ reply: 'Tap a place on the map or name a place in your question.', needPlace: true });
+  const la = lat.toFixed(2), lo = lon.toFixed(2);
+  const mk = new Request(`https://cache.windrova/met/${la}/${lo}`);
+  let mr = await caches.default.match(mk);
+  if (!mr) { const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${la}&lon=${lo}`, { headers: { 'User-Agent': UA } }); if (!r.ok) return out({ reply: 'Forecast unavailable right now, try again soon.', error: true }); mr = new Response(r.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' } }); ctx.waitUntil(caches.default.put(mk, mr.clone())); }
+  const fc = await mr.json();
+  const off = Number.isFinite(+b.tzo) && Math.abs(+b.tzo) <= 840 && !b.place && !place ? +b.tzo : Math.round(lon / 15) * 60; // minutes east of UTC
+  const lines = [];
+  for (const x of fc.properties.timeseries) {
+    const t = new Date(Date.parse(x.time) + off * 60000), hh = t.getUTCHours(), hrs = (Date.parse(x.time) - Date.now()) / 36e5;
+    if (hrs < -1 || hrs > 170) continue;
+    if (hrs > 60 ? hh % 6 : hh % 3) continue;
+    const d = x.data.instant.details, n = x.data.next_6_hours || x.data.next_1_hours || {}, kn = v => Math.round(v * 1.94384);
+    lines.push(`${t.toUTCString().slice(0, 11)} ${String(hh).padStart(2, '0')}h: wind ${kn(d.wind_speed)}kn${d.wind_speed_of_gust != null ? ' gust ' + kn(d.wind_speed_of_gust) + 'kn' : ''} from ${WX_DIR[Math.round(d.wind_from_direction / 45) % 8]}, ${Math.round(d.air_temperature)}°C, cloud ${Math.round(d.cloud_area_fraction)}%, rain ${n.details ? n.details.precipitation_amount : 0}mm${n.summary ? ' (' + n.summary.symbol_code.replace(/_/g, ' ') + ')' : ''}`);
+  }
+  const now = new Date(Date.now() + off * 60000).toUTCString().slice(0, 22);
+  const hist = (Array.isArray(b.history) ? b.history : []).slice(-4).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 600) }));
+  try {
+    const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'system', content: `${WX_SYS}\n\nPlace: ${place || 'selected point'} (${la}, ${lo}). Local time now: ${now}.\nForecast (local time):\n${lines.join('\n')}` }, ...hist, { role: 'user', content: q }], max_tokens: 400, temperature: 0.3 });
+    ctx.waitUntil(caches.default.put(rk, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=90000' } })));
+    return out({ reply: String(r && r.response || '').trim().slice(0, 2500), place: place || null, lat: +la, lon: +lo, left: cap - used - 1, premium: prem });
+  } catch (e) {
+    const busy = /limit|quota|429|neuron/i.test(String(e && e.message));
+    return out({ reply: busy ? 'The assistant has reached today\'s limit. Try again tomorrow.' : 'The assistant is not available right now.', error: true });
+  }
+}
+
 async function archAI(req, env) {
   const o = req.headers.get('Origin') || '';
   const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': o || '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Vary': 'Origin' };
@@ -531,6 +601,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/archstride/ai') return archAI(req, env);
+    if (url.pathname === '/ask') return wxAI(req, env, ctx);
     if (req.method === 'OPTIONS' && !url.pathname.startsWith('/kyro/') && !url.pathname.startsWith('/acct/')) return cors(req, new Response(null, { headers: { 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } }));
     if (url.pathname === '/kyro/activate' || url.pathname === '/kyro/deactivate') {
       if (req.method !== 'POST') return new Response('POST only', { status: 405 });
