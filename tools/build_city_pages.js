@@ -47,7 +47,7 @@ const page = c => {
 <h2>About the weather map for ${esc(c.name)}</h2>
 <p>Windrova shows live animated wind, gusts, rain, temperature, clouds, pressure, thunderstorms and sea waves for ${esc(c.name)} and the rest of ${esc(c.cn)}, with a 10-day forecast from the ECMWF and GFS weather models, live satellite pictures, tropical storm tracking and the best times for the beach, sailing, kitesurf, hiking and cycling. It is free, fast and works on phones and computers.</p>
 <h2>Weather near ${esc(c.name)}</h2><div class="near">${nb.map(o => `<a href="/weather/${o.slug}/">${esc(o.name)}</a>`).join('')}</div>
-</main><footer>Windrova by Halewood Systems · Forecast data: MET Norway (CC BY 4.0) · <a href="/weather/">All cities</a> · <a href="/privacy.html">Privacy</a></footer>
+</main><footer>Windrova by Halewood Systems · Forecast data: MET Norway (CC BY 4.0) · <a href="/weather/">All cities</a> · <a href="/spots/">Water-sport spots</a> · <a href="/privacy.html">Privacy</a></footer>
 ${script(c)}<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1ae1639f8474498a89536545d9edbd7e"}'></script></body></html>`;
 };
 fs.rmSync(OUT, { recursive: true, force: true });
