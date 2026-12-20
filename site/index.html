@@ -1415,6 +1415,10 @@ function openPremium(){
 $('premium').addEventListener('click',e=>{if(e.target===$('premium')||e.target.closest('[data-x]'))$('premium').classList.remove('show');});
 $('premBtn').onclick=openPremium;
 if(/[?&]go=premium/.test(location.search)&&!S.premium)setTimeout(()=>{try{openPremium();}catch(e){}},900);
+setTimeout(()=>{try{if(S.premium||!SALES||/[?&]go=premium/.test(location.search))return;const n=store.get('visits',0)+1;store.set('visits',n);
+if(n<4||Date.now()-store.get('nudgeAt',0)<4*864e5)return;setTimeout(()=>{if(S.premium||document.querySelector('#premium.show')||$('toast').style.display==='flex')return;store.set('nudgeAt',Date.now());
+toast('🌊 '+t('pfW'),{ms:10000});const el=$('toast'),b=document.createElement('button');b.textContent=t('upgrade');b.style.cssText='margin-left:10px;font-weight:700';
+b.onclick=()=>{el.style.display='none';openPremium();};el.appendChild(b);},15000);}catch(e){}},0); // gentle Premium reminder for returning visitors, at most every 4 days
 /* ---------- Premium via Gumroad (license key) ---------- */
 const GR_URL='https://halewoodsystems.gumroad.com/l/windrova-premium',GR_PID='fkWVzHnsXv4o39gpvn-LHg==';
 const IN_APP=/WindrovaApp\//.test(navigator.userAgent); // Android app (WebView): no outside payment buttons, Google Play rule
