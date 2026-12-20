@@ -86,4 +86,4 @@ jobs:
       - name: Tell search engines about new pages (IndexNow)
         if: github.event_name == 'push'
         continue-on-error: true
-        run: sleep 60 && python tools/indexnow.py
+        run: sleep 180 && python tools/indexnow.py
