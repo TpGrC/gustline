@@ -435,15 +435,21 @@ async function wxAI(req, env, ctx) {
   if (used >= cap) return out({ limit: true, premium: prem, reply: '' });
   // where: a place named in the question, else the point the user has open / the map centre
   let lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180), place = '', geo = false;
-  try {
-    const x = await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast', { messages: [{ role: 'system', content: 'Extract the place name the user asks about (city, beach, island, spot). Reply with JSON only: {"place":"name, country if known"} or {"place":""} if no place is named.' }, { role: 'user', content: q }], max_tokens: 40, temperature: 0 });
-    const rr = x && x.response; let pn = ''; if (rr && typeof rr === 'object') pn = String(rr.place || ''); else { const t = String(rr || ''); try { pn = String(JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).place || ''); } catch (e) { pn = ''; } } pn = pn.trim();
-    if (pn) {
-      const g = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(pn)}&limit=1${lat !== null ? `&lat=${lat}&lon=${lon}` : ''}`, { headers: { 'User-Agent': UA } }).then(r => r.json()).catch(() => null);
-      const f = g && g.features && g.features[0];
-      if (f) { geo = true; lon = f.geometry.coordinates[0]; lat = f.geometry.coordinates[1]; place = [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).join(', '); } else place = '';
-    }
-  } catch (e) {}
+  const dbg = [];
+  let pn = String(b.askedPlace || '').slice(0, 80);
+  if (!b.skipExtract) try {
+    const x = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'system', content: 'Extract the place the user asks about (city, beach, island, spot), written in English with its country if you know it. Reply with JSON only: {"place":"Paros, Greece"} or {"place":""} if no place is named.' }, { role: 'user', content: q }], max_tokens: 40, temperature: 0 });
+    const rr = x && x.response;
+    if (rr && typeof rr === 'object') pn = String(rr.place || ''); else { const t = String(rr || ''); try { pn = String(JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).place || ''); } catch (e) { dbg.push('parse:' + t.slice(0, 80)); } }
+    pn = pn.trim();
+  } catch (e) { dbg.push('ex:' + String(e && e.message).slice(0, 120)); }
+  if (pn && !b.skipExtract) {
+    const g = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(pn)}&limit=1`, { headers: { 'User-Agent': UA } }).then(r => r.ok ? r.json() : (dbg.push('photon:' + r.status), null)).catch(e => (dbg.push('photon:' + e), null));
+    const f = g && g.features && g.features[0];
+    if (f) { geo = true; lon = f.geometry.coordinates[0]; lat = f.geometry.coordinates[1]; place = [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).join(', '); }
+    else return out({ geocode: pn, dbg });  // let the browser find the place, then ask again
+  }
+  if (b.skipExtract && b.pname) { place = String(b.pname).slice(0, 80); geo = true; }
   if (lat === null || lon === null) return out({ reply: 'Tap a place on the map or name a place in your question.', needPlace: true });
   if (!place) place = String(b.pname || '').slice(0, 80) || `${(+lat).toFixed(2)}°, ${(+lon).toFixed(2)}°`;
   const la = lat.toFixed(2), lo = lon.toFixed(2);
@@ -465,7 +471,7 @@ async function wxAI(req, env, ctx) {
   try {
     const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'system', content: `${WX_SYS}\n\nPlace: ${place || 'selected point'} (${la}, ${lo}). Local time now: ${now}.\nForecast (local time):\n${lines.join('\n')}` }, ...hist, { role: 'user', content: q }], max_tokens: 400, temperature: 0.3 });
     ctx.waitUntil(caches.default.put(rk, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=90000' } })));
-    return out({ reply: String(r && r.response || '').trim().slice(0, 2500), place: place || null, lat: +la, lon: +lo, left: cap - used - 1, premium: prem });
+    return out({ dbg, reply: String(r && r.response || '').trim().slice(0, 2500), place: place || null, lat: +la, lon: +lo, left: cap - used - 1, premium: prem });
   } catch (e) {
     const busy = /limit|quota|429|neuron/i.test(String(e && e.message));
     return out({ reply: busy ? 'The assistant has reached today\'s limit. Try again tomorrow.' : 'The assistant is not available right now.', error: true });
