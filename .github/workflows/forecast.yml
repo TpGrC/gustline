@@ -82,3 +82,8 @@ jobs:
           git add -A
           git -c user.name="windrova-bot" -c user.email="windrova-bot@users.noreply.github.com" commit -q -m "Forecast $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
+
+      - name: Tell search engines about new pages (IndexNow)
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: sleep 60 && python tools/indexnow.py
