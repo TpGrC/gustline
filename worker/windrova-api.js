@@ -434,23 +434,24 @@ async function wxAI(req, env, ctx) {
   const used = +(await (await caches.default.match(rk))?.text() || 0), cap = prem ? 60 : 3;
   if (used >= cap) return out({ limit: true, premium: prem, reply: '' });
   // where: a place named in the question, else the point the user has open / the map centre
-  let lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180), place = String(b.place || '').slice(0, 80);
+  let lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180), place = '', geo = false;
   try {
     const x = await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast', { messages: [{ role: 'system', content: 'Extract the place name the user asks about (city, beach, island, spot). Reply with JSON only: {"place":"name, country if known"} or {"place":""} if no place is named.' }, { role: 'user', content: q }], max_tokens: 40, temperature: 0 });
-    const t = String(x && x.response || ''); const pn = (JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).place || '').trim();
+    const rr = x && x.response; let pn = ''; if (rr && typeof rr === 'object') pn = String(rr.place || ''); else { const t = String(rr || ''); try { pn = String(JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).place || ''); } catch (e) { pn = ''; } } pn = pn.trim();
     if (pn) {
       const g = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(pn)}&limit=1${lat !== null ? `&lat=${lat}&lon=${lon}` : ''}`, { headers: { 'User-Agent': UA } }).then(r => r.json()).catch(() => null);
       const f = g && g.features && g.features[0];
-      if (f) { lon = f.geometry.coordinates[0]; lat = f.geometry.coordinates[1]; place = [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).join(', '); }
+      if (f) { geo = true; lon = f.geometry.coordinates[0]; lat = f.geometry.coordinates[1]; place = [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).join(', '); } else place = '';
     }
   } catch (e) {}
   if (lat === null || lon === null) return out({ reply: 'Tap a place on the map or name a place in your question.', needPlace: true });
+  if (!place) place = String(b.pname || '').slice(0, 80) || `${(+lat).toFixed(2)}°, ${(+lon).toFixed(2)}°`;
   const la = lat.toFixed(2), lo = lon.toFixed(2);
   const mk = new Request(`https://cache.windrova/met/${la}/${lo}`);
   let mr = await caches.default.match(mk);
   if (!mr) { const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${la}&lon=${lo}`, { headers: { 'User-Agent': UA } }); if (!r.ok) return out({ reply: 'Forecast unavailable right now, try again soon.', error: true }); mr = new Response(r.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' } }); ctx.waitUntil(caches.default.put(mk, mr.clone())); }
   const fc = await mr.json();
-  const off = Number.isFinite(+b.tzo) && Math.abs(+b.tzo) <= 840 && !b.place && !place ? +b.tzo : Math.round(lon / 15) * 60; // minutes east of UTC
+  const off = Number.isFinite(+b.tzo) && Math.abs(+b.tzo) <= 840 && !geo ? +b.tzo : Math.round(lon / 15) * 60; // minutes east of UTC
   const lines = [];
   for (const x of fc.properties.timeseries) {
     const t = new Date(Date.parse(x.time) + off * 60000), hh = t.getUTCHours(), hrs = (Date.parse(x.time) - Date.now()) / 36e5;

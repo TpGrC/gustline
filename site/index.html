@@ -1441,7 +1441,7 @@ async function sendAsk(q){
   q=String(q||'').trim();if(!q)return;$('askQ').value='';askMsg('u',q);const w=askMsg('a',t('askThink'));
   const c=S.last?{lat:S.last._lat,lon:S.last._lon}:(()=>{const m=map.getCenter();return{lat:m.lat,lon:wrapLon(m.lng)};})();
   try{
-    const r=await fetch(RELAY+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,lat:c.lat,lon:c.lon,tzo:-new Date().getTimezoneOffset(),grKey:store.get('grKey',null),playSub:store.get('playSub',null)?1:0,ownerKey:store.get('ownerKey',null)?1:0,acctPrem:store.get('acctPrem',false)?1:0,history:ASKH.slice(-4)})});
+    const r=await fetch(RELAY+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,lat:c.lat,lon:c.lon,pname:S.last?S.last._name:'',tzo:-new Date().getTimezoneOffset(),grKey:store.get('grKey',null),playSub:store.get('playSub',null)?1:0,ownerKey:store.get('ownerKey',null)?1:0,acctPrem:store.get('acctPrem',false)?1:0,history:ASKH.slice(-4)})});
     const j=await r.json();
     if(j.limit){w.textContent=t('askLimit');const b=document.createElement('button');b.textContent=t('upgrade');b.style.cssText='display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#f5b83d;font-weight:700';b.onclick=()=>{$('ask').classList.remove('show');openPremium();};w.appendChild(b);return;}
     w.textContent=(j.place?'📍 '+j.place+'\n':'')+(j.reply||t('forecastErr'));ASKH.push({role:'user',content:q},{role:'assistant',content:j.reply||''});
