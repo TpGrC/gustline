@@ -40,7 +40,7 @@ const page = c => {
   const s = SPORT[c.sport];
   const title = `${c.name} wind forecast for ${s.noun} — live wind & waves | Windrova`;
   const desc = `${s.title} forecast for ${c.name}, ${c.cn}: wind speed and gusts in knots, wind direction and the best hours for the next 3 days. Live wind and wave map on Windrova.`;
-  const url = `https://windrova.com/spots/${c.slug}/`, live = `/#${c.lat.toFixed(2)},${c.lon.toFixed(2)},10,wind`, waves = `/#${c.lat.toFixed(2)},${c.lon.toFixed(2)},9,waves`;
+  const url = `https://windrova.com/spots/${c.slug}/`, live = `/#${c.lat.toFixed(2)},${c.lon.toFixed(2)},10,wind`, waves = `/?go=premium#${c.lat.toFixed(2)},${c.lon.toFixed(2)},9,waves`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="https://windrova.com/og-image.png"><meta property="og:url" content="${url}"><meta name="twitter:card" content="summary_large_image">

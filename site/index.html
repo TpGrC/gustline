@@ -1414,6 +1414,7 @@ function openPremium(){
 }
 $('premium').addEventListener('click',e=>{if(e.target===$('premium')||e.target.closest('[data-x]'))$('premium').classList.remove('show');});
 $('premBtn').onclick=openPremium;
+if(/[?&]go=premium/.test(location.search)&&!S.premium)setTimeout(()=>{try{openPremium();}catch(e){}},900);
 /* ---------- Premium via Gumroad (license key) ---------- */
 const GR_URL='https://halewoodsystems.gumroad.com/l/windrova-premium',GR_PID='fkWVzHnsXv4o39gpvn-LHg==';
 const IN_APP=/WindrovaApp\//.test(navigator.userAgent); // Android app (WebView): no outside payment buttons, Google Play rule
