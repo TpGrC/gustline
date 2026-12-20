@@ -5003,7 +5003,8 @@
   <url><loc>https://windrova.com/weather/potchefstroom-za/</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://windrova.com/weather/may-pen-jm/</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://windrova.com/privacy.html</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
-  <url><loc>https://windrova.com/spots/</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windrova.com/widget/</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windrova.com/spots/</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://windrova.com/spots/tarifa-es/</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://windrova.com/spots/fuerteventura-sotavento-es/</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://windrova.com/spots/el-medano-tenerife-es/</loc><changefreq>daily</changefreq><priority>0.7</priority></url>

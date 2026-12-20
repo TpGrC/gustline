@@ -54,6 +54,7 @@ const page = c => {
 <h2>Next 3 days (UTC)</h2><p>${s.tip}</p><div id="fc"></div>
 <h2>Wind and waves at ${esc(c.name)}</h2>
 <p>Windrova shows animated live wind, gusts, rain and temperature for ${esc(c.name)}, with a 10-day forecast from the ECMWF and GFS models. Windrova Premium adds wave height, wave period and swell maps, satellite, lightning and hurricane tracking, from €2.49 a month.</p>
+<p>Run a kite school, surf shop or club? <a href="/widget/?spot=${c.slug}">Put this wind forecast on your website for free</a>.</p>
 <h2>Spots near ${esc(c.name)}</h2><div class="near">${near(c, 8).map(o => `<a href="/spots/${o.slug}/">${esc(o.name)}</a>`).join('')}</div>
 </main><footer>Windrova by Halewood Systems · Forecast data: MET Norway (CC BY 4.0) · <a href="/spots/">All spots</a> · <a href="/weather/">Cities</a> · <a href="/privacy.html">Privacy</a></footer>
 ${script({ ...c, tz: tzGuess(c) })}<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1ae1639f8474498a89536545d9edbd7e"}'></script></body></html>`;
@@ -66,9 +67,10 @@ fs.writeFileSync(path.join(OUT, 'index.html'), `<!DOCTYPE html><html lang="en"><
 <header><a href="/"><img src="/logo.svg" width="28" height="28" alt="">Windrova</a></header><main><h1>Wind forecasts for water-sport spots</h1><p class="sub">${list.length} spots worldwide, wind in knots.</p>
 ${groups.map(([t, g]) => `<h2>${t}</h2><div class="near">${g.map(o => `<a href="/spots/${o.slug}/">${esc(o.name)}</a>`).join('')}</div>`).join('')}
 </main><footer>Windrova by Halewood Systems · <a href="/">Live map</a></footer></body></html>`);
+fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list.map(c => [c.name, c.cn, c.lat, c.lon, c.slug])));
 // sitemap
 const sm = path.join(SITE, 'sitemap.xml');
 let xml = fs.readFileSync(sm, 'utf8').replace(/\s*<url><loc>https:\/\/windrova\.com\/spots\/[^<]*<\/loc>.*?<\/url>/g, '');
-const add = ['https://windrova.com/spots/', ...list.map(c => `https://windrova.com/spots/${c.slug}/`)].map((u, i) => `  <url><loc>${u}</loc><changefreq>daily</changefreq><priority>${i ? '0.7' : '0.8'}</priority></url>`).join('\n');
+const add = ['https://windrova.com/widget/', 'https://windrova.com/spots/', ...list.map(c => `https://windrova.com/spots/${c.slug}/`)].map((u, i) => `  <url><loc>${u}</loc><changefreq>daily</changefreq><priority>${i ? '0.7' : '0.8'}</priority></url>`).join('\n');
 fs.writeFileSync(sm, xml.replace('</urlset>', add + '\n</urlset>'));
 console.log('spot pages:', list.length);
