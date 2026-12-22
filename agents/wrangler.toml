@@ -1,0 +1,15 @@
+name = "halewood-agents"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+routes = [ { pattern = "agents.halewoodsystems.com", custom_domain = true } ]
+
+[[durable_objects.bindings]]
+name = "DB"
+class_name = "Registry"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Registry"]
+
+[observability]
+enabled = true
