@@ -270,7 +270,7 @@ async function scanEmail(input, extraSelector) {
     const rec = r.answers.map(txtJoin).find((x) => /p=/.test(x) && (/v=DKIM1/i.test(x) || /k=rsa|k=ed25519/i.test(x) || /p=[A-Za-z0-9+/]{40,}/.test(x)));
     if (!rec) { const c = await dns(`${s}._domainkey.${d}`, 'CNAME'); if (c.answers.length) return { s, cname: c.answers[0] }; return null; }
     const key = (rec.match(/p=([A-Za-z0-9+/=]*)/) || [])[1] || '';
-    return { s, bits: key ? Math.round(key.length * 6 / 1.37 / 8) * 8 : 0, revoked: !key };
+    return { s, bits: key ? Math.max(256, Math.round(((key.length * 3 / 4) - 38) * 8 / 256) * 256) : 0, revoked: !key };
   }));
   const dkFound = dk.filter(Boolean);
   F.push(finding('dkim', 'med', dkFound.length > 0, { value: dkFound.map((x) => x.s), note: 'common-selectors' }));
