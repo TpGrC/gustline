@@ -1399,6 +1399,7 @@ function openSettings(){
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
   ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
+  <div class="row"><span>🏢 Windrova Business</span><a class="btn" href="business/" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff;text-decoration:none">API &amp; alerts</a></div>
   <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.9 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');enhanceSelects($('setcard'));
 }

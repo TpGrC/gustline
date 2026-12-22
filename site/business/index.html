@@ -111,7 +111,7 @@ footer{padding:40px 0;color:var(--dim);font-size:13px;border-top:1px solid var(-
   <h2>Pricing</h2><p class="sub">Start free. Upgrade when you depend on it.</p>
   <div class="price">
     <div class="card"><div class="eye" style="margin:0">Free</div><b class="pp">€0</b><ul><li>1,000 API calls / day</li><li>3 alert sites</li><li>Email and push alerts</li><li>Forecast, solar and risk endpoints</li></ul><a class="btn" href="#console">Get free key</a></div>
-    <div class="card" style="border-color:var(--acc)"><div class="eye" style="margin:0">Pro</div><b class="pp">€29<span style="font-size:16px;color:var(--dim)">/month</span></b><ul><li>100,000 API calls / day</li><li>50 alert sites</li><li>Priority support</li><li>Commercial use in your products</li></ul><a class="btn pr" href="mailto:sales@halewoodsystems.com?subject=Windrova%20Business%20Pro">Contact sales</a></div>
+    <div class="card" style="border-color:var(--acc)"><div class="eye" style="margin:0">Pro</div><b class="pp">€29<span style="font-size:16px;color:var(--dim)">/month</span></b><ul><li>100,000 API calls / day</li><li>50 alert sites</li><li>Priority support</li><li>Commercial use in your products</li></ul><a class="btn pr" href="https://halewoodsystems.gumroad.com/l/windrova-business-pro" target="_blank" rel="noopener">Upgrade to Pro</a></div>
   </div>
 </div></section>
 
@@ -125,7 +125,7 @@ footer{padding:40px 0;color:var(--dim);font-size:13px;border-top:1px solid var(-
     <p class="muted" id="cMsg"></p>
   </div>
   <div id="cIn" style="display:none">
-    <div class="card"><div class="row"><div><div class="muted">API key</div><code id="cKey" style="font-size:15px"></code></div><div><div class="muted">Plan</div><b id="cPlan"></b></div><div><div class="muted">Calls today</div><b id="cUse"></b></div><div style="flex:0"><button class="btn" id="cOutBtn">Log out</button></div></div></div>
+    <div class="card"><div class="row"><div><div class="muted">API key</div><code id="cKey" style="font-size:15px"></code></div><div><div class="muted">Plan</div><b id="cPlan"></b></div><div><div class="muted">Calls today</div><b id="cUse"></b></div><div style="flex:0"><button class="btn" id="cOutBtn">Log out</button></div></div><div class="row" id="upRow" style="margin-top:14px"><div><label>Pro licence key (from your Gumroad receipt)</label><input id="uLic" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"></div><div style="flex:0;align-self:end"><button class="btn pr" id="uGo">Activate Pro</button></div></div><p class="muted" id="uMsg">Not Pro yet? <a href="https://halewoodsystems.gumroad.com/l/windrova-business-pro" target="_blank" rel="noopener">Upgrade for €29/month</a>.</p></div>
     <h3 style="margin-top:28px">Alert sites</h3><p class="muted">We check every site every hour and alert you once per risk per day, up to 48 hours ahead.</p>
     <div id="cSites"></div>
     <div class="card" style="margin-top:14px"><b>Add site</b>
@@ -174,7 +174,7 @@ window.addEventListener('resize',draw);
 // ---- console
 function showIn(){$('cOut').style.display='none';$('cIn').style.display='block';$('cKey').textContent=key();load()}
 function load(){fetch(API+'/biz/me?key='+key()).then(function(r){return r.json()}).then(function(m){if(m.error){ls('wb-key',null);location.reload();return}
- $('cPlan').textContent=m.plan.toUpperCase()+' · '+m.limits.sites+' sites';$('cUse').textContent=m.today+' / '+m.limits.calls;if(!$('sEmail').value)$('sEmail').value=m.email;
+ if(m.plan==='pro'){$('upRow').style.display='none';$('uMsg').style.display='none'}$('cPlan').textContent=m.plan.toUpperCase()+' · '+m.limits.sites+' sites';$('cUse').textContent=m.today+' / '+m.limits.calls;if(!$('sEmail').value)$('sEmail').value=m.email;
  $('cSites').innerHTML=m.sites.length?m.sites.map(function(s){var r=s.rules;return '<div class="site"><b>'+esc(s.name)+'</b> <span class="muted">'+s.lat.toFixed(3)+', '+s.lon.toFixed(3)+'</span><div class="muted">'+Object.keys(r).map(function(k){return k+' '+(k==='frost'?'< ':'> ')+r[k]}).join(' · ')+' · '+(s.email?esc(s.email):'')+(s.ntfy?' · push: '+esc(s.ntfy):'')+'</div><div style="margin-top:8px"><button class="btn" data-test="'+s.id+'">Check now</button> <button class="btn" data-del="'+s.id+'">Remove</button> <span class="muted" id="t'+s.id+'"></span></div></div>'}).join(''):'<p class="muted">No sites yet.</p>';
  document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){fetch(API+'/biz/site',{method:'DELETE',body:JSON.stringify({key:key(),id:b.dataset.del})}).then(load)}});
  document.querySelectorAll('[data-test]').forEach(function(b){b.onclick=function(){var o=$('t'+b.dataset.test);o.textContent='Checking…';fetch(API+'/biz/test',{method:'POST',body:JSON.stringify({key:key(),id:b.dataset.test})}).then(function(r){return r.json()}).then(function(r){o.textContent=r.events&&r.events.length?r.events.length+' risk event(s) in the next 48 h: '+r.events.map(function(e){return e.rule+' '+e.start.slice(5,16).replace('T',' ')}).join(', '):'All clear for the next 48 hours.'})}})})}
@@ -185,6 +185,7 @@ $('cHave').onclick=function(e){e.preventDefault();var k=prompt('Your API key');i
 $('cOutBtn').onclick=function(){ls('wb-key',null);location.reload()};
 $('sAdd').onclick=function(){var n=function(i){return $(i).value===''?null:+$(i).value};
  fetch(API+'/biz/site',{method:'POST',body:JSON.stringify({key:key(),name:$('sName').value||'Site',lat:n('sLat'),lon:n('sLon'),email:$('sEmail').value,ntfy:$('sNtfy').value,rules:{wind:n('sWind'),gust:n('sGust'),rain:n('sRain'),frost:n('sFrost'),heat:n('sHeat')}})}).then(function(r){return r.json()}).then(function(r){$('sMsg').textContent=r.ok?'Added.':(r.error==='position'?'Enter latitude and longitude.':r.error);if(r.ok){$('sName').value='';load()}})};
+$('uGo').onclick=function(){var l=$('uLic').value.trim();if(!l)return;$('uMsg').textContent='Checking…';fetch(API+'/biz/upgrade',{method:'POST',body:JSON.stringify({key:key(),license:l})}).then(function(r){return r.json()}).then(function(r){$('uMsg').textContent=r.ok?'Pro activated ✓':(r.error||'Error');if(r.ok)load()})};
 if(key())showIn();
 run();
 })();

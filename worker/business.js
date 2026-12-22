@@ -2,6 +2,13 @@
 // Routes: /v1/forecast /v1/solar /v1/risk (API key) and /biz/* (account + sites). Data: MET Norway (CC BY 4.0).
 const UA = 'WindrovaBusiness/1.0 (+https://windrova.com/business/; support@halewoodsystems.com)';
 const PLANS = { free: { calls: 1000, sites: 3 }, pro: { calls: 100000, sites: 50 }, demo: { calls: 3000, sites: 0 } };
+const GUMROAD_PID = 'tU8Ef4ELNj4vZDb496TZ1A==';
+async function verifyLicense(lic) {
+  const r = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: GUMROAD_PID, license_key: String(lic).trim(), increment_uses_count: 'false' }) }).catch(() => null);
+  if (!r) return null; const j = await r.json().catch(() => ({}));
+  if (!j.success) return false; const p = j.purchase || {};
+  return !(p.refunded || p.chargebacked || p.disputed || p.subscription_cancelled_at || p.subscription_ended_at || p.subscription_failed_at);
+}
 const ATTR = 'Weather data: MET Norway (CC BY 4.0), processed by Windrova';
 const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type,X-Api-Key', 'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS', 'Cache-Control': 'no-store' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
@@ -119,7 +126,16 @@ export async function handleBiz(req, env, ctx, url) {
       if (r.key && r.created && env.RESEND_KEY) ctx.waitUntil(mail(env, email, 'Your Windrova Business API key', `Welcome to Windrova Business.\n\nYour API key: ${r.key}\n\nDocs and console: https://windrova.com/business/\n\nKeep this key private.\n\nWindrova · Halewood Systems`));
       return J(r.created ? { key: r.key } : { sent: true });
     }
-    if (p === '/biz/me') { const key = url.searchParams.get('key') || b.key; return J(await callDO(env, 'me', { key })); }
+    if (p === '/biz/upgrade' && req.method === 'POST') {
+      const ok = await verifyLicense(b.license || ''); if (ok === null) return J({ error: 'gumroad unreachable' }, 502);
+      if (!ok) return J({ error: 'licence key not valid or subscription not active' }, 400);
+      return J(await callDO(env, 'setplan', { key: b.key, plan: 'pro', license: String(b.license).trim() }));
+    }
+    if (p === '/biz/me') {
+      const key = url.searchParams.get('key') || b.key; const m = await callDO(env, 'me', { key });
+      if (m.license && Date.now() - (m.checked || 0) > 864e5) { const ok = await verifyLicense(m.license); if (ok !== null) { await callDO(env, 'setplan', { key, plan: ok ? 'pro' : 'free', license: ok ? m.license : null }); m.plan = ok ? 'pro' : 'free'; m.limits = PLANS[m.plan]; } }
+      delete m.license; delete m.checked; return J(m);
+    }
     if (p === '/biz/site' && req.method === 'POST') return J(await callDO(env, 'site', b));
     if (p === '/biz/site' && req.method === 'DELETE') return J(await callDO(env, 'sitedel', b));
     if (p === '/biz/test' && req.method === 'POST') { const r = await callDO(env, 'getsite', b); if (r.error) return J(r); const s = await met(r.site.lat, r.site.lon); return J({ events: risks(s, r.site.rules, 48) }); }
@@ -158,6 +174,8 @@ export class Business {
     this.ctx = ctx; this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS acc (key TEXT PRIMARY KEY, email TEXT UNIQUE, company TEXT, plan TEXT, created INTEGER, day TEXT, calls INTEGER, total INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS site (id TEXT PRIMARY KEY, key TEXT, name TEXT, lat REAL, lon REAL, rules TEXT, email TEXT, ntfy TEXT, sent TEXT, created INTEGER)`);
+    try { this.sql.exec('ALTER TABLE acc ADD COLUMN license TEXT'); } catch (e) {}
+    try { this.sql.exec('ALTER TABLE acc ADD COLUMN checked INTEGER'); } catch (e) {}
     this.sql.exec(`CREATE TABLE IF NOT EXISTS rl (ip TEXT, day TEXT, n INTEGER, PRIMARY KEY (ip, day))`);
   }
   one(q, ...a) { return [...this.sql.exec(q, ...a)][0]; }
@@ -187,7 +205,7 @@ export class Business {
       const a = this.acc(b.key); if (!a) return R({ error: 'invalid api key' });
       const lim = PLANS[a.plan] || PLANS.free;
       const sites = [...this.sql.exec('SELECT id,name,lat,lon,rules,email,ntfy FROM site WHERE key=? ORDER BY created', a.key)].map(s => ({ ...s, rules: JSON.parse(s.rules) }));
-      return R({ email: a.email, company: a.company, plan: a.plan, limits: lim, today: a.day === day ? a.calls : 0, total: a.total, sites });
+      return R({ email: a.email, company: a.company, plan: a.plan, license: a.license, checked: a.checked, limits: lim, today: a.day === day ? a.calls : 0, total: a.total, sites });
     }
     if (op === 'site') {
       const a = this.acc(b.key); if (!a) return R({ error: 'invalid api key' });
@@ -200,6 +218,7 @@ export class Business {
       const id = rid(10); this.sql.exec('INSERT INTO site (id,key,name,lat,lon,rules,email,ntfy,sent,created) VALUES (?,?,?,?,?,?,?,?,?,?)', id, a.key, name, lat, lon, JSON.stringify(rules), email, ntfy, '{}', Date.now());
       return R({ ok: true, id });
     }
+    if (op === 'setplan') { const a = this.acc(b.key); if (!a || a.key === 'demo') return R({ error: 'invalid api key' }); if (b.license) { const o = this.one('SELECT key FROM acc WHERE license=? AND key<>?', b.license, a.key); if (o) return R({ error: 'licence already used by another account' }); } this.sql.exec('UPDATE acc SET plan=?, license=?, checked=? WHERE key=?', b.plan, b.license || null, Date.now(), a.key); return R({ ok: true, plan: b.plan }); }
     if (op === 'sitedel') { const a = this.acc(b.key); if (!a) return R({ error: 'invalid api key' }); this.sql.exec('DELETE FROM site WHERE id=? AND key=?', String(b.id), a.key); return R({ ok: true }); }
     if (op === 'getsite') { const a = this.acc(b.key); if (!a) return R({ error: 'invalid api key' }); const s = this.one('SELECT * FROM site WHERE id=? AND key=?', String(b.id), a.key); if (!s) return R({ error: 'site' }); return R({ site: { ...s, rules: JSON.parse(s.rules) } }); }
     if (op === 'allsites') return R({ sites: [...this.sql.exec('SELECT * FROM site')].map(s => ({ ...s, rules: JSON.parse(s.rules), sent: JSON.parse(s.sent || '{}') })) });
