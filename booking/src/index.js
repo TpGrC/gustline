@@ -1,4 +1,4 @@
-// Appointment Desk (by Halewood Systems) — AI appointment booking for local businesses.
+// Juno (by Halewood Systems) — AI appointment booking for local businesses.
 // One Durable Object (SQLite) per shop. Widget, owner app (PWA), booking pages and landing page are served from here.
 import { WIDGET_JS } from './widget.js';
 import { APP_HTML, BOOK_HTML, HOME_HTML, START_HTML, ICONS } from './pages.js';
@@ -22,14 +22,14 @@ const json = (data, status = 200) =>
 const html = (body) => new Response(body, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
 const MANIFEST = {
-  name: 'Appointment Desk — Bookings', short_name: 'Appointment Desk', start_url: '/app', scope: '/app', display: 'standalone',
+  name: 'Juno — Bookings', short_name: 'Juno', start_url: '/app', scope: '/app', display: 'standalone',
   background_color: '#0b1220', theme_color: '#0b1220', description: 'Your appointments, bookings and AI receptionist.',
   icons: [
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
   ],
 };
-const SW_JS = `const C='appointmentdesk-v1';
+const SW_JS = `const C='juno-v1';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/app','/icon-192.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>self.clients.claim());
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/'))return;
@@ -165,7 +165,7 @@ export class Shop {
         const key = randomKey();
         const c = defaultConfig(name, body.lang, body.type, validTz(body.timezone) ? body.timezone : 'Europe/Athens');
         c.phone = String(body.phone || '').slice(0, 30);
-        c.ntfyTopic = 'appointmentdesk-' + randomKey().slice(0, 12).toLowerCase();
+        c.ntfyTopic = 'juno-' + randomKey().slice(0, 12).toLowerCase();
         this.set('config', c);
         this.set('keyhash', await sha256(key));
         this.set('created', Date.now());

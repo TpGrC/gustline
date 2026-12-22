@@ -1,4 +1,4 @@
-// Menu Desk (by Halewood Systems) — QR menu that translates itself with AI, plus an AI waiter that answers guests.
+// Olive (by Halewood Systems) — QR menu that translates itself with AI, plus an AI waiter that answers guests.
 // One Durable Object (SQLite) per venue.
 import { APP_HTML, HOME_HTML, START_HTML, MENU_HTML, ICONS } from './pages.js';
 
@@ -17,9 +17,9 @@ const UI_STRINGS = ['Menu', 'Allergens', 'Ask about the menu', 'Ask our AI waite
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Key' };
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
 const html = (b) => new Response(b, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-const MANIFEST = { name: 'Menu Desk — Menu manager', short_name: 'Menu Desk', start_url: '/app', scope: '/app', display: 'standalone', background_color: '#1c0f0a', theme_color: '#1c0f0a',
+const MANIFEST = { name: 'Olive — Menu manager', short_name: 'Olive', start_url: '/app', scope: '/app', display: 'standalone', background_color: '#1c0f0a', theme_color: '#1c0f0a',
   icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
-const SW_JS = `const C='menudesk-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/app'])));self.skipWaiting()});
+const SW_JS = `const C='olive-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/app'])));self.skipWaiting()});
 self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/'))return;
 e.respondWith(fetch(e.request).then(r=>{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k));return r}).catch(()=>caches.match(e.request)))});`;
 
@@ -110,7 +110,7 @@ export class Biz {
         const key = randomKey();
         const c = defaultConfig(name, b.lang, b.type);
         c.phone = String(b.phone || '').slice(0, 30);
-        c.ntfyTopic = 'menudesk-' + randomKey().slice(0, 12).toLowerCase();
+        c.ntfyTopic = 'olive-' + randomKey().slice(0, 12).toLowerCase();
         this.set('config', c); this.set('keyhash', await sha256(key)); this.set('created', Date.now()); this.set('tr', {});
         if (b.email) this.set('email', String(b.email).slice(0, 120));
         return json({ ok: true, adminKey: key });
