@@ -1,0 +1,15 @@
+name = "halewood-watch"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+routes = [ { pattern = "watch.halewoodsystems.com", custom_domain = true } ]
+
+[[durable_objects.bindings]]
+name = "SITE"
+class_name = "Site"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Site"]
+
+[observability]
+enabled = true
