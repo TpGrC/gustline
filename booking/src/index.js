@@ -1,7 +1,11 @@
-// Halewood Booking — appointment chatbot for local shops.
-// One Durable Object (SQLite) per shop. Widget, admin page and demo page are served from here.
+// Slotvane (by Halewood Systems) — AI appointment booking for local businesses.
+// One Durable Object (SQLite) per shop. Widget, owner app (PWA), booking pages and landing page are served from here.
 import { WIDGET_JS } from './widget.js';
-import { ADMIN_HTML, DEMO_HTML, HOME_HTML } from './pages.js';
+import { APP_HTML, BOOK_HTML, HOME_HTML, START_HTML, ICONS } from './pages.js';
+
+const TRIAL_DAYS = 14;
+const PRICE = '€4.99';
+const COMP = ['demo-barber', 'northside-demo'];
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const SHOP_RE = /^[a-z0-9-]{3,40}$/;
@@ -17,18 +21,39 @@ const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
 const html = (body) => new Response(body, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
+const MANIFEST = {
+  name: 'Slotvane — Bookings', short_name: 'Slotvane', start_url: '/app', scope: '/app', display: 'standalone',
+  background_color: '#0b1220', theme_color: '#0b1220', description: 'Your appointments, bookings and AI receptionist.',
+  icons: [
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+  ],
+};
+const SW_JS = `const C='slotvane-v1';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/app','/icon-192.png'])));self.skipWaiting()});
+self.addEventListener('activate',e=>self.clients.claim());
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/'))return;
+e.respondWith(fetch(e.request).then(r=>{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k));return r}).catch(()=>caches.match(e.request)))});`;
+
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (p === '/' ) return html(HOME_HTML);
+    if (p === '/') return html(HOME_HTML);
+    if (p === '/start') return html(START_HTML);
+    if (p === '/app' || p === '/app/') return html(APP_HTML);
     if (p === '/widget.js')
       return new Response(WIDGET_JS, { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...CORS } });
-    let m = p.match(/^\/(demo|admin)\/([^/]+)\/?$/);
+    if (p === '/manifest.webmanifest') return new Response(JSON.stringify(MANIFEST), { headers: { 'Content-Type': 'application/manifest+json' } });
+    if (p === '/sw.js') return new Response(SW_JS, { headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' } });
+    if (ICONS[p]) return new Response(Uint8Array.from(atob(ICONS[p].b64), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': ICONS[p].type, 'Cache-Control': 'public, max-age=86400' } });
+    let m = p.match(/^\/(b|demo|admin)\/([^/]+)\/?$/);
     if (m) {
       if (!SHOP_RE.test(m[2])) return new Response('Not found', { status: 404 });
-      return html((m[1] === 'demo' ? DEMO_HTML : ADMIN_HTML).replaceAll('__SHOP__', m[2]));
+      if (m[1] === 'admin') return Response.redirect(url.origin + '/app#' + m[2], 302);
+      return html(BOOK_HTML.replaceAll('__SHOP__', m[2]));
     }
     m = p.match(/^\/api\/([^/]+)(\/.*)$/);
     if (m) {
@@ -36,7 +61,9 @@ export default {
       const stub = env.SHOP.get(env.SHOP.idFromName(m[1]));
       const inner = new URL(req.url);
       inner.pathname = m[2];
-      return stub.fetch(new Request(inner, req));
+      const r2 = new Request(inner, req);
+      const h = new Headers(r2.headers); h.set('X-Shop', m[1]);
+      return stub.fetch(new Request(r2, { headers: h }));
     }
     return new Response('Not found', { status: 404 });
   },
@@ -63,11 +90,25 @@ function randomKey() {
   return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, '').slice(0, 24);
 }
 
-function defaultConfig(name) {
+const TEMPLATES = {
+  barber: { el: [['haircut', 'Κούρεμα', 30, '12€'], ['beard', 'Περιποίηση γενειάδας', 20, '8€'], ['combo', 'Κούρεμα + γένια', 45, '18€']],
+            en: [['haircut', 'Haircut', 30, '€15'], ['beard', 'Beard trim', 20, '€10'], ['combo', 'Haircut + beard', 45, '€22']] },
+  salon: { el: [['cut', 'Κούρεμα', 45, '15€'], ['color', 'Βαφή', 90, '35€'], ['blow', 'Χτένισμα', 30, '10€']],
+           en: [['cut', 'Haircut', 45, '€25'], ['color', 'Colour', 90, '€60'], ['blow', 'Blow-dry', 30, '€20']] },
+  nails: { el: [['mani', 'Μανικιούρ', 45, '15€'], ['gel', 'Ημιμόνιμο', 60, '20€'], ['pedi', 'Πεντικιούρ', 60, '20€']],
+           en: [['mani', 'Manicure', 45, '€20'], ['gel', 'Gel polish', 60, '€30'], ['pedi', 'Pedicure', 60, '€30']] },
+  health: { el: [['first', 'Πρώτη επίσκεψη', 45, '40€'], ['session', 'Συνεδρία', 30, '30€']],
+            en: [['first', 'First visit', 45, '€60'], ['session', 'Session', 30, '€45']] },
+  other: { el: [['appt', 'Ραντεβού', 30, '']], en: [['appt', 'Appointment', 30, '']] },
+};
+
+function defaultConfig(name, lang, type, tz) {
+  const L = lang === 'en' ? 'en' : 'el';
+  const svc = (TEMPLATES[type] || TEMPLATES.barber)[L].map(([id, n, minutes, price]) => ({ id, name: n, minutes, price }));
   return {
     name: name || 'Demo Barber Shop',
-    lang: 'el',
-    timezone: 'Europe/Athens',
+    lang: L,
+    timezone: tz || 'Europe/Athens',
     color: '#1f6feb',
     greeting: '',
     phone: '',
@@ -87,19 +128,17 @@ function defaultConfig(name) {
       sun: [],
     },
     closedDates: [],
-    services: [
-      { id: 'haircut', name: 'Κούρεμα', minutes: 30, price: '12€' },
-      { id: 'beard', name: 'Περιποίηση γενειάδας', minutes: 20, price: '8€' },
-      { id: 'combo', name: 'Κούρεμα + γένια', minutes: 45, price: '18€' },
-    ],
+    services: svc,
     ntfyTopic: '',
+    capacity: 1,
   };
 }
 
-function publicConfig(c) {
+function publicConfig(c, st) {
   const { ntfyTopic, ...rest } = c;
-  return rest;
+  return { ...rest, active: st.active };
 }
+function validTz(tz) { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } }
 
 // ---------- Durable Object: one per shop ----------
 export class Shop {
@@ -121,18 +160,26 @@ export class Shop {
       if (p === '/setup' && req.method === 'POST') {
         if (cfg) return json({ error: 'shop already exists' }, 409);
         const body = await req.json().catch(() => ({}));
+        const name = String(body.name || '').trim().slice(0, 60);
+        if (name.length < 2) return json({ error: 'name' }, 400);
         const key = randomKey();
-        this.set('config', defaultConfig(body.name));
+        const c = defaultConfig(name, body.lang, body.type, validTz(body.timezone) ? body.timezone : 'Europe/Athens');
+        c.phone = String(body.phone || '').slice(0, 30);
+        c.ntfyTopic = 'slotvane-' + randomKey().slice(0, 12).toLowerCase();
+        this.set('config', c);
         this.set('keyhash', await sha256(key));
+        this.set('created', Date.now());
+        if (body.email) this.set('email', String(body.email).slice(0, 120));
         return json({ ok: true, adminKey: key });
       }
       if (!cfg) return json({ error: 'shop not found' }, 404);
+      const st = await this.status(req.headers.get('X-Shop'));
 
-      if (p === '/config') return json(publicConfig(cfg));
+      if (p === '/config') return json(publicConfig(cfg, st));
       if (p === '/days') return json(this.days(cfg, url.searchParams.get('service')));
       if (p === '/slots') return json(this.slots(cfg, url.searchParams.get('date'), url.searchParams.get('service')));
-      if (p === '/book' && req.method === 'POST') return this.book(cfg, await req.json());
-      if (p === '/chat' && req.method === 'POST') return this.chat(cfg, await req.json());
+      if (p === '/book' && req.method === 'POST') return st.active ? this.book(cfg, await req.json()) : json({ error: 'inactive' }, 402);
+      if (p === '/chat' && req.method === 'POST') return st.active ? this.chat(cfg, await req.json()) : json({ reply: '', book: false });
 
       if (p.startsWith('/admin/')) {
         const key = req.headers.get('X-Key') || '';
@@ -140,13 +187,13 @@ export class Shop {
         if (p === '/admin/bookings') {
           const from = isDate(url.searchParams.get('from')) ? url.searchParams.get('from') : addDays(localNow(cfg.timezone).date, -30);
           const rows = [...this.sql.exec('SELECT * FROM bookings WHERE date >= ? ORDER BY date, start LIMIT 500', from)];
-          return json({ bookings: rows.map((r) => ({ ...r, time: toHM(r.start) })), config: cfg });
+          return json({ bookings: rows.map((r) => ({ ...r, time: toHM(r.start) })), config: cfg, plan: { ...st, price: PRICE, buyUrl: this.env.BUY_URL || '' } });
         }
         if (p === '/admin/config' && req.method === 'POST') {
           const next = await req.json();
           const err = validateConfig(next);
           if (err) return json({ error: err }, 400);
-          this.set('config', { ...defaultConfig(), ...next });
+          this.set('config', { ...defaultConfig(), ...next, ntfyTopic: next.ntfyTopic === '' ? '' : cfg.ntfyTopic || next.ntfyTopic });
           return json({ ok: true });
         }
         if (p === '/admin/cancel' && req.method === 'POST') {
@@ -155,11 +202,48 @@ export class Shop {
           return json({ ok: true });
         }
         if (p === '/admin/add' && req.method === 'POST') return this.book(cfg, await req.json(), true);
+        if (p === '/admin/license' && req.method === 'POST') {
+          const { license } = await req.json();
+          const ok = await this.checkLicense(String(license || '').trim());
+          if (!ok) return json({ error: 'invalid' }, 400);
+          this.set('license', String(license).trim()); this.set('licChecked', Date.now()); this.set('licOk', true);
+          return json({ ok: true, plan: await this.status(req.headers.get('X-Shop')) });
+        }
       }
       return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: 'server error', detail: String(e && e.message || e) }, 500);
     }
+  }
+
+  async checkLicense(lic) {
+    const pid = this.env.GUMROAD_PRODUCT_ID;
+    if (!lic || !pid) return false;
+    try {
+      const r = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST',
+        body: new URLSearchParams({ product_id: pid, license_key: lic, increment_uses_count: 'false' }) });
+      const j = await r.json();
+      const pu = j.purchase || {};
+      return !!(j.success && !pu.refunded && !pu.chargebacked && !pu.subscription_cancelled_at && !pu.subscription_failed_at && !pu.subscription_ended_at);
+    } catch { return null; }
+  }
+
+  async status(shopId) {
+    if (COMP.includes(shopId)) return { active: true, plan: 'free', trialEnds: 0 };
+    const created = this.get('created') || Date.now();
+    const trialEnds = created + TRIAL_DAYS * 864e5;
+    const lic = this.get('license');
+    if (lic) {
+      if (Date.now() - (this.get('licChecked') || 0) > 864e5) {
+        const ok = await this.checkLicense(lic);
+        if (ok !== null) this.set('licOk', ok);
+        this.set('licChecked', Date.now());
+      }
+      if (this.get('licOk')) return { active: true, plan: 'pro', trialEnds };
+    }
+    if (this.get('comp')) return { active: true, plan: 'free', trialEnds };
+    const left = Math.ceil((trialEnds - Date.now()) / 864e5);
+    return { active: left > 0, plan: 'trial', daysLeft: Math.max(0, left), trialEnds };
   }
 
   taken(date) {
@@ -179,7 +263,7 @@ export class Shop {
     for (const [a, b] of cfg.hours[weekday(date)] || []) {
       for (let t = toMin(a); t + dur <= toMin(b); t += step) {
         if (date === now.date && t < now.min + (cfg.minNoticeMinutes ?? 60)) continue;
-        if (busy.some((x) => x.start < t + dur && t < x.start + x.dur)) continue;
+        if (busy.filter((x) => x.start < t + dur && t < x.start + x.dur).length >= Math.max(1, cfg.capacity || 1)) continue;
         out.push(toHM(t));
       }
     }
@@ -219,7 +303,7 @@ export class Shop {
     if (cfg.ntfyTopic) {
       const msg = `${svc.name} — ${b.date} ${b.time}\n${name} ${phone}${b.note ? '\n' + b.note : ''}`;
       this.ctx.waitUntil(fetch('https://ntfy.sh/' + encodeURIComponent(cfg.ntfyTopic), {
-        method: 'POST', body: msg, headers: { Title: 'New booking', Tags: 'calendar' },
+        method: 'POST', body: msg, headers: { Title: cfg.lang === 'en' ? 'New booking' : 'Neo rantevou', Tags: 'calendar' },
       }).catch(() => {}));
     }
     return json({ ok: true, id, service: svc.name, date: b.date, time: b.time });

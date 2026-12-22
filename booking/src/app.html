@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Slotvane</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slotvane">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}html,body{margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:#0b1220;color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:30px;height:30px;border-radius:8px}header b{font-size:16px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:12px;padding:4px 9px;border-radius:20px;background:#1e293b;color:#5eead4;white-space:nowrap}
+.badge.warn{color:#fbbf24}.badge.bad{color:#f87171}
+main{max-width:860px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:16px 0 8px;color:#475569}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#106bfa,#06c7a8);color:#fff}
+.btn.g{background:#e2e8f0;color:#0f172a}.btn.r{background:#fee2e2;color:#b91c1c}.btn.s{padding:7px 10px;font-size:13px}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;font-size:15px;font-family:inherit;background:#fff}
+textarea{min-height:70px}label{display:block;font-size:13px;font-weight:600;color:#334155;margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.day{font-weight:700;margin:14px 0 6px;color:#334155}.day.today{color:#106bfa}
+.bk{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:7px}
+.bk .tm{font-weight:800;font-size:17px;min-width:56px}.bk .in{flex:1;min-width:0}.bk small{color:#64748b}.bk.cancelled{opacity:.4;text-decoration:line-through}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 1px 4px rgba(15,23,42,.06)}.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:#64748b}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:11px;color:#64748b;cursor:pointer}nav button i{display:block;font-style:normal;font-size:20px}nav button.on{color:#106bfa;font-weight:700}
+.muted{color:#64748b;font-size:13px}.ok{color:#15803d}.err{color:#b91c1c}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f1f5f9;padding:10px;border-radius:8px;display:block;word-break:break-all}
+.hr{display:grid;grid-template-columns:92px 1fr;gap:6px 8px;align-items:center}.hr .t{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.hr .t input{width:88px;padding:6px}
+.svcrow{display:grid;grid-template-columns:1fr 70px 80px 34px;gap:6px;margin-bottom:6px}
+#login{max-width:400px;margin:40px auto}#qr{display:flex;justify-content:center;padding:10px;background:#fff}
+.hide{display:none!important}.plan{font-size:28px;font-weight:800}
+@media(min-width:900px){nav{position:static;max-width:860px;margin:0 auto;border:0;background:none}body{padding-bottom:0}}
+</style>
+</head>
+<body>
+<header><img src="/icon-192.png" alt=""><b id="hname">Slotvane</b><span class="badge hide" id="badge"></span></header>
+
+<main>
+<div class="card" id="login">
+  <h2 data-t="login"></h2><p class="muted" data-t="loginSub"></p>
+  <label data-t="shopId"></label><input id="lshop" autocapitalize="off" autocomplete="username">
+  <label data-t="key"></label><input id="lkey" type="password" autocomplete="current-password">
+  <p><button class="btn" id="lgo" data-t="enter"></button> <span class="err" id="lerr"></span></p>
+  <p class="muted"><span data-t="noAcc"></span> <a href="/start" data-t="startTrial"></a></p>
+</div>
+
+<div id="app" class="hide">
+  <section id="t-list">
+    <div class="stats"><div class="stat"><b id="sToday">0</b><span data-t="today"></span></div><div class="stat"><b id="sWeek">0</b><span data-t="next7"></span></div><div class="stat"><b id="sAll">0</b><span data-t="upcoming"></span></div></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><h2 style="margin:0;flex:1" data-t="bookings"></h2><button class="btn s g" id="refresh">↻</button><button class="btn s" id="addBtn" data-t="add"></button></div>
+      <div id="addForm" class="hide" style="margin-top:10px">
+        <div class="grid2"><div><label data-t="service"></label><select id="aSvc"></select></div><div><label data-t="date"></label><input id="aDate" type="date"></div>
+        <div><label data-t="time"></label><input id="aTime" type="time" step="300"></div><div><label data-t="cname"></label><input id="aName"></div>
+        <div><label data-t="phone"></label><input id="aPhone" type="tel"></div></div>
+        <p><button class="btn" id="aSave" data-t="save"></button> <span id="aMsg"></span></p>
+      </div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section id="t-settings" class="hide">
+    <div class="card"><h2 data-t="business"></h2>
+      <label data-t="bname"></label><input id="cName">
+      <div class="grid2"><div><label data-t="phone"></label><input id="cPhone"></div><div><label data-t="address"></label><input id="cAddr"></div>
+      <div><label data-t="clang"></label><select id="cLang"><option value="el">Ελληνικά</option><option value="en">English</option></select></div><div><label data-t="color"></label><input id="cColor" type="color"></div></div>
+      <label data-t="about"></label><textarea id="cAbout"></textarea>
+      <label data-t="faq"></label><textarea id="cFaq"></textarea>
+      <p class="muted" data-t="aiNote"></p>
+    </div>
+    <div class="card"><h2 data-t="services"></h2><div class="svcrow muted" style="font-size:12px"><span data-t="sname"></span><span data-t="mins"></span><span data-t="price"></span><span></span></div><div id="svcs"></div><button class="btn s g" id="svcAdd" data-t="addSvc"></button></div>
+    <div class="card"><h2 data-t="hours"></h2><div class="hr" id="hours"></div>
+      <h3 data-t="closedDates"></h3><div class="row"><input id="cdIn" type="date" style="width:auto"><button class="btn s g" id="cdAdd" data-t="add"></button></div><div id="cdList" class="row" style="margin-top:6px"></div>
+      <h3 data-t="rules"></h3>
+      <div class="grid2"><div><label data-t="slot"></label><select id="cSlot"><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option></select></div>
+      <div><label data-t="cap"></label><input id="cCap" type="number" min="1" max="20"></div>
+      <div><label data-t="notice"></label><input id="cNotice" type="number" min="0" max="2880"></div><div><label data-t="ahead"></label><input id="cAhead" type="number" min="1" max="120"></div></div>
+    </div>
+    <div class="card"><h2 data-t="notif"></h2><p class="muted" data-t="notifSub"></p>
+      <ol class="muted" style="padding-left:18px"><li data-t="n1"></li><li><span data-t="n2"></span> <b class="mono" id="topic" style="display:inline;padding:2px 6px"></b></li></ol>
+      <a class="btn s g" id="ntfyLink" target="_blank" style="text-decoration:none;display:inline-block" data-t="n3"></a>
+    </div>
+    <p style="position:sticky;bottom:80px"><button class="btn" id="saveCfg" style="width:100%;padding:14px" data-t="saveAll"></button></p><p id="cfgMsg" style="text-align:center"></p>
+  </section>
+
+  <section id="t-share" class="hide">
+    <div class="card"><h2 data-t="yourPage"></h2><p class="muted" data-t="pageSub"></p><code id="pageUrl"></code>
+      <p class="row"><button class="btn s" id="copyUrl" data-t="copy"></button><a class="btn s g" id="openPage" target="_blank" style="text-decoration:none" data-t="openP"></a></p></div>
+    <div class="card"><h2 data-t="qr"></h2><p class="muted" data-t="qrSub"></p><div id="qr"></div><p style="text-align:center"><button class="btn s g" id="dlQr" data-t="download"></button></p></div>
+    <div class="card"><h2 data-t="site"></h2><p class="muted" data-t="siteSub"></p><code id="snippet"></code><p><button class="btn s" id="copySn" data-t="copy"></button></p></div>
+    <div class="card"><h2 data-t="install"></h2><p class="muted" data-t="installSub"></p><button class="btn s hide" id="installBtn" data-t="installNow"></button><p class="muted" id="iosHint" data-t="ios"></p></div>
+  </section>
+
+  <section id="t-plan" class="hide">
+    <div class="card"><h2 data-t="plan"></h2><div class="plan" id="planName"></div><p id="planInfo"></p>
+      <p><a class="btn" id="buy" target="_blank" style="text-decoration:none;display:inline-block"></a></p>
+      <h3 data-t="haveKey"></h3><div class="row"><input id="lic" style="flex:1" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"><button class="btn s" id="licGo" data-t="activate"></button></div><p id="licMsg"></p>
+    </div>
+    <div class="card"><h2 data-t="account"></h2><p class="muted"><span data-t="shopId"></span>: <b id="myShop"></b></p><button class="btn s g" id="logout" data-t="logout"></button> <button class="btn s g" id="langSw"></button></div>
+  </section>
+</div>
+</main>
+
+<nav id="nav" class="hide">
+  <button data-tab="list" class="on"><i>📅</i><span data-t="bookings"></span></button>
+  <button data-tab="settings"><i>⚙️</i><span data-t="settings"></span></button>
+  <button data-tab="share"><i>🔗</i><span data-t="share"></span></button>
+  <button data-tab="plan"><i>⭐</i><span data-t="plan"></span></button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var T={en:{login:'Log in to your business',loginSub:'Enter your business ID and owner key.',shopId:'Business ID',key:'Owner key',enter:'Log in',noAcc:'No account yet?',startTrial:'Start a free trial',wrong:'Wrong ID or key',
+today:'Today',next7:'Next 7 days',upcoming:'Upcoming',bookings:'Bookings',add:'+ Add',service:'Service',date:'Date',time:'Time',cname:'Customer name',phone:'Phone',save:'Save',none:'No bookings yet. Share your booking page to get the first one!',cancelQ:'Cancel this booking?',cancel:'Cancel',
+settings:'Settings',business:'Your business',bname:'Business name',address:'Address',clang:'Language for customers',color:'Brand colour',about:'About your business (the AI assistant uses this)',faq:'Extra info / FAQ for the AI (parking, payment, rules…)',aiNote:'🤖 The AI assistant answers customer questions only from what you write here and your hours/prices.',
+services:'Services & prices',sname:'Name',mins:'Minutes',price:'Price',addSvc:'+ Add service',hours:'Opening hours',closed:'Closed',closedDates:'Closed dates (holidays, vacation)',rules:'Booking rules',slot:'Time step (minutes)',cap:'Customers at the same time',notice:'Minimum notice (minutes)',ahead:'Days ahead customers can book',
+notif:'📲 Phone notifications',notifSub:'Get a push notification on your phone for every new booking. Free.',n1:'Install the free “ntfy” app (App Store / Google Play).',n2:'Tap +, and subscribe to this topic:',n3:'Or open it here',saveAll:'Save changes',saved:'Saved ✓',
+share:'Share',yourPage:'Your booking page',pageSub:'Put this link in your Instagram bio, Google Maps profile, Facebook and messages.',copy:'Copy',copied:'Copied ✓',openP:'Open page',qr:'QR code for your shop',qrSub:'Print it and put it at the counter or the mirror. Customers scan and book.',download:'Download QR',
+site:'Have a website?',siteSub:'Paste this line before </body> and a booking chat appears on every page.',install:'Install this app',installSub:'Add Slotvane to your phone or computer like a normal app — no download store needed.',installNow:'Install app',ios:'iPhone: tap Share → “Add to Home Screen”.',
+plan:'Plan',trial:'Free trial',pro:'Pro',free:'Free',daysLeft:' days left',expired:'Your trial has ended — online booking is paused for your customers.',proInfo:'Thank you! Your subscription is active.',trialInfo:'Everything is unlocked during the trial. After it, Slotvane is ',month:'/month',subscribe:'Subscribe — ',haveKey:'Already subscribed? Paste your licence key',activate:'Activate',licOk:'Activated ✓',licBad:'Licence key not valid',account:'Account',logout:'Log out',sw:'Ελληνικά',
+d:{mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'},dn:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']},
+el:{login:'Σύνδεση στην επιχείρησή σας',loginSub:'Βάλτε το ID της επιχείρησης και τον κωδικό ιδιοκτήτη.',shopId:'ID επιχείρησης',key:'Κωδικός ιδιοκτήτη',enter:'Σύνδεση',noAcc:'Δεν έχετε λογαριασμό;',startTrial:'Ξεκινήστε δωρεάν δοκιμή',wrong:'Λάθος ID ή κωδικός',
+today:'Σήμερα',next7:'Επόμενες 7 μέρες',upcoming:'Σύνολο',bookings:'Ραντεβού',add:'+ Νέο',service:'Υπηρεσία',date:'Ημερομηνία',time:'Ώρα',cname:'Όνομα πελάτη',phone:'Τηλέφωνο',save:'Αποθήκευση',none:'Δεν υπάρχουν ραντεβού ακόμα. Μοιραστείτε τη σελίδα σας για το πρώτο!',cancelQ:'Ακύρωση ραντεβού;',cancel:'Ακύρωση',
+settings:'Ρυθμίσεις',business:'Η επιχείρησή σας',bname:'Όνομα επιχείρησης',address:'Διεύθυνση',clang:'Γλώσσα για τους πελάτες',color:'Χρώμα',about:'Λίγα λόγια για την επιχείρηση (τα χρησιμοποιεί το AI)',faq:'Επιπλέον πληροφορίες για το AI (πάρκινγκ, πληρωμή, κανόνες…)',aiNote:'🤖 Ο AI βοηθός απαντάει στους πελάτες μόνο με όσα γράφετε εδώ και με το ωράριο/τιμές.',
+services:'Υπηρεσίες & τιμές',sname:'Όνομα',mins:'Λεπτά',price:'Τιμή',addSvc:'+ Υπηρεσία',hours:'Ωράριο',closed:'Κλειστά',closedDates:'Κλειστές μέρες (αργίες, άδεια)',rules:'Κανόνες ραντεβού',slot:'Βήμα ώρας (λεπτά)',cap:'Πελάτες την ίδια ώρα',notice:'Ελάχιστη προειδοποίηση (λεπτά)',ahead:'Πόσες μέρες μπροστά',
+notif:'📲 Ειδοποιήσεις στο κινητό',notifSub:'Ειδοποίηση στο κινητό για κάθε νέο ραντεβού. Δωρεάν.',n1:'Κατεβάστε τη δωρεάν εφαρμογή «ntfy» (App Store / Google Play).',n2:'Πατήστε + και γραφτείτε σε αυτό το θέμα:',n3:'Ή ανοίξτε το εδώ',saveAll:'Αποθήκευση αλλαγών',saved:'Αποθηκεύτηκε ✓',
+share:'Κοινοποίηση',yourPage:'Η σελίδα ραντεβού σας',pageSub:'Βάλτε αυτό το link στο bio του Instagram, στο Google Maps, στο Facebook και σε μηνύματα.',copy:'Αντιγραφή',copied:'Αντιγράφηκε ✓',openP:'Άνοιγμα',qr:'QR code για το μαγαζί',qrSub:'Τυπώστε το και βάλτε το στο ταμείο ή στον καθρέφτη. Οι πελάτες σκανάρουν και κλείνουν.',download:'Λήψη QR',
+site:'Έχετε site;',siteSub:'Βάλτε αυτή τη γραμμή πριν το </body> και εμφανίζεται το chat ραντεβού σε κάθε σελίδα.',install:'Εγκατάσταση εφαρμογής',installSub:'Βάλτε το Slotvane στο κινητό ή στον υπολογιστή σαν κανονική εφαρμογή — χωρίς κατέβασμα από store.',installNow:'Εγκατάσταση',ios:'iPhone: Κοινοποίηση → «Προσθήκη στην οθόνη Αφετηρίας».',
+plan:'Πακέτο',trial:'Δωρεάν δοκιμή',pro:'Pro',free:'Δωρεάν',daysLeft:' μέρες ακόμα',expired:'Η δοκιμή έληξε — τα online ραντεβού έχουν σταματήσει για τους πελάτες σας.',proInfo:'Ευχαριστούμε! Η συνδρομή σας είναι ενεργή.',trialInfo:'Όλα είναι ανοιχτά στη δοκιμή. Μετά, το Slotvane κοστίζει ',month:'/μήνα',subscribe:'Συνδρομή — ',haveKey:'Έχετε ήδη συνδρομή; Βάλτε τον κωδικό άδειας',activate:'Ενεργοποίηση',licOk:'Ενεργοποιήθηκε ✓',licBad:'Ο κωδικός δεν είναι έγκυρος',account:'Λογαριασμός',logout:'Αποσύνδεση',sw:'English',
+d:{mon:'Δευτέρα',tue:'Τρίτη',wed:'Τετάρτη',thu:'Πέμπτη',fri:'Παρασκευή',sat:'Σάββατο',sun:'Κυριακή'},dn:['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο']}};
+var L=localStorage.getItem('sv-lang')||((navigator.language||'en').slice(0,2)==='el'?'el':'en');
+var $=function(i){return document.getElementById(i)},SHOP='',KEY='',CFG=null,PLAN=null;
+function t(k){return T[L][k]}
+function tr(){document.documentElement.lang=L;[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=t(e.dataset.t)});$('langSw').textContent=t('sw')}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(p,b){return fetch('/api/'+SHOP+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Key':KEY},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){j._s=r.status;return j})})}
+function localDate(off){var d=new Date();d.setDate(d.getDate()+(off||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function load(first){return api('/admin/bookings').then(function(r){
+  if(r._s===401||r._s===404){try{localStorage.removeItem('sv-key-'+SHOP)}catch(e){}KEY='';showLogin(t('wrong'));return}
+  CFG=r.config;PLAN=r.plan;$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');
+  $('hname').textContent=CFG.name;renderBadge();renderList(r.bookings);if(first){fillSettings();renderShare();}renderPlan();
+})}
+function renderBadge(){var b=$('badge');b.classList.remove('hide','warn','bad');
+  if(PLAN.plan==='pro'||PLAN.plan==='free'){b.textContent=t(PLAN.plan)}
+  else if(!PLAN.active){b.textContent=t('trial')+' ✕';b.classList.add('bad')}
+  else{b.textContent=t('trial')+': '+PLAN.daysLeft+t('daysLeft');if(PLAN.daysLeft<=3)b.classList.add('warn')}}
+function renderList(rows){var today=localDate(0),wk=localDate(7);
+  rows=rows.filter(function(b){return b.date>=today});var act=rows.filter(function(b){return b.status!=='cancelled'});
+  $('sToday').textContent=act.filter(function(b){return b.date===today}).length;$('sWeek').textContent=act.filter(function(b){return b.date<wk}).length;$('sAll').textContent=act.length;
+  var out='',last='';if(!rows.length)out='<p class="muted">'+t('none')+'</p>';
+  rows.forEach(function(b){if(b.date!==last){last=b.date;var d=new Date(b.date+'T12:00:00Z');out+='<div class="day'+(b.date===today?' today':'')+'">'+(b.date===today?t('today')+' · ':'')+t('dn')[d.getUTCDay()]+' '+d.getUTCDate()+'/'+(d.getUTCMonth()+1)+'</div>'}
+    out+='<div class="bk '+b.status+'"><div class="tm">'+b.time+'</div><div class="in"><b>'+esc(b.name)+'</b>'+(b.phone?' · <a href="tel:'+esc(b.phone)+'">'+esc(b.phone)+'</a>':'')+'<br><small>'+esc(b.service_name)+' · '+b.dur+"'"+'</small></div>'+(b.status!=='cancelled'?'<button class="btn s r" data-id="'+b.id+'">✕</button>':'')+'</div>'});
+  $('list').innerHTML=out;[].forEach.call(document.querySelectorAll('[data-id]'),function(x){x.onclick=function(){if(confirm(t('cancelQ')))api('/admin/cancel',{id:x.dataset.id}).then(function(){load()})}})}
+
+var DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+function fillSettings(){var c=CFG;$('cName').value=c.name;$('cPhone').value=c.phone||'';$('cAddr').value=c.address||'';$('cLang').value=c.lang;$('cColor').value=c.color||'#1f6feb';$('cAbout').value=c.about||'';$('cFaq').value=c.faq||'';
+  $('cSlot').value=String(c.slotMinutes||30);$('cCap').value=c.capacity||1;$('cNotice').value=c.minNoticeMinutes==null?60:c.minNoticeMinutes;$('cAhead').value=c.daysAhead||21;
+  $('svcs').innerHTML='';c.services.forEach(addSvcRow);renderHours();renderClosed();
+  $('topic').textContent=c.ntfyTopic||'—';$('ntfyLink').href='https://ntfy.sh/'+(c.ntfyTopic||'');
+  $('aSvc').innerHTML=c.services.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>'}).join('');$('aDate').value=localDate(0)}
+function addSvcRow(s){s=s||{id:'',name:'',minutes:30,price:''};var d=document.createElement('div');d.className='svcrow';d.dataset.id=s.id;
+  d.innerHTML='<input class="sn" value="'+esc(s.name)+'"><input class="sm" type="number" min="5" step="5" value="'+(s.minutes||30)+'"><input class="sp" value="'+esc(s.price)+'"><button class="btn s r">✕</button>';
+  d.querySelector('button').onclick=function(){d.remove()};$('svcs').appendChild(d)}
+$('svcAdd').onclick=function(){addSvcRow()};
+function renderHours(){var h=$('hours');h.innerHTML='';DAYS.forEach(function(d){var r=CFG.hours[d]||[];var a=r[0]||['',''],b=r[1]||['',''];
+  h.insertAdjacentHTML('beforeend','<b>'+t('d')[d]+'</b><div class="t" data-d="'+d+'"><input type="time" value="'+a[0]+'">–<input type="time" value="'+a[1]+'"> <span class="muted">&amp;</span> <input type="time" value="'+b[0]+'">–<input type="time" value="'+b[1]+'"></div>')})}
+function renderClosed(){$('cdList').innerHTML=(CFG.closedDates||[]).map(function(d){return '<span class="btn s g" data-cd="'+d+'">'+d+' ✕</span>'}).join('');
+  [].forEach.call(document.querySelectorAll('[data-cd]'),function(x){x.onclick=function(){CFG.closedDates=CFG.closedDates.filter(function(y){return y!==x.dataset.cd});renderClosed()}})}
+$('cdAdd').onclick=function(){var v=$('cdIn').value;if(v&&CFG.closedDates.indexOf(v)<0){CFG.closedDates.push(v);CFG.closedDates.sort();renderClosed()}};
+function slugId(s,i){return (s.toLowerCase().replace(/[^a-z0-9α-ω]+/g,'-').replace(/^-|-$/g,'')||'s')+'-'+i}
+$('saveCfg').onclick=function(){var c=JSON.parse(JSON.stringify(CFG));
+  c.name=$('cName').value.trim();c.phone=$('cPhone').value.trim();c.address=$('cAddr').value.trim();c.lang=$('cLang').value;c.color=$('cColor').value;c.about=$('cAbout').value;c.faq=$('cFaq').value;
+  c.slotMinutes=+$('cSlot').value;c.capacity=Math.max(1,+$('cCap').value||1);c.minNoticeMinutes=Math.max(0,+$('cNotice').value||0);c.daysAhead=Math.max(1,+$('cAhead').value||21);
+  c.services=[].map.call(document.querySelectorAll('.svcrow[data-id]'),function(r,i){var n=r.querySelector('.sn').value.trim();return{id:r.dataset.id||slugId(n,i),name:n,minutes:+r.querySelector('.sm').value||30,price:r.querySelector('.sp').value.trim()}}).filter(function(s){return s.name});
+  c.hours={};[].forEach.call(document.querySelectorAll('[data-d]'),function(x){var v=[].map.call(x.querySelectorAll('input'),function(i){return i.value});var out=[];if(v[0]&&v[1])out.push([v[0],v[1]]);if(v[2]&&v[3])out.push([v[2],v[3]]);c.hours[x.dataset.d]=out});
+  api('/admin/config',c).then(function(r){$('cfgMsg').className=r.ok?'ok':'err';$('cfgMsg').textContent=r.ok?t('saved'):(r.error||'Error');if(r.ok){CFG=c;$('hname').textContent=c.name;fillSettings();}})};
+
+function renderShare(){var u=location.origin+'/b/'+SHOP;$('pageUrl').textContent=u;$('openPage').href=u;
+  $('snippet').textContent='<script src="'+location.origin+'/widget.js" data-shop="'+SHOP+'" async></'+'script>';
+  $('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+function copy(txt,btn){navigator.clipboard.writeText(txt).then(function(){var o=btn.textContent;btn.textContent=t('copied');setTimeout(function(){btn.textContent=o},1500)})}
+$('copyUrl').onclick=function(){copy($('pageUrl').textContent,this)};$('copySn').onclick=function(){copy($('snippet').textContent,this)};
+$('dlQr').onclick=function(){var c=$('qr').querySelector('canvas');if(!c)return;var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='booking-qr.png';a.click()};
+
+function renderPlan(){var p=PLAN;$('planName').textContent=t(p.plan)+(p.plan==='trial'&&p.active?' · '+p.daysLeft+t('daysLeft'):'');
+  $('planInfo').textContent=p.plan==='pro'||p.plan==='free'?t('proInfo'):(!p.active?t('expired'):t('trialInfo')+p.price+t('month')+'.');
+  var b=$('buy');if(p.plan==='pro'||p.plan==='free'){b.classList.add('hide')}else{b.classList.remove('hide');b.textContent=t('subscribe')+p.price+t('month');b.href=p.buyUrl||('mailto:halewoodsystems@gmail.com?subject=Slotvane%20subscription%20'+SHOP)}}
+$('licGo').onclick=function(){api('/admin/license',{license:$('lic').value}).then(function(r){$('licMsg').className=r.ok?'ok':'err';$('licMsg').textContent=r.ok?t('licOk'):t('licBad');if(r.ok){PLAN=r.plan;renderPlan();renderBadge()}})};
+
+$('addBtn').onclick=function(){$('addForm').classList.toggle('hide')};
+$('aSave').onclick=function(){api('/admin/add',{service:$('aSvc').value,date:$('aDate').value,time:$('aTime').value,name:$('aName').value,phone:$('aPhone').value}).then(function(r){$('aMsg').className=r.ok?'ok':'err';$('aMsg').textContent=r.ok?t('saved'):(r.error||'Error');if(r.ok){$('aName').value='';$('aPhone').value='';load()}})};
+$('refresh').onclick=function(){load()};
+[].forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('[data-tab]'),function(x){x.classList.toggle('on',x===b);$('t-'+x.dataset.tab).classList.toggle('hide',x!==b)});window.scrollTo(0,0)}});
+function showLogin(msg){$('app').classList.add('hide');$('nav').classList.add('hide');$('badge').classList.add('hide');$('login').classList.remove('hide');$('lerr').textContent=msg||'';$('lshop').value=SHOP||''}
+$('lgo').onclick=function(){SHOP=$('lshop').value.trim().toLowerCase();KEY=$('lkey').value.trim();try{localStorage.setItem('sv-shop',SHOP);localStorage.setItem('sv-key-'+SHOP,KEY)}catch(e){}load(true)};
+$('lkey').onkeydown=function(e){if(e.key==='Enter')$('lgo').click()};
+$('logout').onclick=function(){try{localStorage.removeItem('sv-key-'+SHOP)}catch(e){}KEY='';showLogin()};
+$('langSw').onclick=function(){L=L==='el'?'en':'el';try{localStorage.setItem('sv-lang',L)}catch(e){}tr();if(CFG){renderHours();load()}};
+var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('installBtn').classList.remove('hide')});
+$('installBtn').onclick=function(){if(deferred){deferred.prompt();deferred=null;$('installBtn').classList.add('hide')}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/app'}).catch(function(){});
+tr();
+SHOP=(location.hash.slice(1)||localStorage.getItem('sv-shop')||'').toLowerCase();KEY=SHOP?(localStorage.getItem('sv-key-'+SHOP)||''):'';
+$('myShop').textContent=SHOP;
+if(SHOP&&KEY)load(true);else showLogin();
+setInterval(function(){if(KEY&&!$('app').classList.contains('hide'))load()},60000);
+</script>
+</body>
+</html>

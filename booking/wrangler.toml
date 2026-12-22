@@ -1,4 +1,4 @@
-name = "halewood-booking"
+name = "slotvane"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
@@ -15,3 +15,7 @@ new_sqlite_classes = ["Shop"]
 
 [observability]
 enabled = true
+
+[vars]
+BUY_URL = ""
+GUMROAD_PRODUCT_ID = ""

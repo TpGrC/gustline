@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book online</title>
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#0b1220">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;background:#f1f5f9}
+.top{background:linear-gradient(135deg,var(--c,#1f6feb),#0b1220);color:#fff;padding:42px 20px 64px;text-align:center}
+.top h1{margin:0 0 6px;font-size:clamp(26px,6vw,40px)}.top p{margin:0;opacity:.85}
+.btn{display:inline-block;margin-top:18px;background:#fff;color:#0f172a;border:0;border-radius:30px;padding:13px 24px;font-weight:700;font-size:15px;cursor:pointer}
+main{max-width:720px;margin:-36px auto 0;padding:0 16px 120px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(15,23,42,.07);margin-bottom:14px}
+h2{font-size:15px;margin:0 0 10px;color:#475569;text-transform:uppercase;letter-spacing:.06em}
+.svc{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9}.svc:last-child{border:0}
+.svc small{color:#64748b}.row{display:flex;gap:10px;padding:5px 0}.row b{min-width:96px;color:#475569;font-weight:600}
+a{color:inherit}.foot{text-align:center;color:#94a3b8;font-size:12px}
+</style>
+</head>
+<body>
+<div class="top"><h1 id="n">…</h1><p id="sub"></p><button class="btn" id="go"></button></div>
+<main>
+  <div class="card"><h2 id="h-svc"></h2><div id="svc"></div></div>
+  <div class="card"><h2 id="h-hours"></h2><div id="hours"></div></div>
+  <div class="card" id="info" style="display:none"><h2 id="h-info"></h2><div id="where"></div></div>
+  <p class="foot">Powered by <a href="/" target="_blank">Slotvane</a> · Halewood Systems</p>
+</main>
+<script>
+var SHOP='__SHOP__';
+var T={el:{sub:'Κλείστε ραντεβού online, 24/7',go:'📅 Κλείστε ραντεβού',svc:'Υπηρεσίες',hours:'Ωράριο',info:'Επικοινωνία',addr:'Διεύθυνση',phone:'Τηλέφωνο',closed:'Κλειστά',d:{mon:'Δευτέρα',tue:'Τρίτη',wed:'Τετάρτη',thu:'Πέμπτη',fri:'Παρασκευή',sat:'Σάββατο',sun:'Κυριακή'},min:"'"},
+en:{sub:'Book your appointment online, 24/7',go:'📅 Book now',svc:'Services',hours:'Opening hours',info:'Contact',addr:'Address',phone:'Phone',closed:'Closed',d:{mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'},min:' min'}};
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+fetch('/api/'+SHOP+'/config').then(function(r){return r.json()}).then(function(c){
+  if(!c.name){document.getElementById('n').textContent='Not found';return}
+  var t=T[c.lang==='en'?'en':'el'];document.documentElement.lang=c.lang;
+  document.title=c.name+' — '+t.go.replace('📅 ','');
+  document.body.style.setProperty('--c',c.color||'#1f6feb');
+  document.getElementById('n').textContent=c.name;document.getElementById('sub').textContent=t.sub;
+  document.getElementById('go').textContent=t.go;
+  document.getElementById('h-svc').textContent=t.svc;document.getElementById('h-hours').textContent=t.hours;document.getElementById('h-info').textContent=t.info;
+  document.getElementById('svc').innerHTML=c.services.map(function(s){return '<div class="svc"><div><b>'+esc(s.name)+'</b><br><small>'+s.minutes+t.min+'</small></div><b>'+esc(s.price)+'</b></div>'}).join('');
+  document.getElementById('hours').innerHTML=['mon','tue','wed','thu','fri','sat','sun'].map(function(d){var h=(c.hours[d]||[]).map(function(x){return x[0]+'–'+x[1]}).join(', ');return '<div class="row"><b>'+t.d[d]+'</b><span>'+(h||t.closed)+'</span></div>'}).join('');
+  var w='';if(c.address)w+='<div class="row"><b>'+t.addr+'</b><a target="_blank" href="https://maps.google.com/?q='+encodeURIComponent(c.address)+'">'+esc(c.address)+'</a></div>';
+  if(c.phone)w+='<div class="row"><b>'+t.phone+'</b><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div>';
+  if(w){document.getElementById('where').innerHTML=w;document.getElementById('info').style.display=''}
+});
+document.getElementById('go').onclick=function(){var h=document.querySelector('div[style*="2147483000"]');if(h&&h.shadowRoot){var p=h.shadowRoot.querySelector('.panel');if(!p.classList.contains('open'))h.shadowRoot.querySelector('.fab').click()}};
+</script>
+<script src="/widget.js" data-shop="__SHOP__" data-open="1" async></script>
+</body>
+</html>

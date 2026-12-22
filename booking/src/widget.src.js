@@ -13,9 +13,9 @@
       askName: 'Το ονοματεπώνυμό σας;', askPhone: 'Ένα κινητό τηλέφωνο για επικοινωνία;', confirm: 'Επιβεβαίωση', cancel: 'Ακύρωση', back: '← Πίσω',
       summary: 'Να κλείσω:', done: '✅ Το ραντεβού σας κλείστηκε! Σας περιμένουμε.', taken: 'Αυτή η ώρα μόλις κλείστηκε. Διαλέξτε άλλη:',
       badPhone: 'Ο αριθμός δεν φαίνεται σωστός. Ξαναγράψτε τον:', badName: 'Γράψτε το όνομά σας:', limit: 'Έχετε ήδη αρκετά ραντεβού. Καλέστε μας για αλλαγές.',
-      err: 'Κάτι πήγε στραβά. Δοκιμάστε ξανά.', placeholder: 'Γράψτε ένα μήνυμα…', closed: 'Κλειστά', title: 'Ραντεβού online', powered: 'Halewood Booking',
+      err: 'Κάτι πήγε στραβά. Δοκιμάστε ξανά.', placeholder: 'Γράψτε ένα μήνυμα…', closed: 'Κλειστά', title: 'Ραντεβού online', powered: 'Slotvane',
       days: ['Κυρ', 'Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ'], dayNames: { mon: 'Δευτέρα', tue: 'Τρίτη', wed: 'Τετάρτη', thu: 'Πέμπτη', fri: 'Παρασκευή', sat: 'Σάββατο', sun: 'Κυριακή' },
-      address: 'Διεύθυνση', phone: 'Τηλέφωνο', min: "'"
+      address: 'Διεύθυνση', phone: 'Τηλέφωνο', min: "'", off: 'Τα online ραντεβού δεν είναι διαθέσιμα αυτή τη στιγμή. Καλέστε μας: '
     },
     en: {
       greet: 'Hi there! 👋 How can I help?', book: '📅 Book an appointment', hours: '🕒 Opening hours', prices: '💶 Prices', where: '📍 Location',
@@ -23,9 +23,9 @@
       askName: 'Your full name?', askPhone: 'A mobile number we can reach you on?', confirm: 'Confirm', cancel: 'Cancel', back: '← Back',
       summary: 'Shall I book:', done: '✅ Your appointment is booked! See you soon.', taken: 'That time was just taken. Please pick another:',
       badPhone: 'That number doesn’t look right. Please type it again:', badName: 'Please type your name:', limit: 'You already have several bookings. Please call us to change them.',
-      err: 'Something went wrong. Please try again.', placeholder: 'Type a message…', closed: 'Closed', title: 'Book online', powered: 'Halewood Booking',
+      err: 'Something went wrong. Please try again.', placeholder: 'Type a message…', closed: 'Closed', title: 'Book online', powered: 'Slotvane',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dayNames: { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' },
-      address: 'Address', phone: 'Phone', min: ' min'
+      address: 'Address', phone: 'Phone', min: ' min', off: 'Online booking is not available right now. Please call us: '
     }
   };
   function t(k) { return T[lang][k]; }
@@ -81,6 +81,7 @@
       if (!opened) { opened = true; start(); }
       if (el.panel.classList.contains('open')) el.input.focus();
     };
+    if (script.getAttribute('data-open') === '1') setTimeout(function () { wrap.querySelector('.fab').click(); }, 300);
     wrap.querySelector('.x').onclick = function () { el.panel.classList.remove('open'); };
     wrap.querySelector('.bar button').onclick = send;
     el.input.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
@@ -118,7 +119,7 @@
       { label: t('where'), go: function () { say(whereText()); menu(); } }
     ]);
   }
-  function start() { say(cfg.greeting || t('greet')); menu(); }
+  function start() { say(cfg.greeting || t('greet')); if (cfg.active === false) { say(t('off') + (cfg.phone || '')); return; } menu(); }
 
   function hoursText() {
     var order = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
