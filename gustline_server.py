@@ -24,7 +24,9 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              # upper air (altitude levels): 850 hPa ~1.5 km, 500 hPa ~5.5 km, 250 hPa ~10 km (jet stream)
              'u8': ':UGRD:850 mb:', 'v8': ':VGRD:850 mb:', 't8': ':TMP:850 mb:',
              'u5': ':UGRD:500 mb:', 'v5': ':VGRD:500 mb:', 't5': ':TMP:500 mb:',
-             'u2': ':UGRD:250 mb:', 'v2': ':VGRD:250 mb:'}
+             'u2': ':UGRD:250 mb:', 'v2': ':VGRD:250 mb:',
+             # extra surface layers: visibility (m), freezing level height (m), dew point (K)
+             'vis': ':VIS:surface:', 'fz': ':HGT:0C isotherm:', 'dp': ':DPT:2 m above ground:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
 WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
@@ -35,12 +37,12 @@ QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=
 WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate', 'g': 'gust',
         'h': '2r', 'k': 'cape', 'n': 'sde'}
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
-          'h': (0, 100), 'k': (0, 4000)}
+          'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
@@ -181,7 +183,7 @@ def encode(name, a):
         q = np.round(np.clip(np.nan_to_num(a), 0, WAVE_MAX[name]) / WAVE_MAX[name] * 254 + 1)
         return np.where(sea, q, 0).astype(np.uint8)
     a = np.nan_to_num(a)
-    if name in ('t', 't8', 't5'):
+    if name in ('t', 't8', 't5', 'dp'):
         a = a - 273.15
     elif name == 'p':
         a = a / 100.0
@@ -238,7 +240,7 @@ def build(run):
     os.replace(tmpm, os.path.join(DATA, 'latest.json'))
     for d in os.listdir(DATA):
         p = os.path.join(DATA, d)
-        if os.path.isdir(p) and d not in (run, 'ecmwf', 'gem'):
+        if os.path.isdir(p) and d not in (run, 'ecmwf', 'gem', 'icon'):
             shutil.rmtree(p, ignore_errors=True)
     LOG('Run', run, 'is live')
     state['busy'] = False
