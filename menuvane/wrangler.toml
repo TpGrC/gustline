@@ -17,5 +17,5 @@ new_sqlite_classes = ["Biz"]
 enabled = true
 
 [vars]
-BUY_URL = ""
-GUMROAD_PRODUCT_ID = ""
+BUY_URL = "https://halewoodsystems.gumroad.com/l/olive-pro"
+GUMROAD_PRODUCT_ID = "y9BPSPml4IycrM0Wllvf6Q=="

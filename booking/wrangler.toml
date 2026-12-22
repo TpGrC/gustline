@@ -17,5 +17,5 @@ new_sqlite_classes = ["Shop"]
 enabled = true
 
 [vars]
-BUY_URL = ""
-GUMROAD_PRODUCT_ID = ""
+BUY_URL = "https://halewoodsystems.gumroad.com/l/juno-pro"
+GUMROAD_PRODUCT_ID = "77g4ZjvIT6X-qOh1PyY2-g=="
