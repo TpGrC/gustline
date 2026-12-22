@@ -13,9 +13,9 @@ android {
     buildFeatures { buildConfig true }
     flavorDimensions "product"
     productFlavors {
-        slotvane  { dimension "product"; applicationId "com.halewoodsystems.juno";  buildConfigField "String", "APP_URL", '"https://juno-booking.thomaslipknot1.workers.dev/app"';  resValue "string", "app_name", "Juno";  resValue "color", "bg", "#0b1220" }
-        menuvane  { dimension "product"; applicationId "com.halewoodsystems.olive";  buildConfigField "String", "APP_URL", '"https://olive-menu.thomaslipknot1.workers.dev/app"';  resValue "string", "app_name", "Olive";  resValue "color", "bg", "#1c0f0a" }
-        replyvane { dimension "product"; applicationId "com.halewoodsystems.nod"; buildConfigField "String", "APP_URL", '"https://nod-reviews.thomaslipknot1.workers.dev/app"'; resValue "string", "app_name", "Nod"; resValue "color", "bg", "#1e1033" }
+        slotvane  { dimension "product"; applicationId "com.halewoodsystems.juno";  buildConfigField "String", "APP_URL", '"https://juno.halewoodsystems.com/app"';  resValue "string", "app_name", "Juno";  resValue "color", "bg", "#0b1220" }
+        menuvane  { dimension "product"; applicationId "com.halewoodsystems.olive";  buildConfigField "String", "APP_URL", '"https://olive.halewoodsystems.com/app"';  resValue "string", "app_name", "Olive";  resValue "color", "bg", "#1c0f0a" }
+        replyvane { dimension "product"; applicationId "com.halewoodsystems.nod"; buildConfigField "String", "APP_URL", '"https://nod.halewoodsystems.com/app"'; resValue "string", "app_name", "Nod"; resValue "color", "bg", "#1e1033" }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
