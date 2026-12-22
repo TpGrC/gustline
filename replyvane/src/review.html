@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thank you</title><link rel="icon" href="/favicon.png"><meta name="theme-color" content="#1e1033"><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(170deg,#1e1033,var(--c,#7c3aed));min-height:100vh;color:#1e1033;display:flex;align-items:center;justify-content:center;padding:18px}
+.box{background:#fff;border-radius:22px;padding:26px 22px;width:100%;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center}
+h1{font-size:23px;margin:0 0 6px}p{color:#57534e;margin:0 0 18px}.b{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;margin-bottom:10px}
+.g{background:#1a73e8;color:#fff}.t{background:#00aa6c;color:#fff}.o{background:#1e1033;color:#fff}.p{background:#f5f3ff;color:#5b21b6}
+.or{color:#a8a29e;font-size:13px;margin:16px 0 10px}form{text-align:left}textarea,input{width:100%;border:1px solid #d6d3d1;border-radius:12px;padding:11px;font-size:15px;font-family:inherit;margin-bottom:8px}textarea{min-height:110px}
+.stars{display:flex;justify-content:center;gap:4px;margin-bottom:10px}.stars button{border:0;background:none;font-size:30px;cursor:pointer;color:#d6d3d1;padding:0 2px}.stars button.on{color:#f59e0b}
+.ok{color:#15803d;font-weight:700}.foot{font-size:11.5px;color:#a8a29e;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="box" id="box"><h1 id="h"></h1><p id="s"></p><div id="links"></div>
+  <div class="or" id="or"></div><button class="b p" id="pv"></button>
+  <form id="f" style="display:none"><div class="stars" id="st"></div><textarea id="m" required maxlength="2000"></textarea><input id="n" maxlength="80"><input id="c" maxlength="120"><button class="b o" id="send"></button><p class="err" id="e" style="color:#b91c1c"></p></form>
+  <p class="foot">Powered by <a href="/" target="_blank">Replyvane</a></p></div>
+<script>
+var ID='__ID__',L=(navigator.language||'en').slice(0,2)==='el'?'el':'en';
+var T={en:{h:'Thank you for visiting',s:'How was your experience? Your review helps us a lot.',g:'⭐ Leave a review on Google',t:'🦉 Review us on Tripadvisor',o:'Leave a review',or:'or',pv:'✉️ Send a private message to the owner',m:'Your message to the owner…',n:'Your name (optional)',c:'Email or phone if you want an answer (optional)',send:'Send privately',ok:'Thank you! The owner will read your message. 🙏',err:'Please try again.'},
+el:{h:'Ευχαριστούμε για την επίσκεψη',s:'Πώς ήταν η εμπειρία σας; Η κριτική σας μας βοηθάει πολύ.',g:'⭐ Αφήστε κριτική στο Google',t:'🦉 Κριτική στο Tripadvisor',o:'Αφήστε κριτική',or:'ή',pv:'✉️ Στείλτε προσωπικό μήνυμα στον ιδιοκτήτη',m:'Το μήνυμά σας προς τον ιδιοκτήτη…',n:'Το όνομά σας (προαιρετικό)',c:'Email ή τηλέφωνο αν θέλετε απάντηση (προαιρετικό)',send:'Αποστολή',ok:'Ευχαριστούμε! Ο ιδιοκτήτης θα διαβάσει το μήνυμά σας. 🙏',err:'Δοκιμάστε ξανά.'}}[L];
+var $=function(i){return document.getElementById(i)},R=0;
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+fetch('/api/'+ID+'/page').then(function(r){return r.json()}).then(function(c){if(!c.name){$('h').textContent='Not found';return}
+  document.documentElement.lang=L;document.body.style.setProperty('--c',c.color||'#7c3aed');document.title=c.name;
+  $('h').textContent=T.h+' '+c.name+'!';$('s').textContent=T.s;var l='';
+  if(c.googleUrl)l+='<a class="b g" href="'+esc(c.googleUrl)+'" target="_blank" rel="noopener">'+T.g+'</a>';
+  if(c.tripadvisorUrl)l+='<a class="b t" href="'+esc(c.tripadvisorUrl)+'" target="_blank" rel="noopener">'+T.t+'</a>';
+  if(c.otherUrl)l+='<a class="b o" href="'+esc(c.otherUrl)+'" target="_blank" rel="noopener">'+T.o+'</a>';
+  $('links').innerHTML=l;$('or').textContent=l?T.or:'';$('pv').textContent=T.pv;$('m').placeholder=T.m;$('n').placeholder=T.n;$('c').placeholder=T.c;$('send').textContent=T.send;
+  $('st').innerHTML=[1,2,3,4,5].map(function(i){return '<button type="button" data-s="'+i+'">★</button>'}).join('');
+  [].forEach.call(document.querySelectorAll('[data-s]'),function(b){b.onclick=function(){R=+b.dataset.s;[].forEach.call(document.querySelectorAll('[data-s]'),function(x){x.classList.toggle('on',+x.dataset.s<=R)})}});
+});
+$('pv').onclick=function(){$('f').style.display='';$('pv').style.display='none';$('m').focus()};
+$('f').onsubmit=function(e){e.preventDefault();$('send').disabled=true;
+  fetch('/api/'+ID+'/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:$('m').value,name:$('n').value,contact:$('c').value,rating:R})}).then(function(r){return r.json()}).then(function(j){
+    if(j.ok){$('f').outerHTML='<p class="ok">'+T.ok+'</p>'}else{$('e').textContent=T.err;$('send').disabled=false}}).catch(function(){$('e').textContent=T.err;$('send').disabled=false})};
+</script>
+</body>
+</html>

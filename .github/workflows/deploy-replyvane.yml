@@ -1,0 +1,21 @@
+name: Deploy Replyvane (Cloudflare Worker)
+
+on:
+  push:
+    branches: [main]
+    paths: ['replyvane/**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and deploy
+        working-directory: replyvane
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node build.mjs
+          npx --yes wrangler@4 deploy

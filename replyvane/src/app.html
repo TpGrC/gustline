@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Replyvane</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1e1033"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Replyvane"><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}html,body{margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f5f3ff;color:#1e1033;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:#1e1033;color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:30px;height:30px;border-radius:8px}header b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.badge{font-size:12px;padding:4px 9px;border-radius:20px;background:#2e1a4f;color:#d8b4fe}
+main{max-width:860px;margin:0 auto;padding:14px}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(30,16,51,.06)}h2{font-size:16px;margin:0 0 12px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}.btn.g{background:#ede9fe;color:#1e1033}.btn.r{background:#fee2e2;color:#b91c1c}.btn.s{padding:7px 10px;font-size:13px}.btn:disabled{opacity:.6}
+input,select,textarea{width:100%;border:1px solid #d8d4e6;border-radius:9px;padding:9px 10px;font-size:15px;font-family:inherit;background:#fff}textarea{min-height:110px}
+label{display:block;font-size:13px;font-weight:600;color:#3b2a5c;margin:10px 0 4px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stars{display:flex;gap:2px}.stars button{border:0;background:none;font-size:28px;cursor:pointer;color:#d6d3d1;padding:0 2px}.stars button.on{color:#f59e0b}
+.opt{border:1px solid #e9e5f5;border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;line-height:1.45;font-size:14.5px}.opt .row{margin-top:8px;justify-content:flex-end}
+.sum{background:#f5f3ff;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}.fb{border:1px solid #e9e5f5;border-radius:12px;padding:12px;margin-bottom:8px}.fb.new{border-color:#a78bfa;background:#faf5ff}.fb small{color:#78716c}
+.muted{color:#78716c;font-size:13px}.ok{color:#15803d}.err{color:#b91c1c}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f5f3ff;padding:10px;border-radius:8px;display:block;word-break:break-all}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e9e5f5;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:11px;color:#78716c;cursor:pointer;position:relative}nav button i{display:block;font-style:normal;font-size:20px}nav button.on{color:#7c3aed;font-weight:700}
+.dot{position:absolute;top:4px;left:55%;background:#db2777;color:#fff;border-radius:9px;font-size:10px;padding:0 5px}
+#qr{display:flex;justify-content:center;padding:10px}.hide{display:none!important}.plan{font-size:28px;font-weight:800}#login{max-width:400px;margin:40px auto}
+@media(min-width:900px){nav{position:static;max-width:860px;margin:0 auto;border:0;background:none}body{padding-bottom:0}}
+</style>
+</head>
+<body>
+<header><img src="/icon-192.png" alt=""><b id="hname">Replyvane</b><span class="badge hide" id="badge"></span></header>
+<main>
+<div class="card" id="login"><h2 data-t="login"></h2><label data-t="bizId"></label><input id="lid" autocapitalize="off"><label data-t="key"></label><input id="lkey" type="password">
+  <p><button class="btn" id="lgo" data-t="enter"></button> <span class="err" id="lerr"></span></p><p class="muted"><span data-t="noAcc"></span> <a href="/start" data-t="startTrial"></a></p></div>
+<div id="app" class="hide">
+  <section id="t-reply"><div class="card"><h2 data-t="newReply"></h2><p class="muted" data-t="newSub"></p>
+    <label data-t="rating"></label><div class="stars" id="st"></div>
+    <div class="grid2"><div><label data-t="reviewer"></label><input id="rn"></div><div><label data-t="platform"></label><select id="pf"><option>Google</option><option>Tripadvisor</option><option>Booking.com</option><option>Facebook</option><option>Airbnb</option><option>Yelp</option><option>Other</option></select></div></div>
+    <label data-t="review"></label><textarea id="rv"></textarea>
+    <p><button class="btn" id="gen" style="width:100%;padding:13px" data-t="write"></button></p><div id="out"></div></div>
+    <div class="card"><h2 data-t="recent"></h2><div id="hist"></div></div></section>
+  <section id="t-inbox" class="hide"><div class="card"><h2 data-t="inbox"></h2><p class="muted" data-t="inboxSub"></p><div id="fb"></div></div></section>
+  <section id="t-share" class="hide">
+    <div class="card"><h2 data-t="yourPage"></h2><p class="muted" data-t="pageSub"></p><code id="url"></code><p class="row"><button class="btn s" id="cp" data-t="copy"></button><a class="btn s g" id="op" target="_blank" style="text-decoration:none" data-t="open"></a></p><p class="muted" id="noG" data-t="noGoogle"></p></div>
+    <div class="card"><h2 data-t="qr"></h2><p class="muted" data-t="qrSub"></p><div id="qr"></div><p style="text-align:center"><button class="btn s g" id="dl" data-t="download"></button> <button class="btn s g" id="card" data-t="print"></button></p></div>
+    <div class="card"><h2 data-t="install"></h2><p class="muted" data-t="installSub"></p><button class="btn s hide" id="inst" data-t="installNow"></button><p class="muted" data-t="ios"></p></div></section>
+  <section id="t-set" class="hide">
+    <div class="card"><h2 data-t="biz"></h2><label data-t="bname"></label><input id="sN"><div class="grid2"><div><label data-t="btype"></label><input id="sT"></div><div><label data-t="blang"></label><select id="sL"><option value="en">English</option><option value="el">Ελληνικά</option></select></div>
+      <div><label data-t="tone"></label><select id="sTone"></select></div><div><label data-t="color"></label><input id="sC" type="color" style="height:42px;padding:3px"></div></div>
+      <label data-t="signoff"></label><input id="sS" placeholder="— Maria, owner"><label data-t="facts"></label><textarea id="sF"></textarea>
+      <label data-t="gurl"></label><input id="sG" placeholder="https://g.page/r/…/review"><p class="muted" data-t="gHelp"></p><label>Tripadvisor URL</label><input id="sTA" placeholder="https://www.tripadvisor.com/…"><label data-t="other"></label><input id="sO" placeholder="https://…">
+      <label data-t="notif"></label><p class="muted"><span data-t="notifSub"></span> <b id="topic"></b></p>
+      <p><button class="btn" id="save" data-t="save"></button> <span id="msg"></span></p></div>
+    <div class="card"><h2 data-t="plan"></h2><div class="plan" id="pn"></div><p id="pi"></p><p><a class="btn" id="buy" target="_blank" style="text-decoration:none;display:inline-block"></a></p>
+      <label data-t="haveKey"></label><div class="row"><input id="lic" style="flex:1"><button class="btn s" id="licGo" data-t="activate"></button></div><p id="licMsg"></p></div>
+    <div class="card"><p class="muted"><span data-t="bizId"></span>: <b id="myId"></b></p><button class="btn s g" id="logout" data-t="logout"></button> <button class="btn s g" id="sw"></button></div></section>
+</div></main>
+<nav id="nav" class="hide"><button data-tab="reply" class="on"><i>✍️</i><span data-t="replyT"></span></button><button data-tab="inbox"><i>✉️</i><span data-t="inboxT"></span><span class="dot hide" id="dot"></span></button><button data-tab="share"><i>🔳</i><span data-t="shareT"></span></button><button data-tab="set"><i>⚙️</i><span data-t="setT"></span></button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var T={en:{login:'Log in to your business',bizId:'Business ID',key:'Owner key',enter:'Log in',noAcc:'No account yet?',startTrial:'Start a free trial',wrong:'Wrong ID or key',replyT:'Reply',inboxT:'Inbox',shareT:'QR',setT:'Settings',
+newReply:'Reply to a review',newSub:'Paste a review from Google, Tripadvisor, Booking… Get 3 ready replies in the reviewer’s language.',rating:'Stars',reviewer:'Reviewer name',platform:'Platform',review:'Review text',write:'✨ Write my replies',writing:'Writing…',copy:'Copy',copied:'Copied ✓',recent:'Recent replies',noRecent:'Your replies will appear here.',
+inbox:'Private feedback',inboxSub:'Messages customers sent you privately from your QR page.',noFb:'No messages yet. Put your QR code where customers can see it.',markRead:'Mark read',del:'Delete',reply2:'Draft a reply',
+yourPage:'Your review page',pageSub:'Customers open it from the QR code: they can review you on Google/Tripadvisor or send you a private message.',open:'Open page',noGoogle:'⚠️ Add your Google review link in Settings so the Google button appears.',qr:'QR code',qrSub:'Put it on the counter, the bill, the room or the receipt.',download:'Download QR',print:'Print card',install:'Install the app',installSub:'Add Replyvane to your phone or computer — no store needed.',installNow:'Install',ios:'iPhone: Share → “Add to Home Screen”.',
+biz:'Your business',bname:'Business name',btype:'Type (e.g. hotel, restaurant, dentist)',blang:'Your language',tone:'Reply tone',color:'Colour',signoff:'Sign-off (optional)',facts:'Facts the AI may mention (e.g. “family-run since 1985”, “free parking”, “breakfast 7–10”)',gurl:'Google review link',gHelp:'Google Business Profile → “Ask for reviews” → copy the link.',other:'Other review link (optional)',notif:'Phone notifications',notifSub:'Install the free “ntfy” app and subscribe to:',save:'Save',saved:'Saved ✓',
+plan:'Plan',trial:'Free trial',pro:'Pro',free:'Free',daysLeft:' days left',expired:'Your trial has ended — AI replies are paused.',proInfo:'Thank you! Your subscription is active.',trialInfo:'Everything is unlocked during the trial. After it, Replyvane is ',month:'/month',subscribe:'Subscribe — ',haveKey:'Already subscribed? Licence key',activate:'Activate',licOk:'Activated ✓',licBad:'Licence key not valid',logout:'Log out',sw:'Ελληνικά',scan:'Tell us how we did',
+tones:{warm:'Warm & friendly',pro:'Professional',casual:'Casual',luxury:'Luxury / hotel'},aiErr:'The AI is busy — please try again.',inactive:'Your trial has ended. Subscribe to keep writing replies.'},
+el:{login:'Σύνδεση στην επιχείρησή σας',bizId:'ID επιχείρησης',key:'Κωδικός ιδιοκτήτη',enter:'Σύνδεση',noAcc:'Δεν έχετε λογαριασμό;',startTrial:'Δωρεάν δοκιμή',wrong:'Λάθος ID ή κωδικός',replyT:'Απάντηση',inboxT:'Μηνύματα',shareT:'QR',setT:'Ρυθμίσεις',
+newReply:'Απάντηση σε κριτική',newSub:'Επικολλήστε μια κριτική από Google, Tripadvisor, Booking… Παίρνετε 3 έτοιμες απαντήσεις στη γλώσσα του πελάτη.',rating:'Αστέρια',reviewer:'Όνομα πελάτη',platform:'Πλατφόρμα',review:'Κείμενο κριτικής',write:'✨ Γράψε απαντήσεις',writing:'Γράφω…',copy:'Αντιγραφή',copied:'Αντιγράφηκε ✓',recent:'Πρόσφατες απαντήσεις',noRecent:'Οι απαντήσεις σας θα εμφανίζονται εδώ.',
+inbox:'Προσωπικά μηνύματα',inboxSub:'Μηνύματα που σας έστειλαν πελάτες ιδιωτικά από τη σελίδα QR.',noFb:'Δεν υπάρχουν μηνύματα. Βάλτε το QR εκεί που το βλέπουν οι πελάτες.',markRead:'Διαβάστηκε',del:'Διαγραφή',reply2:'Γράψε απάντηση',
+yourPage:'Η σελίδα κριτικών σας',pageSub:'Οι πελάτες την ανοίγουν από το QR: γράφουν κριτική στο Google/Tripadvisor ή σας στέλνουν προσωπικό μήνυμα.',open:'Άνοιγμα',noGoogle:'⚠️ Βάλτε το link κριτικών Google στις Ρυθμίσεις για να εμφανιστεί το κουμπί Google.',qr:'QR code',qrSub:'Βάλτε το στο ταμείο, στον λογαριασμό, στο δωμάτιο ή στην απόδειξη.',download:'Λήψη QR',print:'Εκτύπωση κάρτας',install:'Εγκατάσταση εφαρμογής',installSub:'Βάλτε το Replyvane στο κινητό ή στον υπολογιστή — χωρίς store.',installNow:'Εγκατάσταση',ios:'iPhone: Κοινοποίηση → «Προσθήκη στην οθόνη Αφετηρίας».',
+biz:'Η επιχείρησή σας',bname:'Όνομα επιχείρησης',btype:'Είδος (π.χ. ξενοδοχείο, εστιατόριο, οδοντίατρος)',blang:'Η γλώσσα σας',tone:'Ύφος απαντήσεων',color:'Χρώμα',signoff:'Υπογραφή (προαιρετικό)',facts:'Στοιχεία που μπορεί να αναφέρει το AI (π.χ. «οικογενειακή επιχείρηση από το 1985», «δωρεάν πάρκινγκ»)',gurl:'Link κριτικών Google',gHelp:'Google Business Profile → «Ζητήστε κριτικές» → αντιγραφή link.',other:'Άλλο link κριτικών (προαιρετικό)',notif:'Ειδοποιήσεις στο κινητό',notifSub:'Κατεβάστε τη δωρεάν εφαρμογή «ntfy» και γραφτείτε στο:',save:'Αποθήκευση',saved:'Αποθηκεύτηκε ✓',
+plan:'Πακέτο',trial:'Δωρεάν δοκιμή',pro:'Pro',free:'Δωρεάν',daysLeft:' μέρες ακόμα',expired:'Η δοκιμή έληξε — οι AI απαντήσεις σταμάτησαν.',proInfo:'Ευχαριστούμε! Η συνδρομή σας είναι ενεργή.',trialInfo:'Όλα ανοιχτά στη δοκιμή. Μετά, το Replyvane κοστίζει ',month:'/μήνα',subscribe:'Συνδρομή — ',haveKey:'Έχετε συνδρομή; Κωδικός άδειας',activate:'Ενεργοποίηση',licOk:'Ενεργοποιήθηκε ✓',licBad:'Μη έγκυρος κωδικός',logout:'Αποσύνδεση',sw:'English',scan:'Πείτε μας τη γνώμη σας',
+tones:{warm:'Ζεστό & φιλικό',pro:'Επαγγελματικό',casual:'Χαλαρό',luxury:'Πολυτελές / ξενοδοχείο'},aiErr:'Το AI είναι απασχολημένο — δοκιμάστε ξανά.',inactive:'Η δοκιμή έληξε. Κάντε συνδρομή για να συνεχίσετε.'}};
+var L=localStorage.getItem('rv-lang')||((navigator.language||'en').slice(0,2)==='el'?'el':'en');var $=function(i){return document.getElementById(i)},ID='',KEY='',C=null,P=null,R=0;
+function t(k){return T[L][k]}function tr_(){document.documentElement.lang=L;[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=t(e.dataset.t)});$('sw').textContent=t('sw')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(p,b){return fetch('/api/'+ID+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Key':KEY},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){j._s=r.status;return j})})}
+function load(first){return api('/admin/get').then(function(r){if(r._s===401||r._s===404){KEY='';try{localStorage.removeItem('rv-key-'+ID)}catch(e){}return showLogin(t('wrong'))}
+  C=r.config;P=r.plan;$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');$('hname').textContent=C.name;$('myId').textContent=ID;
+  var b=$('badge');b.classList.remove('hide');b.textContent=P.plan==='trial'?(P.active?'⏳ '+P.daysLeft+(L==='el'?' μέρες':' days'):t('trial')+' ✕'):t(P.plan);
+  renderFb(r.feedback);renderHist(r.replies);if(first){renderSet();renderShare()}renderPlan()})}
+function stars(){$('st').innerHTML=[1,2,3,4,5].map(function(i){return '<button type="button" data-s="'+i+'" class="'+(i<=R?'on':'')+'">★</button>'}).join('');[].forEach.call($('st').children,function(b){b.onclick=function(){R=+b.dataset.s;stars()}})}
+$('gen').onclick=function(){var b=this;b.disabled=true;b.textContent=t('writing');$('out').innerHTML='';
+  api('/admin/reply',{review:$('rv').value,rating:R,reviewer:$('rn').value,platform:$('pf').value}).then(function(r){b.disabled=false;b.textContent=t('write');
+    if(!r.ok){$('out').innerHTML='<p class="err">'+(r.error==='inactive'?t('inactive'):t('aiErr'))+'</p>';return}
+    var h=r.summary?'<div class="sum">'+(r.sentiment==='negative'?'🔴':r.sentiment==='mixed'?'🟡':'🟢')+' '+esc(r.summary)+'</div>':'';
+    r.replies.forEach(function(x,i){h+='<div class="opt"><span class="tx">'+esc(x)+'</span><div class="row"><button class="btn s cpy">'+t('copy')+'</button></div></div>'});$('out').innerHTML=h;
+    [].forEach.call(document.querySelectorAll('.cpy'),function(c){c.onclick=function(){navigator.clipboard.writeText(c.closest('.opt').querySelector('.tx').textContent).then(function(){c.textContent=t('copied')})}});load()}).catch(function(){b.disabled=false;b.textContent=t('write');$('out').innerHTML='<p class="err">'+t('aiErr')+'</p>'})};
+function renderHist(rows){$('hist').innerHTML=rows.length?rows.slice(0,10).map(function(x){return '<div class="fb"><small>'+(x.rating?'★'.repeat(x.rating)+' · ':'')+x.created.slice(0,10)+'</small><div class="muted" style="margin:4px 0">“'+esc(x.review.slice(0,140))+(x.review.length>140?'…':'')+'”</div><div>'+esc(x.reply)+'</div></div>'}).join(''):'<p class="muted">'+t('noRecent')+'</p>'}
+function renderFb(rows){var n=rows.filter(function(x){return !x.read}).length;$('dot').textContent=n;$('dot').classList.toggle('hide',!n);
+  $('fb').innerHTML=rows.length?rows.map(function(x){return '<div class="fb'+(x.read?'':' new')+'"><small>'+(x.rating?'<b style="color:#f59e0b">'+'★'.repeat(x.rating)+'</b> · ':'')+new Date(x.created).toLocaleString()+(x.name?' · '+esc(x.name):'')+(x.contact?' · '+esc(x.contact):'')+'</small><p style="margin:6px 0;white-space:pre-wrap">'+esc(x.message)+'</p><div class="row">'+(x.read?'':'<button class="btn s g rd" data-id="'+x.id+'">'+t('markRead')+'</button>')+'<button class="btn s g dr" data-i="'+esc(x.message)+'" data-r="'+(x.rating||0)+'" data-n="'+esc(x.name)+'">'+t('reply2')+'</button><button class="btn s r dl" data-id="'+x.id+'">'+t('del')+'</button></div></div>'}).join(''):'<p class="muted">'+t('noFb')+'</p>';
+  [].forEach.call(document.querySelectorAll('.rd'),function(b){b.onclick=function(){api('/admin/read',{id:b.dataset.id}).then(function(){load()})}});
+  [].forEach.call(document.querySelectorAll('.dl'),function(b){b.onclick=function(){if(confirm(t('del')+'?'))api('/admin/delete',{id:b.dataset.id}).then(function(){load()})}});
+  [].forEach.call(document.querySelectorAll('.dr'),function(b){b.onclick=function(){$('rv').value=b.dataset.i;$('rn').value=b.dataset.n;R=+b.dataset.r;stars();$('pf').value='Other';document.querySelector('[data-tab=reply]').click()}})}
+function renderShare(){var u=location.origin+'/r/'+ID;$('url').textContent=u;$('op').href=u;$('noG').classList.toggle('hide',!!C.googleUrl);$('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:220,height:220})}catch(e){}}
+$('cp').onclick=function(){var b=this;navigator.clipboard.writeText($('url').textContent).then(function(){b.textContent=t('copied')})};
+$('dl').onclick=function(){var c=$('qr').querySelector('canvas');if(c){var a=document.createElement('a');a.href=c.toDataURL();a.download='review-qr.png';a.click()}};
+$('card').onclick=function(){var c=$('qr').querySelector('canvas');if(!c)return;var w=window.open('');w.document.write('<html><head><title>'+esc(C.name)+'</title><style>body{font-family:system-ui;text-align:center}.c{width:9cm;margin:1cm auto;border:2px solid #1e1033;border-radius:16px;padding:20px}h1{margin:0 0 4px;font-size:22px}p{color:#57534e}</style></head><body>'+[0,1].map(function(){return '<div class="c"><h1>'+esc(C.name)+'</h1><p>⭐⭐⭐⭐⭐<br><b>'+t('scan')+'</b></p><img src="'+c.toDataURL()+'" width="190"></div>'}).join('')+'<script>setTimeout(function(){print()},400)<\/script></body></html>');w.document.close()};
+function renderSet(){$('sN').value=C.name;$('sT').value=C.type||'';$('sL').value=C.lang;$('sTone').innerHTML=Object.keys(t('tones')).map(function(k){return '<option value="'+k+'"'+(k===C.tone?' selected':'')+'>'+t('tones')[k]+'</option>'}).join('');
+  $('sC').value=C.color||'#7c3aed';$('sS').value=C.signoff||'';$('sF').value=C.facts||'';$('sG').value=C.googleUrl||'';$('sTA').value=C.tripadvisorUrl||'';$('sO').value=C.otherUrl||'';$('topic').textContent=C.ntfyTopic||''}
+$('save').onclick=function(){var n={name:$('sN').value.trim(),type:$('sT').value.trim(),lang:$('sL').value,tone:$('sTone').value,color:$('sC').value,signoff:$('sS').value,facts:$('sF').value,googleUrl:$('sG').value.trim(),tripadvisorUrl:$('sTA').value.trim(),otherUrl:$('sO').value.trim()};
+  api('/admin/config',n).then(function(r){$('msg').className=r.ok?'ok':'err';$('msg').textContent=r.ok?t('saved'):(r.error||'Error');if(r.ok)load(true)})};
+function renderPlan(){$('pn').textContent=t(P.plan)+(P.plan==='trial'&&P.active?' · '+P.daysLeft+t('daysLeft'):'');$('pi').textContent=P.plan!=='trial'?t('proInfo'):(!P.active?t('expired'):t('trialInfo')+P.price+t('month')+'.');
+  var b=$('buy');b.classList.toggle('hide',P.plan!=='trial');b.textContent=t('subscribe')+P.price+t('month');b.href=P.buyUrl||('mailto:halewoodsystems@gmail.com?subject=Replyvane%20subscription%20'+ID)}
+$('licGo').onclick=function(){api('/admin/license',{license:$('lic').value}).then(function(r){$('licMsg').className=r.ok?'ok':'err';$('licMsg').textContent=r.ok?t('licOk'):t('licBad');if(r.ok)load()})};
+[].forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('[data-tab]'),function(x){x.classList.toggle('on',x===b);$('t-'+x.dataset.tab).classList.toggle('hide',x!==b)});window.scrollTo(0,0)}});
+function showLogin(m){$('app').classList.add('hide');$('nav').classList.add('hide');$('login').classList.remove('hide');$('lerr').textContent=m||'';$('lid').value=ID}
+$('lgo').onclick=function(){ID=$('lid').value.trim().toLowerCase();KEY=$('lkey').value.trim();try{localStorage.setItem('rv-id',ID);localStorage.setItem('rv-key-'+ID,KEY)}catch(e){}load(true)};
+$('logout').onclick=function(){try{localStorage.removeItem('rv-key-'+ID)}catch(e){}KEY='';showLogin()};
+$('sw').onclick=function(){L=L==='el'?'en':'el';try{localStorage.setItem('rv-lang',L)}catch(e){}tr_();if(C){renderSet();load()}};
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;$('inst').classList.remove('hide')});$('inst').onclick=function(){if(dp){dp.prompt();dp=null}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/app'}).catch(function(){});
+tr_();stars();ID=(location.hash.slice(1)||localStorage.getItem('rv-id')||'').toLowerCase();KEY=ID?(localStorage.getItem('rv-key-'+ID)||''):'';if(ID&&KEY)load(true);else showLogin();
+setInterval(function(){if(KEY&&!$('app').classList.contains('hide'))load()},90000);
+</script>
+</body>
+</html>
