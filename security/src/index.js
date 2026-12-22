@@ -583,7 +583,7 @@ export default {
       }
       return json({ error: 'not found' }, 404);
     } catch (e) {
-      return json({ error: 'server', detail: String(e && e.message || e).slice(0, 200) }, 500);
+      return json({ error: 'server', detail: String(e && (e.stack || e.message) || e).slice(0, 600) }, 500);
     }
   },
   async scheduled(ev, env, ctx) { ctx.waitUntil(runMonitoring(env)); },
