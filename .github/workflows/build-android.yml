@@ -1,4 +1,4 @@
-name: Build Android apps (Slotvane, Menuvane, Replyvane)
+name: Build Android apps (Appointment Desk, Menu Desk, Review Desk)
 on:
   push:
     branches: [main]
@@ -29,11 +29,11 @@ jobs:
           fi
           gradle assembleRelease --no-daemon
           mkdir -p ../out
-          cp app/build/outputs/apk/slotvane/release/*.apk ../out/Slotvane.apk
-          cp app/build/outputs/apk/menuvane/release/*.apk ../out/Menuvane.apk
-          cp app/build/outputs/apk/replyvane/release/*.apk ../out/Replyvane.apk
+          cp app/build/outputs/apk/slotvane/release/*.apk ../out/AppointmentDesk.apk
+          cp app/build/outputs/apk/menuvane/release/*.apk ../out/MenuDesk.apk
+          cp app/build/outputs/apk/replyvane/release/*.apk ../out/ReviewDesk.apk
       - name: Publish to release "apps"
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release view apps >/dev/null 2>&1 || gh release create apps --title "Halewood Systems apps" --notes "Windows installers and Android apps for Slotvane, Menuvane and Replyvane."
+          gh release view apps >/dev/null 2>&1 || gh release create apps --title "Halewood Systems apps" --notes "Windows installers and Android apps for Appointment Desk, Menu Desk and Review Desk."
           gh release upload apps out/*.apk --clobber

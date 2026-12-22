@@ -1,4 +1,4 @@
-// Replyvane (by Halewood Systems) — AI replies to customer reviews + a QR feedback page that sends guests to Google.
+// Review Desk (by Halewood Systems) — AI replies to customer reviews + a QR feedback page that sends guests to Google.
 // One Durable Object (SQLite) per business.
 import { APP_HTML, HOME_HTML, START_HTML, REVIEW_HTML, ICONS } from './pages.js';
 
@@ -11,9 +11,9 @@ const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Key' };
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
 const html = (b) => new Response(b, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-const MANIFEST = { name: 'Replyvane — Reviews', short_name: 'Replyvane', start_url: '/app', scope: '/app', display: 'standalone', background_color: '#1e1033', theme_color: '#1e1033',
+const MANIFEST = { name: 'Review Desk — Reviews', short_name: 'Review Desk', start_url: '/app', scope: '/app', display: 'standalone', background_color: '#1e1033', theme_color: '#1e1033',
   icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
-const SW_JS = `const C='replyvane-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/app'])));self.skipWaiting()});
+const SW_JS = `const C='reviewdesk-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/app'])));self.skipWaiting()});
 self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/'))return;
 e.respondWith(fetch(e.request).then(r=>{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k));return r}).catch(()=>caches.match(e.request)))});`;
 
@@ -69,7 +69,7 @@ export class Biz {
         const name = String(b.name || '').trim().slice(0, 60);
         if (name.length < 2) return json({ error: 'name' }, 400);
         const key = randomKey(); const c = defaultConfig(name, b.lang, b.type);
-        c.ntfyTopic = 'replyvane-' + randomKey().slice(0, 12).toLowerCase();
+        c.ntfyTopic = 'reviewdesk-' + randomKey().slice(0, 12).toLowerCase();
         this.set('config', c); this.set('keyhash', await sha256(key)); this.set('created', Date.now());
         if (b.email) this.set('email', String(b.email).slice(0, 120));
         return json({ ok: true, adminKey: key });
