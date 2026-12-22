@@ -1,0 +1,16 @@
+name: probe rtofs
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q netCDF4 numpy
+          D=$(date -u +%Y%m%d)
+          curl -s -o d.nc https://noaa-nws-rtofs-pds.s3.amazonaws.com/rtofs.$D/rtofs_glo_2ds_f024_diag.nc || curl -s -o d.nc https://noaa-nws-rtofs-pds.s3.amazonaws.com/rtofs.$(date -u -d yesterday +%Y%m%d)/rtofs_glo_2ds_f024_diag.nc
+          python -c "
+          import netCDF4 as n
+          d=n.Dataset('d.nc')
+          print(d.dimensions)
+          for k,v in d.variables.items(): print(k, v.dimensions, v.shape, getattr(v,'long_name',''), getattr(v,'units',''))
+          "
