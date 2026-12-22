@@ -386,7 +386,7 @@ async function verifyLicense(env, key) {
 }
 function publicAcc(a) {
   const p = planOf(a);
-  return { email: a.email, name: a.name || '', ntfy: a.ntfy, sites: a.sites || [], buyUrl: null, ...p };
+  return { email: a.email, name: a.name || '', ntfy: a.ntfy, sites: a.sites || [], team: a.team || null, buyUrl: null, ...p };
 }
 async function rateLimit(env, req, bucket, max) {
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
@@ -501,6 +501,25 @@ export default {
         return json({ ct: r.v.ct, iv: r.v.iv, meta: r.v.meta, salt: r.v.salt, pw: r.v.pw, viewsLeft: r.left });
       }
 
+      // staff training results
+      if (p === '/train/result' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const code = String(b.team || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+        if (code.length < 6) return json({ error: 'team' }, 400);
+        if (!(await rateLimit(env, req, 'train', 200))) return json({ error: 'limit' }, 429);
+        const t = await kv(env, 'team:' + code, 'get');
+        if (!t.v) return json({ error: 'team' }, 404);
+        const team = t.v;
+        const name = String(b.name || '').trim().slice(0, 60);
+        if (name.length < 2) return json({ error: 'name' }, 400);
+        team.results = team.results || [];
+        team.results.push({ name, module: String(b.module || '').slice(0, 30), score: Math.max(0, Math.min(100, +b.score || 0)), at: Date.now() });
+        team.results = team.results.slice(-2000);
+        await kv(env, 'team:' + code, 'put', { v: team });
+        return json({ ok: true, company: team.company });
+      }
+      m = p.match(/^\/train\/team\/([A-Z0-9]{6,12})$/);
+      if (m && req.method === 'GET') { const t = await kv(env, 'team:' + m[1], 'get'); return t.v ? json({ ok: true, company: t.v.company }) : json({ error: 'team' }, 404); }
       // accounts
       if (p === '/account/signup' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
@@ -550,6 +569,16 @@ export default {
           if (!ok) return json({ error: 'license' }, 400);
           u.license = key; u.licenseOk = true; u.licenseChecked = Date.now(); await save();
           return json({ ok: true, ...publicAcc(u) });
+        }
+        if (p === '/me/team' && req.method === 'POST') {
+          if (!planOf(u).pro) return json({ error: 'pro' }, 403);
+          if (!u.team) { u.team = randId(8).toUpperCase().replace(/[^A-Z0-9]/g, 'X'); await kv(env, 'team:' + u.team, 'put', { v: { owner: u.email, company: u.name || u.email.split('@')[1], results: [] } }); await save(); }
+          return json({ ok: true, team: u.team });
+        }
+        if (p === '/me/team' && req.method === 'GET') {
+          if (!u.team) return json({ team: null, results: [] });
+          const t = await kv(env, 'team:' + u.team, 'get');
+          return json({ team: u.team, company: t.v && t.v.company, results: (t.v && t.v.results) || [] });
         }
         if (p === '/me/sites' && req.method === 'POST') {
           const b = await req.json().catch(() => ({}));
