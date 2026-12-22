@@ -29,6 +29,37 @@ async function cached(req, ctx, key, upstream, ttl, init = {}) {
 }
 
 
+
+const MA_COUNTRIES = {andorra:'020',austria:'040',belgium:'056','bosnia-herzegovina':'070',bulgaria:'100',croatia:'191',cyprus:'196',czechia:'203',denmark:'208',estonia:'233',finland:'246',france:'250',germany:'276',greece:'300',hungary:'348',iceland:'352',ireland:'372',israel:'376',italy:'380',latvia:'428',lithuania:'440',luxembourg:'442',malta:'470',moldova:'498',montenegro:'499',netherlands:'528','republic-of-north-macedonia':'807',norway:'578',poland:'616',portugal:'620',romania:'642',serbia:'688',slovakia:'703',slovenia:'705',spain:'724',sweden:'752',switzerland:'756',ukraine:'804','united-kingdom':'826'};
+async function warnings(req, ctx) {
+  const ck = new Request('https://cache.windrova/warnings-v1');
+  let res = await caches.default.match(ck);
+  if (!res) {
+    const now = Date.now(), out = {};
+    await Promise.all(Object.entries(MA_COUNTRIES).map(async ([slug, iso]) => {
+      try {
+        const r = await fetch('https://feeds.meteoalarm.org/api/v1/warnings/feeds-' + slug, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(12000) });
+        if (!r.ok) return;
+        const j = await r.json(), items = [];
+        for (const w of j.warnings || []) {
+          const infos = (w.alert && w.alert.info) || [];
+          const info = infos.find(i => /^en/i.test(i.language || '')) || infos[0]; if (!info) continue;
+          const on = Date.parse(info.onset || info.effective), ex = Date.parse(info.expires);
+          if (!(ex > now) || on > now + 48 * 3600e3) continue;
+          const lv = ((info.parameter || []).find(p => p.valueName === 'awareness_level') || {}).value || '';
+          const ty = ((info.parameter || []).find(p => p.valueName === 'awareness_type') || {}).value || '';
+          const level = parseInt(lv, 10) || 1; if (level < 2) continue;
+          items.push({ level, type: ty.split(';')[1] ? ty.split(';')[1].trim() : info.event, area: (info.area || []).map(a => a.areaDesc).join(', ').slice(0, 120), onset: info.onset || info.effective, expires: info.expires, active: on <= now, text: String(info.description || '').slice(0, 300) });
+        }
+        if (items.length) { items.sort((a, b) => b.level - a.level || Date.parse(a.onset) - Date.parse(b.onset)); out[iso] = { level: items[0].level, items: items.slice(0, 40) }; }
+      } catch (e) {}
+    }));
+    res = new Response(JSON.stringify({ updated: new Date().toISOString(), source: 'MeteoAlarm (EUMETNET)', countries: out }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900' } });
+    ctx.waitUntil(caches.default.put(ck, res.clone()));
+  }
+  return cors(req, res);
+}
+
 /* ================= Private dashboard (/admin) — only for the owner ================= */
 const CHECKS = [
   { id: 'windrova', name: 'Windrova website', url: 'https://windrova.com/' },
@@ -659,6 +690,7 @@ export default {
     if (url.pathname === '/health') return cors(req, new Response('ok'));
     if (url.pathname === '/admin') return adminPage(req, env);
 
+    if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/met') {
       const lat = num(url.searchParams.get('lat'), -90, 90), lon = num(url.searchParams.get('lon'), -180, 180);
       if (lat === null || lon === null) return new Response('bad lat/lon', { status: 400 });
