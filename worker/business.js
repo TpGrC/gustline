@@ -1,7 +1,7 @@
 // Windrova Business — weather API, solar forecast, risk alerts for companies.
 // Routes: /v1/forecast /v1/solar /v1/risk (API key) and /biz/* (account + sites). Data: MET Norway (CC BY 4.0).
 const UA = 'WindrovaBusiness/1.0 (+https://windrova.com/business/; support@halewoodsystems.com)';
-const PLANS = { free: { calls: 1000, sites: 3 }, pro: { calls: 100000, sites: 50 } };
+const PLANS = { free: { calls: 1000, sites: 3 }, pro: { calls: 100000, sites: 50 }, demo: { calls: 3000, sites: 0 } };
 const ATTR = 'Weather data: MET Norway (CC BY 4.0), processed by Windrova';
 const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type,X-Api-Key', 'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS', 'Cache-Control': 'no-store' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
@@ -176,6 +176,7 @@ export class Business {
       return R({ created: true, key });
     }
     if (op === 'use') {
+      if (b.key === 'demo' && !this.acc('demo')) this.sql.exec("INSERT INTO acc (key,email,company,plan,created,day,calls,total) VALUES ('demo','demo@windrova.com','demo','demo',?,?,0,0)", Date.now(), day);
       const a = this.acc(b.key); if (!a) return R({ error: 'invalid api key' });
       const lim = PLANS[a.plan] || PLANS.free; const calls = a.day === day ? a.calls : 0;
       if (calls >= lim.calls) return R({ error: 'quota', limit: lim.calls });
