@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu</title>
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#1c0f0a">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#faf7f2;color:#1c1917}
+header{background:linear-gradient(160deg,#1c0f0a,var(--c,#c2410c));color:#fff;padding:26px 18px 20px}
+header h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(26px,7vw,38px);letter-spacing:.3px}
+.lang{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:2px}.lang button{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:18px;padding:5px 11px;font-size:13px;cursor:pointer}
+.lang button.on{background:#fff;color:#1c1917;font-weight:700}
+nav{position:sticky;top:0;z-index:3;background:#faf7f2;border-bottom:1px solid #e7e0d6;display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
+nav a{flex:none;text-decoration:none;color:#57534e;font-weight:600;font-size:14px;padding:7px 12px;border-radius:18px}nav a.on{background:#1c1917;color:#fff}
+main{max-width:760px;margin:0 auto;padding:6px 14px 120px}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:26px 0 8px;scroll-margin-top:60px}
+.it{background:#fff;border-radius:14px;padding:14px;margin-bottom:9px;box-shadow:0 1px 3px rgba(28,25,23,.06)}
+.top{display:flex;gap:10px;align-items:baseline}.top b{flex:1;font-size:16px}.pr{font-weight:800;color:var(--c,#c2410c);white-space:nowrap}
+.ds{color:#57534e;font-size:14px;margin-top:3px}.tg{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.tg span{font-size:11.5px;border-radius:12px;padding:2px 8px;background:#f5f5f4;color:#44403c}
+.tg span.a{background:#fef3c7;color:#92400e}
+.info{background:#fff;border-radius:14px;padding:14px;margin-top:22px;font-size:14px;color:#44403c}.info div{padding:3px 0}.muted{color:#78716c;font-size:12.5px;text-align:center;margin-top:16px}
+.ask{position:fixed;right:16px;bottom:16px;z-index:5;border:0;border-radius:30px;padding:13px 18px;background:#1c1917;color:#fff;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;font-size:14px}
+.chat{position:fixed;inset:auto 12px 12px 12px;max-width:420px;margin-left:auto;height:min(520px,80vh);background:#fff;border-radius:18px;box-shadow:0 16px 50px rgba(0,0,0,.35);z-index:6;display:none;flex-direction:column;overflow:hidden}
+.chat.open{display:flex}.ch{background:#1c1917;color:#fff;padding:12px 14px;display:flex;align-items:center}.ch b{flex:1}.ch button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+.ms{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:7px;background:#faf7f2}.m{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.4;background:#fff;align-self:flex-start}.m.me{background:#1c1917;color:#fff;align-self:flex-end}
+.bar{display:flex;gap:6px;padding:9px;border-top:1px solid #e7e0d6}.bar input{flex:1;border:1px solid #d6d3d1;border-radius:20px;padding:10px 13px;font-size:15px}.bar button{border:0;border-radius:50%;width:42px;background:var(--c,#c2410c);color:#fff;font-size:16px}
+</style>
+</head>
+<body>
+<header><h1 id="n">…</h1><div class="lang" id="langs"></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<button class="ask hide" id="ask" style="display:none">💬 <span id="askT"></span></button>
+<div class="chat" id="chat"><div class="ch"><b id="chT"></b><button id="cx">×</button></div><div class="ms" id="ms"></div><div class="bar"><input id="q"><button id="send">➤</button></div></div>
+<script>
+var ID='__ID__',NAMES={en:'English',el:'Ελληνικά',de:'Deutsch',fr:'Français',it:'Italiano',es:'Español',nl:'Nederlands',pl:'Polski',ru:'Русский',tr:'Türkçe',pt:'Português',sv:'Svenska',zh:'中文',ja:'日本語',ar:'العربية',he:'עברית'};
+var EL={'Allergens':'Αλλεργιογόνα','Ask about the menu':'Ρωτήστε για το μενού','Ask our AI waiter anything about the menu':'Ρωτήστε τον AI σερβιτόρο ό,τι θέλετε για το μενού','Type your question…':'Γράψτε την ερώτησή σας…','Opening hours':'Ωράριο','Phone':'Τηλέφωνο','Address':'Διεύθυνση','Wi-Fi':'Wi-Fi','Contains':'Περιέχει',
+'Vegan':'Vegan','Vegetarian':'Χορτοφαγικό','Gluten-free':'Χωρίς γλουτένη','Spicy':'Πικάντικο','Chef’s pick':'Πρόταση σεφ','Gluten':'Γλουτένη','Crustaceans':'Οστρακοειδή','Eggs':'Αυγά','Fish':'Ψάρι','Peanuts':'Φιστίκια','Soy':'Σόγια','Milk':'Γάλα','Tree nuts':'Ξηροί καρποί','Celery':'Σέλινο','Mustard':'Μουστάρδα','Sesame':'Σουσάμι','Sulphites':'Θειώδη','Lupin':'Λούπινο','Molluscs':'Μαλάκια','Please tell your server about any allergies.':'Ενημερώστε το προσωπικό για τυχόν αλλεργίες.','Sorry, I can’t answer right now. Please ask a member of staff.':'Συγγνώμη, δεν μπορώ να απαντήσω τώρα. Ρωτήστε το προσωπικό.'};
+var TAG={vegan:['🌱','Vegan'],vegetarian:['🥗','Vegetarian'],'gluten-free':['🌾','Gluten-free'],spicy:['🌶️','Spicy'],signature:['⭐','Chef’s pick']};
+var AL={gluten:'Gluten',crustaceans:'Crustaceans',eggs:'Eggs',fish:'Fish',peanuts:'Peanuts',soy:'Soy',milk:'Milk',nuts:'Tree nuts',celery:'Celery',mustard:'Mustard',sesame:'Sesame',sulphites:'Sulphites',lupin:'Lupin',molluscs:'Molluscs'};
+var M=null,LG=null,hist=[];
+function u(s){return (M&&M.ui&&M.ui[s])||(LG==='el'?EL[s]:null)||s}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function load(lang){fetch('/api/'+ID+'/menu'+(lang?'?lang='+lang:'')).then(function(r){return r.json()}).then(function(m){if(!m.name){document.getElementById('n').textContent='Not found';return}
+  if(!lang){var pref=(navigator.language||'en').slice(0,2);if(m.langs.indexOf(pref)>=0&&pref!==m.lang)return load(pref)}
+  M=m;LG=m.lang;render()})}
+function render(){var m=M;document.documentElement.lang=LG;document.documentElement.dir=(LG==='ar'||LG==='he')?'rtl':'ltr';document.title=m.name+' — '+u('Menu');
+  document.body.style.setProperty('--c',m.color||'#c2410c');document.getElementById('n').textContent=m.name;
+  document.getElementById('langs').innerHTML=m.langs.map(function(l){return '<button data-l="'+l+'" class="'+(l===LG?'on':'')+'">'+(NAMES[l]||l)+'</button>'}).join('');
+  [].forEach.call(document.querySelectorAll('[data-l]'),function(b){b.onclick=function(){load(b.dataset.l)}});
+  document.getElementById('nav').innerHTML=m.categories.map(function(c,i){return '<a href="#c'+i+'">'+esc(c.name)+'</a>'}).join('');
+  var h='';m.categories.forEach(function(c,i){h+='<h2 id="c'+i+'">'+esc(c.name)+'</h2>';c.items.forEach(function(it){
+    var tg=(it.tags||[]).map(function(t){return TAG[t]?'<span>'+TAG[t][0]+' '+esc(u(TAG[t][1]))+'</span>':''}).join('')+(it.allergens||[]).map(function(a){return '<span class="a">'+esc(u(AL[a]||a))+'</span>'}).join('');
+    h+='<div class="it"><div class="top"><b>'+esc(it.name)+'</b><span class="pr">'+(it.price?esc(m.currency)+esc(it.price):'')+'</span></div>'+(it.desc?'<div class="ds">'+esc(it.desc)+'</div>':'')+(tg?'<div class="tg">'+tg+'</div>':'')+'</div>'})});
+  var inf='';if(m.hours)inf+='<div><b>'+u('Opening hours')+':</b> '+esc(m.hours)+'</div>';if(m.phone)inf+='<div><b>'+u('Phone')+':</b> <a href="tel:'+esc(m.phone)+'">'+esc(m.phone)+'</a></div>';if(m.address)inf+='<div><b>'+u('Address')+':</b> '+esc(m.address)+'</div>';if(m.wifi)inf+='<div><b>'+u('Wi-Fi')+':</b> '+esc(m.wifi)+'</div>';if(m.note)inf+='<div>'+esc(m.note)+'</div>';
+  h+=(inf?'<div class="info">'+inf+'</div>':'')+'<p class="muted">'+esc(u('Please tell your server about any allergies.'))+'<br>Menu by <a href="/" target="_blank">Menuvane</a></p>';
+  document.getElementById('main').innerHTML=h;
+  var a=document.getElementById('ask');a.style.display=m.active===false?'none':'';document.getElementById('askT').textContent=u('Ask about the menu');document.getElementById('chT').textContent=u('Ask about the menu');document.getElementById('q').placeholder=u('Type your question…');
+  var navA=[].slice.call(document.querySelectorAll('nav a'));window.onscroll=function(){var cur=0;m.categories.forEach(function(c,i){var e=document.getElementById('c'+i);if(e&&e.getBoundingClientRect().top<90)cur=i});navA.forEach(function(x,i){x.classList.toggle('on',i===cur)})};window.onscroll()}
+function say(t,me){var d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;var ms=document.getElementById('ms');ms.appendChild(d);ms.scrollTop=ms.scrollHeight;return d}
+document.getElementById('ask').onclick=function(){var c=document.getElementById('chat');c.classList.add('open');if(!document.getElementById('ms').children.length)say(u('Ask our AI waiter anything about the menu'));document.getElementById('q').focus()};
+document.getElementById('cx').onclick=function(){document.getElementById('chat').classList.remove('open')};
+function send(){var q=document.getElementById('q'),t=q.value.trim();if(!t)return;q.value='';say(t,1);var w=say('…');
+  fetch('/api/'+ID+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,lang:LG,history:hist})}).then(function(r){return r.json()}).then(function(j){var a=j.reply||u('Sorry, I can’t answer right now. Please ask a member of staff.');w.textContent=a;hist.push({role:'user',content:t},{role:'assistant',content:a});hist=hist.slice(-6)}).catch(function(){w.textContent=u('Sorry, I can’t answer right now. Please ask a member of staff.')})}
+document.getElementById('send').onclick=send;document.getElementById('q').onkeydown=function(e){if(e.key==='Enter')send()};
+load();
+</script>
+</body>
+</html>

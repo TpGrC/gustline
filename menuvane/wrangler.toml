@@ -1,0 +1,21 @@
+name = "menuvane"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "BIZ"
+class_name = "Biz"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Biz"]
+
+[observability]
+enabled = true
+
+[vars]
+BUY_URL = ""
+GUMROAD_PRODUCT_ID = ""

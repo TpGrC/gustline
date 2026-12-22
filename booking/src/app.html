@@ -23,7 +23,7 @@ h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:16px 0 8px;color:#475
 .btn{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#106bfa,#06c7a8);color:#fff}
 .btn.g{background:#e2e8f0;color:#0f172a}.btn.r{background:#fee2e2;color:#b91c1c}.btn.s{padding:7px 10px;font-size:13px}
 input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;font-size:15px;font-family:inherit;background:#fff}
-textarea{min-height:70px}label{display:block;font-size:13px;font-weight:600;color:#334155;margin:10px 0 4px}
+textarea{min-height:70px}input[type=color]{height:42px;padding:3px}label{display:block;font-size:13px;font-weight:600;color:#334155;margin:10px 0 4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .day{font-weight:700;margin:14px 0 6px;color:#334155}.day.today{color:#106bfa}
 .bk{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:7px}
@@ -88,7 +88,7 @@ code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;back
       <ol class="muted" style="padding-left:18px"><li data-t="n1"></li><li><span data-t="n2"></span> <b class="mono" id="topic" style="display:inline;padding:2px 6px"></b></li></ol>
       <a class="btn s g" id="ntfyLink" target="_blank" style="text-decoration:none;display:inline-block" data-t="n3"></a>
     </div>
-    <p style="position:sticky;bottom:80px"><button class="btn" id="saveCfg" style="width:100%;padding:14px" data-t="saveAll"></button></p><p id="cfgMsg" style="text-align:center"></p>
+    <p><button class="btn" id="saveCfg" style="width:100%;padding:14px" data-t="saveAll"></button></p><p id="cfgMsg" style="text-align:center"></p>
   </section>
 
   <section id="t-share" class="hide">
@@ -152,7 +152,7 @@ function load(first){return api('/admin/bookings').then(function(r){
 function renderBadge(){var b=$('badge');b.classList.remove('hide','warn','bad');
   if(PLAN.plan==='pro'||PLAN.plan==='free'){b.textContent=t(PLAN.plan)}
   else if(!PLAN.active){b.textContent=t('trial')+' ✕';b.classList.add('bad')}
-  else{b.textContent=t('trial')+': '+PLAN.daysLeft+t('daysLeft');if(PLAN.daysLeft<=3)b.classList.add('warn')}}
+  else{b.textContent='⏳ '+PLAN.daysLeft+(L==='el'?' μέρες':' days');if(PLAN.daysLeft<=3)b.classList.add('warn')}}
 function renderList(rows){var today=localDate(0),wk=localDate(7);
   rows=rows.filter(function(b){return b.date>=today});var act=rows.filter(function(b){return b.status!=='cancelled'});
   $('sToday').textContent=act.filter(function(b){return b.date===today}).length;$('sWeek').textContent=act.filter(function(b){return b.date<wk}).length;$('sAll').textContent=act.length;

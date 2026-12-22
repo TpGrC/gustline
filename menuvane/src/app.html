@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menuvane</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1c0f0a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Menuvane"><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}html,body{margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f5f5f4;color:#1c1917;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:#1c0f0a;color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:30px;height:30px;border-radius:8px}header b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.badge{font-size:12px;padding:4px 9px;border-radius:20px;background:#292524;color:#fdba74}
+main{max-width:860px;margin:0 auto;padding:14px}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(28,25,23,.06)}
+h2{font-size:16px;margin:0 0 12px}.btn{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#ea580c,#db2777);color:#fff}
+.btn.g{background:#e7e5e4;color:#1c1917}.btn.r{background:#fee2e2;color:#b91c1c}.btn.s{padding:7px 10px;font-size:13px}
+input,select,textarea{width:100%;border:1px solid #d6d3d1;border-radius:9px;padding:9px 10px;font-size:15px;font-family:inherit;background:#fff}textarea{min-height:60px}
+label{display:block;font-size:13px;font-weight:600;color:#44403c;margin:10px 0 4px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cat{border:1px solid #e7e5e4;border-radius:14px;padding:12px;margin-bottom:12px;background:#fafaf9}.cat>.row input{font-weight:700}
+.item{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:10px;margin-top:8px}.item .r1{display:grid;grid-template-columns:1fr 90px 34px;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chips label{display:inline-flex;align-items:center;gap:4px;margin:0;font-weight:500;font-size:12px;background:#f5f5f4;border-radius:12px;padding:3px 8px;cursor:pointer}.chips input{width:auto}
+.chips.al label{background:#fef3c7}details summary{cursor:pointer;font-size:12.5px;color:#78716c;margin-top:6px}
+.muted{color:#78716c;font-size:13px}.ok{color:#15803d}.err{color:#b91c1c}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f5f5f4;padding:10px;border-radius:8px;display:block;word-break:break-all}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.lg label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;background:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;padding:8px}.lg input{width:auto}
+.bar{height:8px;border-radius:5px;background:#e7e5e4;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ea580c,#db2777)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e7e5e4;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:11px;color:#78716c;cursor:pointer}nav button i{display:block;font-style:normal;font-size:20px}nav button.on{color:#ea580c;font-weight:700}
+#qr{display:flex;justify-content:center;padding:10px}.hide{display:none!important}.plan{font-size:28px;font-weight:800}#login{max-width:400px;margin:40px auto}
+.save{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4}
+@media(min-width:900px){nav{position:static;max-width:860px;margin:0 auto;border:0;background:none}body{padding-bottom:0}.save{bottom:10px}}
+</style>
+</head>
+<body>
+<header><img src="/icon-192.png" alt=""><b id="hname">Menuvane</b><span class="badge hide" id="badge"></span></header>
+<main>
+<div class="card" id="login"><h2 data-t="login"></h2><label data-t="bizId"></label><input id="lid" autocapitalize="off"><label data-t="key"></label><input id="lkey" type="password">
+  <p><button class="btn" id="lgo" data-t="enter"></button> <span class="err" id="lerr"></span></p><p class="muted"><span data-t="noAcc"></span> <a href="/start" data-t="startTrial"></a></p></div>
+<div id="app" class="hide">
+  <section id="t-menu"><div id="cats"></div><button class="btn g" id="addCat" data-t="addCat"></button>
+    <p class="save"><button class="btn" id="save1" style="width:100%;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)" data-t="saveAll"></button></p><p class="msg" style="text-align:center"></p></section>
+  <section id="t-lang" class="hide"><div class="card"><h2 data-t="langs"></h2><p class="muted" data-t="langsSub"></p><div class="lg" id="lg"></div>
+    <p><button class="btn" id="tr" data-t="translate"></button></p><div id="prog"></div><p class="muted" data-t="trNote"></p></div></section>
+  <section id="t-share" class="hide">
+    <div class="card"><h2 data-t="yourMenu"></h2><code id="url"></code><p class="row"><button class="btn s" id="cp" data-t="copy"></button><a class="btn s g" id="op" target="_blank" style="text-decoration:none" data-t="open"></a></p></div>
+    <div class="card"><h2 data-t="qr"></h2><p class="muted" data-t="qrSub"></p><div id="qr"></div><p style="text-align:center"><button class="btn s g" id="dl" data-t="download"></button> <button class="btn s g" id="tent" data-t="tent"></button></p></div>
+    <div class="card"><h2 data-t="install"></h2><p class="muted" data-t="installSub"></p><button class="btn s hide" id="inst" data-t="installNow"></button><p class="muted" data-t="ios"></p></div></section>
+  <section id="t-set" class="hide">
+    <div class="card"><h2 data-t="venue"></h2><label data-t="vname"></label><input id="sName">
+      <div class="grid2"><div><label data-t="baseLang"></label><select id="sLang"></select></div><div><label data-t="currency"></label><input id="sCur" maxlength="4"></div>
+      <div><label data-t="phone"></label><input id="sPhone"></div><div><label data-t="color"></label><input id="sColor" type="color" style="height:42px;padding:3px"></div></div>
+      <label data-t="address"></label><input id="sAddr"><label data-t="hours"></label><input id="sHours"><label>Wi-Fi</label><input id="sWifi"><label data-t="note"></label><textarea id="sNote"></textarea>
+      <p><button class="btn" id="save2" data-t="saveAll"></button> <span class="msg"></span></p></div>
+    <div class="card"><h2 data-t="plan"></h2><div class="plan" id="pn"></div><p id="pi"></p><p><a class="btn" id="buy" target="_blank" style="text-decoration:none;display:inline-block"></a></p>
+      <label data-t="haveKey"></label><div class="row"><input id="lic" style="flex:1"><button class="btn s" id="licGo" data-t="activate"></button></div><p id="licMsg"></p></div>
+    <div class="card"><p class="muted"><span data-t="bizId"></span>: <b id="myId"></b></p><button class="btn s g" id="logout" data-t="logout"></button> <button class="btn s g" id="sw"></button></div></section>
+</div></main>
+<nav id="nav" class="hide"><button data-tab="menu" class="on"><i>📖</i><span data-t="menu"></span></button><button data-tab="lang"><i>🌍</i><span data-t="langsS"></span></button><button data-tab="share"><i>🔳</i><span data-t="share"></span></button><button data-tab="set"><i>⚙️</i><span data-t="settings"></span></button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var LN={en:'English',el:'Ελληνικά',de:'Deutsch',fr:'Français',it:'Italiano',es:'Español',nl:'Nederlands',pl:'Polski',ru:'Русский',tr:'Türkçe',pt:'Português',sv:'Svenska',zh:'中文',ja:'日本語',ar:'العربية',he:'עברית'};
+var TAGS={vegan:'🌱 Vegan',vegetarian:'🥗 Veggie','gluten-free':'🌾 GF',spicy:'🌶️',signature:'⭐'};
+var ALS=['gluten','crustaceans','eggs','fish','peanuts','soy','milk','nuts','celery','mustard','sesame','sulphites','lupin','molluscs'];
+var T={en:{login:'Log in to your venue',bizId:'Venue ID',key:'Owner key',enter:'Log in',noAcc:'No account yet?',startTrial:'Start a free trial',wrong:'Wrong ID or key',menu:'Menu',langsS:'Languages',share:'QR & link',settings:'Settings',
+addCat:'+ Add category',addItem:'+ Add dish',cat:'Category name',dish:'Dish name',desc:'Description',price:'Price',allergens:'Allergens',hidden:'Hide (sold out)',del:'Delete?',saveAll:'Save changes',saved:'Saved ✓',
+langs:'Languages for your guests',langsSub:'Pick the languages your guests speak. AI translates your whole menu — dish names, descriptions, allergens and buttons.',translate:'✨ Translate my menu now',trNote:'Run it again after you add or change dishes. Only new text is translated.',translating:'Translating',done:'Done ✓',
+yourMenu:'Your menu link',copy:'Copy',copied:'Copied ✓',open:'Open menu',qr:'QR code for your tables',qrSub:'Print and put it on every table, at the door or on the bill.',download:'Download QR',tent:'Print table card',install:'Install the app',installSub:'Add Menuvane to your phone or computer — no store needed.',installNow:'Install',ios:'iPhone: Share → “Add to Home Screen”.',
+venue:'Your venue',vname:'Venue name',baseLang:'Language you write the menu in',currency:'Currency',phone:'Phone',color:'Colour',address:'Address',hours:'Opening hours (text)',note:'Note for guests (e.g. service charge, card payments)',
+plan:'Plan',trial:'Free trial',pro:'Pro',free:'Free',daysLeft:' days left',expired:'Your trial has ended — the AI waiter and translations are paused.',proInfo:'Thank you! Your subscription is active.',trialInfo:'Everything is unlocked during the trial. After it, Menuvane is ',month:'/month',subscribe:'Subscribe — ',haveKey:'Already subscribed? Licence key',activate:'Activate',licOk:'Activated ✓',licBad:'Licence key not valid',logout:'Log out',sw:'Ελληνικά',scan:'Scan for the menu',langsLine:'Menu in your language'},
+el:{login:'Σύνδεση στο μαγαζί σας',bizId:'ID μαγαζιού',key:'Κωδικός ιδιοκτήτη',enter:'Σύνδεση',noAcc:'Δεν έχετε λογαριασμό;',startTrial:'Δωρεάν δοκιμή',wrong:'Λάθος ID ή κωδικός',menu:'Μενού',langsS:'Γλώσσες',share:'QR & link',settings:'Ρυθμίσεις',
+addCat:'+ Κατηγορία',addItem:'+ Πιάτο',cat:'Όνομα κατηγορίας',dish:'Όνομα πιάτου',desc:'Περιγραφή',price:'Τιμή',allergens:'Αλλεργιογόνα',hidden:'Απόκρυψη (τελείωσε)',del:'Διαγραφή;',saveAll:'Αποθήκευση αλλαγών',saved:'Αποθηκεύτηκε ✓',
+langs:'Γλώσσες για τους πελάτες',langsSub:'Διαλέξτε τις γλώσσες των πελατών σας. Το AI μεταφράζει όλο το μενού — πιάτα, περιγραφές, αλλεργιογόνα και κουμπιά.',translate:'✨ Μετάφραση μενού τώρα',trNote:'Πατήστε το ξανά όταν προσθέτετε ή αλλάζετε πιάτα. Μεταφράζεται μόνο το καινούριο.',translating:'Μετάφραση',done:'Έτοιμο ✓',
+yourMenu:'Το link του μενού σας',copy:'Αντιγραφή',copied:'Αντιγράφηκε ✓',open:'Άνοιγμα μενού',qr:'QR για τα τραπέζια',qrSub:'Τυπώστε το και βάλτε το σε κάθε τραπέζι, στην πόρτα ή στον λογαριασμό.',download:'Λήψη QR',tent:'Εκτύπωση καρτελάκι',install:'Εγκατάσταση εφαρμογής',installSub:'Βάλτε το Menuvane στο κινητό ή στον υπολογιστή — χωρίς store.',installNow:'Εγκατάσταση',ios:'iPhone: Κοινοποίηση → «Προσθήκη στην οθόνη Αφετηρίας».',
+venue:'Το μαγαζί σας',vname:'Όνομα μαγαζιού',baseLang:'Γλώσσα που γράφετε το μενού',currency:'Νόμισμα',phone:'Τηλέφωνο',color:'Χρώμα',address:'Διεύθυνση',hours:'Ωράριο (κείμενο)',note:'Σημείωση για πελάτες (π.χ. πληρωμή με κάρτα)',
+plan:'Πακέτο',trial:'Δωρεάν δοκιμή',pro:'Pro',free:'Δωρεάν',daysLeft:' μέρες ακόμα',expired:'Η δοκιμή έληξε — ο AI σερβιτόρος και οι μεταφράσεις σταμάτησαν.',proInfo:'Ευχαριστούμε! Η συνδρομή σας είναι ενεργή.',trialInfo:'Όλα ανοιχτά στη δοκιμή. Μετά, το Menuvane κοστίζει ',month:'/μήνα',subscribe:'Συνδρομή — ',haveKey:'Έχετε συνδρομή; Κωδικός άδειας',activate:'Ενεργοποίηση',licOk:'Ενεργοποιήθηκε ✓',licBad:'Μη έγκυρος κωδικός',logout:'Αποσύνδεση',sw:'English',scan:'Σκανάρετε για το μενού',langsLine:'Μενού στη γλώσσα σας'}};
+var L=localStorage.getItem('mv-lang')||((navigator.language||'en').slice(0,2)==='el'?'el':'en');var $=function(i){return document.getElementById(i)},ID='',KEY='',C=null,P=null,TOT=0,PROG={};
+function t(k){return T[L][k]}function tr_(){document.documentElement.lang=L;[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=t(e.dataset.t)});$('sw').textContent=t('sw')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(p,b){return fetch('/api/'+ID+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Key':KEY},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){j._s=r.status;return j})})}
+function load(){return api('/admin/get').then(function(r){if(r._s===401||r._s===404){KEY='';try{localStorage.removeItem('mv-key-'+ID)}catch(e){}return showLogin(t('wrong'))}
+  C=r.config;P=r.plan;TOT=r.total;PROG=r.progress;$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');$('hname').textContent=C.name;$('myId').textContent=ID;
+  badge();renderMenu();renderLangs();renderShare();renderSet();renderPlan()})}
+function badge(){var b=$('badge');b.classList.remove('hide');b.textContent=P.plan==='trial'?(P.active?'⏳ '+P.daysLeft+(L==='el'?' μέρες':' days'):t('trial')+' ✕'):t(P.plan)}
+function renderMenu(){var h='';C.categories.forEach(function(c,ci){h+='<div class="cat" data-ci="'+ci+'"><div class="row"><input class="cn" value="'+esc(c.name)+'" placeholder="'+t('cat')+'" style="flex:1"><button class="btn s g up">↑</button><button class="btn s r dc">✕</button></div>';
+  c.items.forEach(function(it,ii){h+='<div class="item" data-ii="'+ii+'"><div class="r1"><input class="in" value="'+esc(it.name)+'" placeholder="'+t('dish')+'"><input class="ip" value="'+esc(it.price)+'" placeholder="'+t('price')+'" inputmode="decimal"><button class="btn s r di">✕</button></div><input class="id" value="'+esc(it.desc)+'" placeholder="'+t('desc')+'" style="margin-top:6px">'+
+   '<div class="chips">'+Object.keys(TAGS).map(function(k){return '<label><input type="checkbox" class="tg" value="'+k+'"'+((it.tags||[]).indexOf(k)>=0?' checked':'')+'>'+TAGS[k]+'</label>'}).join('')+'<label><input type="checkbox" class="hd"'+(it.hidden?' checked':'')+'>'+t('hidden')+'</label></div>'+
+   '<details'+((it.allergens||[]).length?' open':'')+'><summary>'+t('allergens')+((it.allergens||[]).length?' ('+it.allergens.length+')':'')+'</summary><div class="chips al">'+ALS.map(function(a){return '<label><input type="checkbox" class="al" value="'+a+'"'+((it.allergens||[]).indexOf(a)>=0?' checked':'')+'>'+a+'</label>'}).join('')+'</div></details></div>'});
+  h+='<button class="btn s g ai" style="margin-top:8px">'+t('addItem')+'</button></div>'});
+  $('cats').innerHTML=h;
+  [].forEach.call(document.querySelectorAll('.cat'),function(el){var ci=+el.dataset.ci;
+    el.querySelector('.ai').onclick=function(){collect();C.categories[ci].items.push({name:'',desc:'',price:'',tags:[],allergens:[]});renderMenu()};
+    el.querySelector('.dc').onclick=function(){if(confirm(t('del'))){collect();C.categories.splice(ci,1);renderMenu()}};
+    el.querySelector('.up').onclick=function(){if(ci>0){collect();var x=C.categories.splice(ci,1)[0];C.categories.splice(ci-1,0,x);renderMenu()}};
+    [].forEach.call(el.querySelectorAll('.di'),function(b){b.onclick=function(){collect();C.categories[ci].items.splice(+b.closest('.item').dataset.ii,1);renderMenu()}})})}
+function collect(){C.categories=[].map.call(document.querySelectorAll('.cat'),function(el){var old=C.categories[+el.dataset.ci]||{};return{id:old.id,name:el.querySelector('.cn').value.trim(),items:[].map.call(el.querySelectorAll('.item'),function(x){var o=(old.items||[])[+x.dataset.ii]||{};
+  return{id:o.id,name:x.querySelector('.in').value.trim(),price:x.querySelector('.ip').value.trim(),desc:x.querySelector('.id').value.trim(),hidden:x.querySelector('.hd').checked,tags:[].filter.call(x.querySelectorAll('.tg'),function(c){return c.checked}).map(function(c){return c.value}),allergens:[].filter.call(x.querySelectorAll('.al'),function(c){return c.checked}).map(function(c){return c.value})}}).filter(function(i){return i.name})}}).filter(function(c){return c.name})}
+$('addCat').onclick=function(){collect();C.categories.push({name:'',items:[{name:'',desc:'',price:'',tags:[],allergens:[]}]});renderMenu();window.scrollTo(0,document.body.scrollHeight)};
+function save(btn){collect();var msg=btn.parentNode.parentNode.querySelector('.msg')||btn.parentNode.querySelector('.msg');return api('/admin/config',C).then(function(r){if(msg){msg.className='msg '+(r.ok?'ok':'err');msg.textContent=r.ok?t('saved'):(r.error||'Error')}if(r.ok)return load()})}
+$('save1').onclick=function(){save(this)};
+function renderLangs(){$('lg').innerHTML=Object.keys(LN).filter(function(l){return l!==C.lang}).map(function(l){var pct=TOT?Math.round(100*(PROG[l]||0)/TOT):0;var on=C.langs.indexOf(l)>=0;return '<label><input type="checkbox" value="'+l+'"'+(on?' checked':'')+'><span style="flex:1">'+LN[l]+(on?'<div class="bar"><i style="width:'+pct+'%"></i></div>':'')+'</span></label>'}).join('')}
+$('tr').onclick=function(){var b=this;C.langs=[].filter.call($('lg').querySelectorAll('input'),function(c){return c.checked}).map(function(c){return c.value}).slice(0,12);b.disabled=true;
+  api('/admin/config',C).then(function(){var q=C.langs.slice();(function next(){if(!q.length){$('prog').innerHTML='<p class="ok">'+t('done')+'</p>';b.disabled=false;return load()}var l=q[0];$('prog').innerHTML='<p>'+t('translating')+': '+LN[l]+'…</p>';
+    api('/admin/translate',{lang:l}).then(function(r){if(r.ok&&r.done||!r.ok)q.shift();if(!r.ok&&r.error==='inactive'){q=[];}next()}).catch(function(){q.shift();next()})})()})};
+function renderShare(){var u=location.origin+'/m/'+ID;$('url').textContent=u;$('op').href=u;$('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:220,height:220})}catch(e){}}
+$('cp').onclick=function(){var b=this;navigator.clipboard.writeText($('url').textContent).then(function(){b.textContent=t('copied')})};
+$('dl').onclick=function(){var c=$('qr').querySelector('canvas');if(c){var a=document.createElement('a');a.href=c.toDataURL();a.download='menu-qr.png';a.click()}};
+$('tent').onclick=function(){var c=$('qr').querySelector('canvas');if(!c)return;var w=window.open('');var langs=[C.lang].concat(C.langs).map(function(l){return LN[l]}).join(' · ');
+  w.document.write('<html><head><title>'+esc(C.name)+'</title><style>body{font-family:Georgia,serif;text-align:center;margin:0}.c{width:9cm;margin:1cm auto;border:2px solid #1c1917;border-radius:16px;padding:22px}h1{margin:0 0 6px}p{font-family:system-ui;color:#57534e}</style></head><body>'+[0,1].map(function(){return '<div class="c"><h1>'+esc(C.name)+'</h1><p>'+t('scan')+'</p><img src="'+c.toDataURL()+'" width="200"><p><b>'+t('langsLine')+'</b><br>'+esc(langs)+'</p></div>'}).join('')+'<script>setTimeout(function(){print()},400)<\/script></body></html>');w.document.close()};
+function renderSet(){$('sName').value=C.name;$('sLang').innerHTML=Object.keys(LN).map(function(l){return '<option value="'+l+'"'+(l===C.lang?' selected':'')+'>'+LN[l]+'</option>'}).join('');$('sCur').value=C.currency;$('sPhone').value=C.phone||'';$('sColor').value=C.color||'#c2410c';$('sAddr').value=C.address||'';$('sHours').value=C.hours||'';$('sWifi').value=C.wifi||'';$('sNote').value=C.note||''}
+$('save2').onclick=function(){C.name=$('sName').value.trim();C.lang=$('sLang').value;C.langs=C.langs.filter(function(l){return l!==C.lang});C.currency=$('sCur').value;C.phone=$('sPhone').value;C.color=$('sColor').value;C.address=$('sAddr').value;C.hours=$('sHours').value;C.wifi=$('sWifi').value;C.note=$('sNote').value;
+  var b=this;api('/admin/config',C).then(function(r){var m=b.parentNode.querySelector('.msg');m.className='msg '+(r.ok?'ok':'err');m.textContent=r.ok?t('saved'):(r.error||'Error');if(r.ok)load()})};
+function renderPlan(){$('pn').textContent=t(P.plan)+(P.plan==='trial'&&P.active?' · '+P.daysLeft+t('daysLeft'):'');$('pi').textContent=P.plan!=='trial'?t('proInfo'):(!P.active?t('expired'):t('trialInfo')+P.price+t('month')+'.');
+  var b=$('buy');b.classList.toggle('hide',P.plan!=='trial');b.textContent=t('subscribe')+P.price+t('month');b.href=P.buyUrl||('mailto:halewoodsystems@gmail.com?subject=Menuvane%20subscription%20'+ID)}
+$('licGo').onclick=function(){api('/admin/license',{license:$('lic').value}).then(function(r){$('licMsg').className=r.ok?'ok':'err';$('licMsg').textContent=r.ok?t('licOk'):t('licBad');if(r.ok)load()})};
+[].forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('[data-tab]'),function(x){x.classList.toggle('on',x===b);$('t-'+x.dataset.tab).classList.toggle('hide',x!==b)});window.scrollTo(0,0)}});
+function showLogin(m){$('app').classList.add('hide');$('nav').classList.add('hide');$('login').classList.remove('hide');$('lerr').textContent=m||'';$('lid').value=ID}
+$('lgo').onclick=function(){ID=$('lid').value.trim().toLowerCase();KEY=$('lkey').value.trim();try{localStorage.setItem('mv-id',ID);localStorage.setItem('mv-key-'+ID,KEY)}catch(e){}load()};
+$('logout').onclick=function(){try{localStorage.removeItem('mv-key-'+ID)}catch(e){}KEY='';showLogin()};
+$('sw').onclick=function(){L=L==='el'?'en':'el';try{localStorage.setItem('mv-lang',L)}catch(e){}tr_();if(C){collect();renderMenu();renderLangs()}};
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;$('inst').classList.remove('hide')});$('inst').onclick=function(){if(dp){dp.prompt();dp=null}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/app'}).catch(function(){});
+tr_();ID=(location.hash.slice(1)||localStorage.getItem('mv-id')||'').toLowerCase();KEY=ID?(localStorage.getItem('mv-key-'+ID)||''):'';if(ID&&KEY)load();else showLogin();
+</script>
+</body>
+</html>

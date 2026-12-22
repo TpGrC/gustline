@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start your free trial — Menuvane</title>
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#1c0f0a">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#1c0f0a;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:#fff;color:#0f172a;border-radius:20px;padding:28px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-bottom:6px}.logo img{width:36px;height:36px;border-radius:9px}
+h1{font-size:22px;margin:14px 0 4px}p.muted{color:#64748b;margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px;color:#334155}
+input,select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;font-size:15px;font-family:inherit;background:#fff}
+button{width:100%;margin-top:20px;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(135deg,#ea580c,#db2777);cursor:pointer}
+button:disabled{opacity:.6}.err{color:#b91c1c;font-size:14px;margin-top:10px}
+.ok{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px;margin:12px 0}
+.key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;background:#0f172a;color:#fdba74;padding:12px;border-radius:10px;text-align:center;letter-spacing:.5px;word-break:break-all}
+.lk{font-size:14px;word-break:break-all}.lang{float:right;font-size:13px;color:#64748b;cursor:pointer;border:0;background:none;width:auto;margin:0;padding:4px}
+</style>
+</head>
+<body>
+<div class="box">
+  <button class="lang" id="lang"></button>
+  <div class="logo"><img src="/icon-192.png" alt="">Menuvane</div>
+  <form id="f">
+    <h1 data-t="h1"></h1><p class="muted" data-t="sub"></p>
+    <label data-t="name"></label><input id="name" required maxlength="60" autocomplete="organization">
+    <label data-t="type"></label>
+    <select id="type"><option value="restaurant" data-t="barber"></option><option value="cafe" data-t="salon"></option><option value="bar" data-t="nails"></option><option value="hotel" data-t="health"></option><option value="other" data-t="other"></option></select>
+    <label data-t="blang"></label><select id="blang"><option value="en">English</option><option value="el">Ελληνικά</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="it">Italiano</option><option value="es">Español</option></select>
+    <label data-t="phone"></label><input id="phone" type="tel" maxlength="30" autocomplete="tel">
+    <label data-t="email"></label><input id="email" type="email" maxlength="120" autocomplete="email">
+    <button id="go" data-t="go"></button>
+    <div class="err" id="err"></div>
+  </form>
+  <div id="done" style="display:none">
+    <h1 data-t="ready"></h1>
+    <div class="ok"><span data-t="keyinfo"></span><div class="key" id="key"></div></div>
+    <p class="lk"><b data-t="yourpage"></b><br><a id="page" target="_blank"></a></p>
+    <button id="open" data-t="open"></button>
+  </div>
+</div>
+<script>
+var T={en:{h1:'Start your free 14-day trial',sub:'No card needed. Ready in one minute.',name:'Venue name',type:'Type of business',barber:'Restaurant / taverna',salon:'Café / bakery',nails:'Bar / beach bar',health:'Hotel restaurant',other:'Other',blang:'Language you write your menu in',phone:'Phone',email:'Your email (optional, for account recovery)',go:'Create my menu',ready:'🎉 Your menu is ready!',keyinfo:'Your owner key. Save it now — you need it to log in on a new device:',yourpage:'Your menu link (we already added sample dishes — edit them in the app):',open:'Open my app',err:'Something went wrong. Please try again.',sw:'Ελληνικά'},
+el:{h1:'Ξεκινήστε δωρεάν δοκιμή 14 ημερών',sub:'Χωρίς κάρτα. Έτοιμο σε ένα λεπτό.',name:'Όνομα μαγαζιού',type:'Είδος επιχείρησης',barber:'Εστιατόριο / ταβέρνα',salon:'Καφέ / φούρνος',nails:'Μπαρ / beach bar',health:'Εστιατόριο ξενοδοχείου',other:'Άλλο',blang:'Γλώσσα που γράφετε το μενού',phone:'Τηλέφωνο',email:'Το email σας (προαιρετικό, για ανάκτηση)',go:'Δημιουργία μενού',ready:'🎉 Το μενού σας είναι έτοιμο!',keyinfo:'Ο κωδικός ιδιοκτήτη. Κρατήστε τον — τον χρειάζεστε για σύνδεση σε άλλη συσκευή:',yourpage:'Το link του μενού σας (βάλαμε δείγμα πιάτων — αλλάξτε τα στην εφαρμογή):',open:'Άνοιγμα εφαρμογής',err:'Κάτι πήγε στραβά. Δοκιμάστε ξανά.',sw:'English'}};
+var L=(navigator.language||'en').slice(0,2)==='el'?'el':'en';
+function apply(){document.documentElement.lang=L;[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T[L][e.dataset.t]});document.getElementById('lang').textContent=T[L].sw;document.getElementById('blang').value=L}
+document.getElementById('lang').onclick=function(e){e.preventDefault();L=L==='el'?'en':'el';apply()};apply();
+var GR='αάβγδεέζηήθιίϊΐκλμνξοόπρσςτυύϋΰφχψωώ',LA=['a','a','v','g','d','e','e','z','i','i','th','i','i','i','i','k','l','m','n','x','o','o','p','r','s','s','t','y','y','y','y','f','ch','ps','o','o'];
+function slug(s){s=s.toLowerCase().split('').map(function(c){var i=GR.indexOf(c);return i<0?c:LA[i]}).join('');s=s.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28);if(s.length<3)s='shop';return s+'-'+Math.random().toString(36).slice(2,6)}
+var shop,key;
+document.getElementById('f').onsubmit=function(e){e.preventDefault();var b=document.getElementById('go');b.disabled=true;document.getElementById('err').textContent='';
+  shop=slug(document.getElementById('name').value);
+  fetch('/api/'+shop+'/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('name').value,type:document.getElementById('type').value,lang:document.getElementById('blang').value,phone:document.getElementById('phone').value,email:document.getElementById('email').value})})
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.ok)throw 0;key=j.adminKey;
+    try{localStorage.setItem('mv-id',shop);localStorage.setItem('mv-key-'+shop,key)}catch(x){}
+    document.getElementById('f').style.display='none';document.getElementById('done').style.display='';
+    document.getElementById('key').textContent=key;var u=location.origin+'/m/'+shop;var a=document.getElementById('page');a.href=u;a.textContent=u;
+  }).catch(function(){document.getElementById('err').textContent=T[L].err;b.disabled=false})};
+document.getElementById('open').onclick=function(){location.href='/app#'+shop};
+</script>
+</body>
+</html>
