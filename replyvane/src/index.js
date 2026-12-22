@@ -131,7 +131,7 @@ export class Biz {
     const name = String(b.reviewer || '').trim().slice(0, 60);
     const sys = `You write public replies from the owner of "${cfg.name}" (a ${cfg.type}) to customer reviews on ${String(b.platform || 'Google').slice(0, 30)}.
 Tone: ${TONES[cfg.tone] || TONES.warm}. Facts about the business you MAY use (never invent anything else, no discounts or promises unless listed here): ${cfg.facts || 'none'}.
-Rules: write in the SAME language as the review (if the review is empty, use ${cfg.lang === 'el' ? 'Greek' : 'English'}). Thank the reviewer${name ? ' by first name (' + name + ')' : ''}. Mention 1 specific thing they said. For negative points: apologise sincerely, don't argue, don't blame the customer, offer to make it right and invite them to contact the business directly. Keep each reply 2-4 sentences. No hashtags, no emojis unless the review used them. ${cfg.signoff ? 'End with: "' + cfg.signoff + '"' : ''}
+Rules: write in the SAME language as the review (if the review is empty, use ${cfg.lang === 'el' ? 'Greek' : 'English'}). Thank the reviewer${name ? ' by first name (' + name + ')' : ''}. Mention 1 specific thing they said. For negative points: apologise sincerely, don't argue, don't blame the customer, offer to make it right and invite them to contact the business directly. Keep each reply 2-4 complete, well-punctuated sentences. Address the reviewer politely (formal 'Sie'/'vous'/'usted'/'εσείς' forms) unless the tone is casual. No hashtags, no emojis unless the review used them. Do not add a signature.
 Give 3 different options. Reply ONLY with JSON: {"replies":["...","...","..."],"sentiment":"positive|mixed|negative","summary":"one short line in ${cfg.lang === 'el' ? 'Greek' : 'English'} about what the customer felt"}`;
     const user = `Rating: ${rating ? rating + '/5' : 'unknown'}\nReview: ${review || '(no text, rating only)'}`;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -141,8 +141,9 @@ Give 3 different options. Reply ONLY with JSON: {"replies":["...","...","..."],"
         const j = (typeof text === 'string' ? text : JSON.stringify(text)).match(/\{[\s\S]*\}/);
         const o = j ? JSON.parse(j[0]) : null;
         if (o && Array.isArray(o.replies) && o.replies.length) {
-          this.sql.exec('INSERT INTO replies VALUES (?,?,?,?,?)', randomKey().slice(0, 10), new Date().toISOString(), rating, review.slice(0, 600), String(o.replies[0]).slice(0, 1200));
-          return json({ ok: true, replies: o.replies.slice(0, 3).map(String), sentiment: o.sentiment || '', summary: o.summary || '' });
+          this.sql.exec('INSERT INTO replies VALUES (?,?,?,?,?)', randomKey().slice(0, 10), new Date().toISOString(), rating, review.slice(0, 600), (String(o.replies[0]).trim() + (cfg.signoff ? '\n' + cfg.signoff : '')).slice(0, 1200));
+          const sig = (x) => String(x).trim() + (cfg.signoff ? '\n' + cfg.signoff : '');
+          return json({ ok: true, replies: o.replies.slice(0, 3).map(sig), sentiment: o.sentiment || '', summary: o.summary || '' });
         }
       } catch {}
     }
