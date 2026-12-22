@@ -158,11 +158,12 @@ export class Workspace {
           ], max_tokens: 400
         });
         if (r && r.response) return { brief: r.response.trim(), ai: true };
-      } catch (e) {}
+        this.aiErr = 'empty';
+      } catch (e) { this.aiErr = String(e && e.message || e).slice(0, 200); }
     }
     const lines = [`SITUATION: ${open.length} open incident(s), ${s.units.filter(u => u.status !== 'off-duty').length} unit(s) on duty.`];
     open.sort((a, b) => b.sev - a.sev).slice(0, 4).forEach((i, n) => lines.push(`${n + 1}. ${i.title} — S${i.sev}, ${i.status}, ${i.units.length} unit(s)`));
     (b.threats || []).slice(0, 4).forEach(t => lines.push('⚠ ' + clip(t, 160)));
-    return { brief: lines.join('\n'), ai: false };
+    return { brief: lines.join('\n'), ai: false, aiErr: this.aiErr || (this.env.AI ? '' : 'nobinding') };
   }
 }
