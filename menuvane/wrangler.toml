@@ -1,6 +1,7 @@
 name = "olive-menu"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+routes = [ { pattern = "olive.halewoodsystems.com", custom_domain = true } ]
 
 [ai]
 binding = "AI"
