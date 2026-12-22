@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.halewoodsystems.shell'
+    compileSdk 34
+    defaultConfig { minSdk 24; targetSdk 34; versionCode 1; versionName "1.0.0" }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("KS_PATH") ?: "release.jks")
+            storePassword System.getenv("KS_PASS"); keyAlias "halewood"; keyPassword System.getenv("KS_PASS")
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    buildFeatures { buildConfig true }
+    flavorDimensions "product"
+    productFlavors {
+        slotvane  { dimension "product"; applicationId "com.halewoodsystems.slotvane";  buildConfigField "String", "APP_URL", '"https://slotvane.thomaslipknot1.workers.dev/app"';  resValue "string", "app_name", "Slotvane";  resValue "color", "bg", "#0b1220" }
+        menuvane  { dimension "product"; applicationId "com.halewoodsystems.menuvane";  buildConfigField "String", "APP_URL", '"https://menuvane.thomaslipknot1.workers.dev/app"';  resValue "string", "app_name", "Menuvane";  resValue "color", "bg", "#1c0f0a" }
+        replyvane { dimension "product"; applicationId "com.halewoodsystems.replyvane"; buildConfigField "String", "APP_URL", '"https://replyvane.thomaslipknot1.workers.dev/app"'; resValue "string", "app_name", "Replyvane"; resValue "color", "bg", "#1e1033" }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

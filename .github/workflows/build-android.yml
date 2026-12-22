@@ -1,0 +1,39 @@
+name: Build Android apps (Slotvane, Menuvane, Replyvane)
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/build-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Build signed APKs
+        working-directory: android
+        run: |
+          # Signing key: repo secret if set, otherwise a one-off key for test builds (sideloading).
+          export KS_PATH=$RUNNER_TEMP/release.jks
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > $KS_PATH; export KS_PASS="${{ secrets.ANDROID_KS_PASS }}"
+          else
+            export KS_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore $KS_PATH -alias halewood -keyalg RSA -keysize 2048 -validity 10000 -storepass $KS_PASS -keypass $KS_PASS -dname "CN=Halewood Systems, O=Halewood Systems, C=GR"
+          fi
+          gradle assembleRelease --no-daemon
+          mkdir -p ../out
+          cp app/build/outputs/apk/slotvane/release/*.apk ../out/Slotvane.apk
+          cp app/build/outputs/apk/menuvane/release/*.apk ../out/Menuvane.apk
+          cp app/build/outputs/apk/replyvane/release/*.apk ../out/Replyvane.apk
+      - name: Publish to release "apps"
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view apps >/dev/null 2>&1 || gh release create apps --title "Halewood Systems apps" --notes "Windows installers and Android apps for Slotvane, Menuvane and Replyvane."
+          gh release upload apps out/*.apk --clobber
