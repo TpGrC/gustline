@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Demo — Online ραντεβού</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#1c1917;background:#faf7f2}
+.hero{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 20px;
+background:linear-gradient(135deg,#1c1917 0%,#44403c 100%);color:#fafaf9}
+.hero h1{font-size:clamp(32px,6vw,56px);margin:0 0 10px;letter-spacing:1px}
+.hero p{font-family:system-ui,sans-serif;opacity:.8;max-width:520px;font-size:17px}
+.hero .cta{margin-top:24px;font-family:system-ui,sans-serif;background:#c8a26b;color:#1c1917;padding:14px 26px;border-radius:30px;font-weight:600}
+section{max-width:860px;margin:0 auto;padding:40px 20px;font-family:system-ui,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.box{background:#fff;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.note{background:#fff7e6;border:1px dashed #c8a26b;border-radius:12px;padding:14px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1 id="n">Κατάστημα</h1>
+  <p>Αυτή είναι μια δοκιμαστική σελίδα. Πατήστε το κουμπί 💬 κάτω δεξιά για να κλείσετε ραντεβού ή να κάνετε μια ερώτηση.</p>
+  <div class="cta">Κλείστε online, 24/7 ↘</div>
+</div>
+<section>
+  <div class="grid" id="svc"></div>
+  <p class="note">Demo by Halewood Systems — ο βοηθός κλείνει ραντεβού μόνος του, απαντάει σε ερωτήσεις (ωράριο, τιμές, διεύθυνση) και στέλνει ειδοποίηση στο κινητό του καταστήματος.</p>
+</section>
+<script>
+fetch('/api/__SHOP__/config').then(function(r){return r.json()}).then(function(c){
+  if(!c.name)return;document.getElementById('n').textContent=c.name;document.title=c.name+' — Online ραντεβού';
+  document.getElementById('svc').innerHTML=c.services.map(function(s){return '<div class="box"><b>'+s.name.replace(/</g,'&lt;')+'</b><br><span style="color:#78716c">'+s.minutes+'\' · '+(s.price||'').replace(/</g,'&lt;')+'</span></div>'}).join('');
+});
+</script>
+<script src="/widget.js" data-shop="__SHOP__" async></script>
+</body>
+</html>
