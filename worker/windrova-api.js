@@ -1,3 +1,5 @@
+import { handleBiz, bizCron, Business } from './business.js';
+export { Business };
 // Windrova API relay (Cloudflare Worker, free plan).
 // - /met?lat=..&lon=..      MET Norway forecast, identified + cached 10 min (shared by all visitors)
 // - /admin                  private dashboard (needs secret ADMIN_PASSWORD)
@@ -603,10 +605,11 @@ async function gumroadPing(req, env) {   // Gumroad > Settings > Advanced > Ping
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); },
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/v1/') || url.pathname.startsWith('/biz/')) return handleBiz(req, env, ctx, url);
     if (url.pathname === '/archstride/ai') return archAI(req, env);
     if (url.pathname === '/ask') return wxAI(req, env, ctx);
     if (req.method === 'OPTIONS' && !url.pathname.startsWith('/kyro/') && !url.pathname.startsWith('/acct/')) return cors(req, new Response(null, { headers: { 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } }));
