@@ -37,7 +37,7 @@ jobs:
         run: python tools/fresh_check.py /tmp/lastsite/data/latest.json >> "$GITHUB_OUTPUT"
       - name: Install tools
         if: github.event_name != 'push' && steps.fresh.outputs.skip != 'yes'
-        run: pip install numpy eccodes
+        run: pip install numpy eccodes scipy
       - name: Site-only update - reuse the latest published forecast (fast)
         id: reuse
         if: github.event_name == 'push'
@@ -72,6 +72,16 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.gem.outcome == 'failure')
         run: |
           if [ -d /tmp/lastsite/data/gem ]; then rm -rf site/data/gem && cp -r /tmp/lastsite/data/gem site/data/gem; echo "Reused last GEM"; fi
+      - name: Download ICON Germany (Premium model)
+        id: icon
+        if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: python -u icon_build.py
+      - name: ICON unavailable - reuse the last ICON forecast
+        if: steps.fresh.outputs.skip != 'yes' && (steps.icon.outcome == 'failure' || steps.icon.outcome == 'skipped')
+        run: |
+          if [ -d /tmp/lastsite/data/icon ]; then rm -rf site/data/icon && cp -r /tmp/lastsite/data/icon site/data/icon; echo "Reused last ICON"; fi
       - name: Publish to the gh-pages branch
         if: steps.fresh.outputs.skip != 'yes'
         env:
