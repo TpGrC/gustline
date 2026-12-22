@@ -59,7 +59,7 @@ const txtJoin = (s) => s.replace(/^"|"$/g, '').replace(/"\s+"/g, '');
 // ---------- scoring helpers ----------
 function finding(id, sev, ok, data = {}) { return { id, sev, ok, ...data }; } // sev: high|med|low|info
 function grade(findings) {
-  const w = { high: 25, med: 10, low: 4, info: 0 };
+  const w = { high: 25, med: 9, low: 3, info: 0 };
   let score = 100;
   for (const f of findings) if (!f.ok) score -= w[f.sev] || 0;
   score = Math.max(0, score);
@@ -205,7 +205,7 @@ async function scanSite(input, opts = {}) {
   F.push(finding('dnssec', 'low', dsec.ad));
   // Certificate expiry
   const cert = await certInfo(host);
-  if (cert && cert.found) F.push(finding('certExpiry', cert.daysLeft < 7 ? 'high' : 'med', cert.daysLeft >= 21, { days: cert.daysLeft, issuer: cert.issuer, notAfter: cert.notAfter }));
+  if (cert && cert.found) F.push(finding('certExpiry', cert.daysLeft < 7 ? 'high' : 'med', cert.daysLeft >= 14, { days: cert.daysLeft, issuer: cert.issuer, notAfter: cert.notAfter }));
   // Exposed files (verified domains only)
   if (opts.verified) {
     const ex = await exposedFiles('https://' + host);
@@ -583,7 +583,7 @@ export default {
       }
       return json({ error: 'not found' }, 404);
     } catch (e) {
-      return json({ error: 'server', detail: String(e && (e.stack || e.message) || e).slice(0, 600) }, 500);
+      return json({ error: 'server', detail: String(e && e.message || e).slice(0, 200) }, 500);
     }
   },
   async scheduled(ev, env, ctx) { ctx.waitUntil(runMonitoring(env)); },
