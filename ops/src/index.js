@@ -150,16 +150,17 @@ export class Workspace {
     };
     const lang = b.lang === 'el' ? 'Greek' : 'English';
     if (this.env.AI) {
-      try {
-        const r = await this.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-          messages: [
-            { role: 'system', content: `You are the duty officer of an emergency operations centre. Write a concise situation report in ${lang} using ONLY the facts given. Sections: SITUATION, PRIORITIES (numbered, max 4), RESOURCES. Max 140 words. No invented facts.` },
-            { role: 'user', content: JSON.stringify(facts) }
-          ], max_tokens: 400
-        });
-        if (r && r.response) return { brief: r.response.trim(), ai: true };
-        this.aiErr = 'empty';
-      } catch (e) { this.aiErr = String(e && e.message || e).slice(0, 200); }
+      const msgs = [
+        { role: 'system', content: `You are the duty officer of an emergency operations centre. Write a concise situation report in ${lang} using ONLY the facts given. Sections: SITUATION, PRIORITIES (numbered, max 4), RESOURCES. Max 140 words. Plain text, no markdown. No invented facts.` },
+        { role: 'user', content: JSON.stringify(facts) }];
+      for (const model of ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct']) {
+        try {
+          const r = await this.env.AI.run(model, { messages: msgs, max_tokens: 400 });
+          const txt = r && (r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
+          if (txt) return { brief: String(txt).trim(), ai: true };
+          this.aiErr = 'empty';
+        } catch (e) { this.aiErr = String(e && e.message || e).slice(0, 200); }
+      }
     }
     const lines = [`SITUATION: ${open.length} open incident(s), ${s.units.filter(u => u.status !== 'off-duty').length} unit(s) on duty.`];
     open.sort((a, b) => b.sev - a.sev).slice(0, 4).forEach((i, n) => lines.push(`${n + 1}. ${i.title} — S${i.sev}, ${i.status}, ${i.units.length} unit(s)`));
