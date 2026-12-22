@@ -232,8 +232,17 @@ export class Shop {
     const now = localNow(cfg.timezone);
     const hours = DAYS.map((d) => `${d}: ${(cfg.hours[d] || []).map((x) => x.join('-')).join(', ') || 'closed'}`).join('; ');
     const services = cfg.services.map((s) => `${s.name} (${s.minutes} min, ${s.price || ''})`).join('; ');
+    const closed = cfg.closedDates || [];
+    const week = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const d = addDays(now.date, i);
+      const h = closed.includes(d) ? [] : (cfg.hours[weekday(d)] || []);
+      const label = i === 0 ? 'TODAY' : i === 1 ? 'TOMORROW' : '';
+      return `${label ? label + ' ' : ''}${weekday(d)} ${d}: ${h.map((x) => x.join('-')).join(', ') || 'CLOSED'}`;
+    }).join('\n');
     const system = `You are the friendly online assistant of "${cfg.name}". Today is ${now.date} (${weekday(now.date)}).
 Shop info — address: ${cfg.address || 'n/a'}; phone: ${cfg.phone || 'n/a'}; opening hours: ${hours}; services and prices: ${services}; closed dates: ${(cfg.closedDates || []).join(', ') || 'none'}.
+Exact schedule for the next 7 days (use this for any question about a specific day like today/tomorrow/Saturday; afternoon means after 14:00):
+${week}
 About: ${cfg.about || ''}
 FAQ: ${cfg.faq || ''}
 Rules: answer in the same language the customer writes in (Greek or English), in 1-3 short sentences. Only use the information above; if you don't know, say so and suggest calling the shop. Never invent prices, hours or availability. You cannot book directly: if the customer wants an appointment, tell them to tap the booking button and set "book" to true.
