@@ -153,7 +153,7 @@ function localDate(off){var d=new Date();d.setDate(d.getDate()+(off||0));return 
 
 function load(first){return api('/admin/bookings').then(function(r){
   if(r._s===401||r._s===404){try{localStorage.removeItem('sv-key-'+SHOP)}catch(e){}KEY='';showLogin(t('wrong'));return}
-  CFG=r.config;PLAN=r.plan;$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');
+  CFG=r.config;PLAN=r.plan;if(first&&!localStorage.getItem('sv-lang')&&(CFG.lang==='el'||CFG.lang==='en')&&CFG.lang!==L){L=CFG.lang;try{localStorage.setItem('sv-lang',L)}catch(e){}tr()}$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');
   $('hname').textContent=CFG.name;renderBadge();renderList(r.bookings);if(first){fillSettings();renderShare();}renderPlan();
 })}
 function renderBadge(){var b=$('badge');b.classList.remove('hide','warn','bad');
