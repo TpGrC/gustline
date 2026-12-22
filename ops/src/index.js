@@ -27,8 +27,8 @@ export default {
       const c = caches.default; const ck = new Request('https://cache/gdacs');
       let r = await c.match(ck);
       if (!r) {
-        const up = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?alertlevel=Green;Orange;Red', { headers: { Accept: 'application/json', 'User-Agent': 'HalewoodCommand/1.0' } });
-        if (!up.ok) return json({ features: [] });
+        const up = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP', { headers: { Accept: 'application/json', 'User-Agent': 'HalewoodCommand/1.0' } });
+        if (!up.ok) return json({ features: [], err: up.status });
         r = new Response(await up.text(), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=300', ...CORS } });
         await c.put(ck, r.clone());
       }
