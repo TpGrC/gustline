@@ -1,0 +1,22 @@
+name = "halewood-security"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+routes = [ { pattern = "sec.halewoodsystems.com", custom_domain = true } ]
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+[triggers]
+crons = ["17 6 * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+BUY_URL = "https://halewoodsystems.gumroad.com/l/security-pro"
+GUMROAD_PRODUCT_ID = ""
