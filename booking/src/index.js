@@ -41,14 +41,16 @@ export default {
     const url = new URL(req.url);
     const p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (p === '/') return html(HOME_HTML);
-    if (p === '/start') return html(START_HTML);
+    if (p === '/') return Response.redirect('https://halewoodsystems.com/juno/', 302);
+    if (p === '/start') return Response.redirect('https://halewoodsystems.com/juno/#signup', 302);
     if (p === '/app' || p === '/app/') return html(APP_HTML);
     if (p === '/widget.js')
       return new Response(WIDGET_JS, { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...CORS } });
     if (p === '/manifest.webmanifest') return new Response(JSON.stringify(MANIFEST), { headers: { 'Content-Type': 'application/manifest+json' } });
     if (p === '/sw.js') return new Response(SW_JS, { headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' } });
     if (ICONS[p]) return new Response(Uint8Array.from(atob(ICONS[p].b64), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': ICONS[p].type, 'Cache-Control': 'public, max-age=86400' } });
+    if (p === '/account/signup' && req.method === 'POST') return accountSignup(req, env);
+    if (p === '/account/login' && req.method === 'POST') return accountLogin(req, env);
     let m = p.match(/^\/(b|demo|admin)\/([^/]+)\/?$/);
     if (m) {
       if (!SHOP_RE.test(m[2])) return new Response('Not found', { status: 404 });
@@ -359,4 +361,84 @@ function validateConfig(c) {
     for (const r of c.hours[d] || []) if (!Array.isArray(r) || r.length !== 2 || !/^\d{2}:\d{2}$/.test(r[0]) || !/^\d{2}:\d{2}$/.test(r[1])) return `bad hours for ${d}`;
   }
   return '';
+}
+
+
+// ---------- accounts (email + password) ----------
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+function slugify(name) {
+  const map = {α:'a',β:'v',γ:'g',δ:'d',ε:'e',ζ:'z',η:'i',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'y',φ:'f',χ:'ch',ψ:'ps',ω:'o',ά:'a',έ:'e',ή:'i',ί:'i',ό:'o',ύ:'y',ώ:'o',ϊ:'i',ϋ:'y',ΐ:'i',ΰ:'y'};
+  let s = String(name).toLowerCase().split('').map((c) => map[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
+  if (s.length < 3) s = 'shop';
+  return s + '-' + randomKey().slice(0, 4).toLowerCase().replace(/[^a-z0-9]/g, 'x');
+}
+async function pbkdf2(password, saltB64) {
+  const salt = Uint8Array.from(atob(saltB64), (c) => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, k, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+function accStub(env, email) { return env.ACCOUNT.get(env.ACCOUNT.idFromName(email)); }
+async function accountSignup(req, env) {
+  const b = await req.json().catch(() => ({}));
+  const email = String(b.email || '').trim().toLowerCase();
+  const password = String(b.password || '');
+  if (!EMAIL_RE.test(email)) return json({ error: 'email' }, 400);
+  if (password.length < 8) return json({ error: 'password' }, 400);
+  const acc = accStub(env, email);
+  const ex = await (await acc.fetch('https://a/get')).json();
+  if (ex.exists) return json({ error: 'exists' }, 409);
+  let shop = '', key = '';
+  for (let i = 0; i < 3 && !key; i++) {
+    shop = slugify(b.name || 'shop');
+    const r = await env.SHOP.get(env.SHOP.idFromName(shop)).fetch(new Request('https://s/setup', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Shop': shop },
+      body: JSON.stringify({ name: b.name, type: b.type, lang: b.lang, phone: b.phone, email, timezone: b.timezone }) }));
+    const j = await r.json();
+    if (r.status === 400) return json({ error: j.error || 'name' }, 400);
+    if (j.ok) key = j.adminKey;
+  }
+  if (!key) return json({ error: 'try again' }, 500);
+  const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+  const r = await acc.fetch('https://a/create', { method: 'POST', body: JSON.stringify({ email, shop, key, salt, hash: await pbkdf2(password, salt) }) });
+  if (r.status === 409) return json({ error: 'exists' }, 409);
+  return json({ ok: true, shop, key });
+}
+async function accountLogin(req, env) {
+  const b = await req.json().catch(() => ({}));
+  const email = String(b.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return json({ error: 'wrong' }, 401);
+  const acc = accStub(env, email);
+  const g = await (await acc.fetch('https://a/get?full=1')).json();
+  if (!g.exists) return json({ error: 'wrong' }, 401);
+  if (g.locked) return json({ error: 'locked' }, 429);
+  const ok = (await pbkdf2(String(b.password || ''), g.salt)) === g.hash;
+  await acc.fetch('https://a/attempt', { method: 'POST', body: JSON.stringify({ ok }) });
+  if (!ok) return json({ error: 'wrong' }, 401);
+  return json({ ok: true, shop: g.shop, key: g.key });
+}
+export class Account {
+  constructor(ctx) { this.st = ctx.storage; }
+  async fetch(req) {
+    const url = new URL(req.url);
+    const a = await this.st.get('acc');
+    if (url.pathname === '/get') {
+      if (!a) return json({ exists: false });
+      if (!url.searchParams.get('full')) return json({ exists: true });
+      const f = (await this.st.get('fails')) || { n: 0, t: 0 };
+      const locked = f.n >= 5 && Date.now() - f.t < 15 * 60 * 1000;
+      return json({ exists: true, locked, ...a });
+    }
+    if (url.pathname === '/create') {
+      if (a) return json({ error: 'exists' }, 409);
+      const b = await req.json(); await this.st.put('acc', { email: b.email, shop: b.shop, key: b.key, salt: b.salt, hash: b.hash, created: Date.now() });
+      return json({ ok: true });
+    }
+    if (url.pathname === '/attempt') {
+      const b = await req.json(); const f = (await this.st.get('fails')) || { n: 0, t: 0 };
+      if (b.ok) await this.st.delete('fails');
+      else await this.st.put('fails', { n: (Date.now() - f.t < 15 * 60 * 1000 ? f.n : 0) + 1, t: Date.now() });
+      return json({ ok: true });
+    }
+    return json({ error: 'nf' }, 404);
+  }
 }

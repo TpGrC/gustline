@@ -45,11 +45,18 @@ code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;back
 
 <main>
 <div class="card" id="login">
-  <h2 data-t="login"></h2><p class="muted" data-t="loginSub"></p>
-  <label data-t="shopId"></label><input id="lshop" autocapitalize="off" autocomplete="username">
-  <label data-t="key"></label><input id="lkey" type="password" autocomplete="current-password">
+  <h2 data-t="login"></h2>
+  <div id="lmail"><p class="muted" data-t="loginSubE"></p>
+  <label>Email</label><input id="lemail" type="email" autocomplete="username" autocapitalize="off">
+  <label data-t="pw"></label><input id="lpw" type="password" autocomplete="current-password">
+  <p><button class="btn" id="lgoE" data-t="enter"></button> <span class="err" id="lerrE"></span></p>
+  <p class="muted"><a href="#" id="toId" data-t="useId"></a></p></div>
+  <div id="lid" class="hide"><p class="muted" data-t="loginSub"></p>
+  <label data-t="shopId"></label><input id="lshop" autocapitalize="off">
+  <label data-t="key"></label><input id="lkey" type="password">
   <p><button class="btn" id="lgo" data-t="enter"></button> <span class="err" id="lerr"></span></p>
-  <p class="muted"><span data-t="noAcc"></span> <a href="/start" data-t="startTrial"></a></p>
+  <p class="muted"><a href="#" id="toMail" data-t="useMail"></a></p></div>
+  <p class="muted"><span data-t="noAcc"></span> <a href="https://halewoodsystems.com/juno/#signup" target="_blank" data-t="startTrial"></a></p>
 </div>
 
 <div id="app" class="hide">
@@ -118,7 +125,7 @@ code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;back
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-var T={en:{login:'Log in to your business',loginSub:'Enter your business ID and owner key.',shopId:'Business ID',key:'Owner key',enter:'Log in',noAcc:'No account yet?',startTrial:'Start a free trial',wrong:'Wrong ID or key',
+var T={en:{login:'Log in to your business',loginSubE:'Log in with your email and password.',pw:'Password',useId:'Log in with business ID',useMail:'Log in with email',wrongE:'Wrong email or password',locked:'Too many attempts. Try again in 15 minutes.',loginSub:'Enter your business ID and owner key.',shopId:'Business ID',key:'Owner key',enter:'Log in',noAcc:'No account yet?',startTrial:'Start a free trial',wrong:'Wrong ID or key',
 today:'Today',next7:'Next 7 days',upcoming:'Upcoming',bookings:'Bookings',add:'+ Add',service:'Service',date:'Date',time:'Time',cname:'Customer name',phone:'Phone',save:'Save',none:'No bookings yet. Share your booking page to get the first one!',cancelQ:'Cancel this booking?',cancel:'Cancel',
 settings:'Settings',business:'Your business',bname:'Business name',address:'Address',clang:'Language for customers',color:'Brand colour',about:'About your business (the AI assistant uses this)',faq:'Extra info / FAQ for the AI (parking, payment, rules…)',aiNote:'🤖 The AI assistant answers customer questions only from what you write here and your hours/prices.',
 services:'Services & prices',sname:'Name',mins:'Minutes',price:'Price',addSvc:'+ Add service',hours:'Opening hours',closed:'Closed',closedDates:'Closed dates (holidays, vacation)',rules:'Booking rules',slot:'Time step (minutes)',cap:'Customers at the same time',notice:'Minimum notice (minutes)',ahead:'Days ahead customers can book',
@@ -127,7 +134,7 @@ share:'Share',yourPage:'Your booking page',pageSub:'Put this link in your Instag
 site:'Have a website?',siteSub:'Paste this line before </body> and a booking chat appears on every page.',install:'Install this app',installSub:'Add Juno to your phone or computer like a normal app — no download store needed.',installNow:'Install app',ios:'iPhone: tap Share → “Add to Home Screen”.',
 plan:'Plan',trial:'Free trial',pro:'Pro',free:'Free',daysLeft:' days left',expired:'Your trial has ended — online booking is paused for your customers.',proInfo:'Thank you! Your subscription is active.',trialInfo:'Everything is unlocked during the trial. After it, Juno is ',month:'/month',subscribe:'Subscribe — ',haveKey:'Already subscribed? Paste your licence key',activate:'Activate',licOk:'Activated ✓',licBad:'Licence key not valid',account:'Account',logout:'Log out',sw:'Ελληνικά',
 d:{mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'},dn:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']},
-el:{login:'Σύνδεση στην επιχείρησή σας',loginSub:'Βάλτε το ID της επιχείρησης και τον κωδικό ιδιοκτήτη.',shopId:'ID επιχείρησης',key:'Κωδικός ιδιοκτήτη',enter:'Σύνδεση',noAcc:'Δεν έχετε λογαριασμό;',startTrial:'Ξεκινήστε δωρεάν δοκιμή',wrong:'Λάθος ID ή κωδικός',
+el:{login:'Σύνδεση στην επιχείρησή σας',loginSubE:'Συνδεθείτε με το email και τον κωδικό σας.',pw:'Κωδικός',useId:'Σύνδεση με ID επιχείρησης',useMail:'Σύνδεση με email',wrongE:'Λάθος email ή κωδικός',locked:'Πολλές προσπάθειες. Δοκιμάστε σε 15 λεπτά.',loginSub:'Βάλτε το ID της επιχείρησης και τον κωδικό ιδιοκτήτη.',shopId:'ID επιχείρησης',key:'Κωδικός ιδιοκτήτη',enter:'Σύνδεση',noAcc:'Δεν έχετε λογαριασμό;',startTrial:'Ξεκινήστε δωρεάν δοκιμή',wrong:'Λάθος ID ή κωδικός',
 today:'Σήμερα',next7:'Επόμενες 7 μέρες',upcoming:'Σύνολο',bookings:'Ραντεβού',add:'+ Νέο',service:'Υπηρεσία',date:'Ημερομηνία',time:'Ώρα',cname:'Όνομα πελάτη',phone:'Τηλέφωνο',save:'Αποθήκευση',none:'Δεν υπάρχουν ραντεβού ακόμα. Μοιραστείτε τη σελίδα σας για το πρώτο!',cancelQ:'Ακύρωση ραντεβού;',cancel:'Ακύρωση',
 settings:'Ρυθμίσεις',business:'Η επιχείρησή σας',bname:'Όνομα επιχείρησης',address:'Διεύθυνση',clang:'Γλώσσα για τους πελάτες',color:'Χρώμα',about:'Λίγα λόγια για την επιχείρηση (τα χρησιμοποιεί το AI)',faq:'Επιπλέον πληροφορίες για το AI (πάρκινγκ, πληρωμή, κανόνες…)',aiNote:'🤖 Ο AI βοηθός απαντάει στους πελάτες μόνο με όσα γράφετε εδώ και με το ωράριο/τιμές.',
 services:'Υπηρεσίες & τιμές',sname:'Όνομα',mins:'Λεπτά',price:'Τιμή',addSvc:'+ Υπηρεσία',hours:'Ωράριο',closed:'Κλειστά',closedDates:'Κλειστές μέρες (αργίες, άδεια)',rules:'Κανόνες ραντεβού',slot:'Βήμα ώρας (λεπτά)',cap:'Πελάτες την ίδια ώρα',notice:'Ελάχιστη προειδοποίηση (λεπτά)',ahead:'Πόσες μέρες μπροστά',
@@ -203,13 +210,18 @@ $('refresh').onclick=function(){load()};
 function showLogin(msg){$('app').classList.add('hide');$('nav').classList.add('hide');$('badge').classList.add('hide');$('login').classList.remove('hide');$('lerr').textContent=msg||'';$('lshop').value=SHOP||''}
 $('lgo').onclick=function(){SHOP=$('lshop').value.trim().toLowerCase();KEY=$('lkey').value.trim();try{localStorage.setItem('sv-shop',SHOP);localStorage.setItem('sv-key-'+SHOP,KEY)}catch(e){}load(true)};
 $('lkey').onkeydown=function(e){if(e.key==='Enter')$('lgo').click()};
+$('toId').onclick=function(e){e.preventDefault();$('lmail').classList.add('hide');$('lid').classList.remove('hide')};
+$('toMail').onclick=function(e){e.preventDefault();$('lid').classList.add('hide');$('lmail').classList.remove('hide')};
+function doMail(){$('lerrE').textContent='';fetch('/account/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('lemail').value,password:$('lpw').value})}).then(function(r){return r.json()}).then(function(r){if(!r.ok){$('lerrE').textContent=t(r.error==='locked'?'locked':'wrongE');return}SHOP=r.shop;KEY=r.key;try{localStorage.setItem('sv-shop',SHOP);localStorage.setItem('sv-key-'+SHOP,KEY)}catch(e){}$('myShop').textContent=SHOP;load(true)}).catch(function(){$('lerrE').textContent='Error'})}
+$('lgoE').onclick=doMail;$('lpw').onkeydown=function(e){if(e.key==='Enter')doMail()};
 $('logout').onclick=function(){try{localStorage.removeItem('sv-key-'+SHOP)}catch(e){}KEY='';showLogin()};
 $('langSw').onclick=function(){L=L==='el'?'en':'el';try{localStorage.setItem('sv-lang',L)}catch(e){}tr();if(CFG){renderHours();load()}};
 var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('installBtn').classList.remove('hide')});
 $('installBtn').onclick=function(){if(deferred){deferred.prompt();deferred=null;$('installBtn').classList.add('hide')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/app'}).catch(function(){});
 tr();
-SHOP=(location.hash.slice(1)||localStorage.getItem('sv-shop')||'').toLowerCase();KEY=SHOP?(localStorage.getItem('sv-key-'+SHOP)||''):'';
+var HL=location.hash.match(/^#login=([a-z0-9-]+)\.([A-Za-z0-9]+)$/);if(HL){try{localStorage.setItem('sv-shop',HL[1]);localStorage.setItem('sv-key-'+HL[1],HL[2])}catch(e){}history.replaceState(null,'','/app');}
+SHOP=(HL?HL[1]:(location.hash.slice(1)||localStorage.getItem('sv-shop')||'')).toLowerCase();if(HL)KEY=HL[2];if(!HL)KEY=SHOP?(localStorage.getItem('sv-key-'+SHOP)||''):'';
 $('myShop').textContent=SHOP;
 if(SHOP&&KEY)load(true);else showLogin();
 setInterval(function(){if(KEY&&!$('app').classList.contains('hide'))load()},60000);
