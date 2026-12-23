@@ -345,6 +345,11 @@ const LOC=()=>({el:'el-GR',zh:'zh-CN',ja:'ja-JP',pt:'pt-PT',hi:'hi-IN',ko:'ko-KR
 
 /* ---------- state ---------- */
 document.addEventListener('DOMContentLoaded',()=>{if(SALES)document.body.classList.add('sales')});
+// Christmas offer banner: shown once per visit while everything is free (until 31 Jan 2027, Athens time)
+const XMAS_END=Date.parse('2027-02-01T00:00:00+02:00');
+window.addEventListener('load',()=>{try{if(SALES||Date.now()>=XMAS_END||sessionStorage.getItem('xmasSeen'))return;sessionStorage.setItem('xmasSeen','1');
+const X={en:'🎄 Windrova Premium is free for everyone until 31 January. Enjoy!',el:'🎄 Το Windrova Premium είναι δωρεάν για όλους μέχρι 31 Ιανουαρίου. Καλές γιορτές!',es:'🎄 Windrova Premium es gratis para todos hasta el 31 de enero. ¡Disfruta!',fr:'🎄 Windrova Premium est gratuit pour tous jusqu’au 31 janvier. Profitez-en !',de:'🎄 Windrova Premium ist bis 31. Januar für alle kostenlos. Viel Spaß!',it:'🎄 Windrova Premium è gratis per tutti fino al 31 gennaio. Buone feste!',pt:'🎄 O Windrova Premium é grátis para todos até 31 de janeiro. Aproveite!',tr:'🎄 Windrova Premium 31 Ocak’a kadar herkese ücretsiz. İyi eğlenceler!',ru:'🎄 Windrova Premium бесплатно для всех до 31 января. С праздниками!',nl:'🎄 Windrova Premium is tot 31 januari gratis voor iedereen. Veel plezier!',pl:'🎄 Windrova Premium jest za darmo dla wszystkich do 31 stycznia. Wesołych świąt!'};
+setTimeout(()=>{try{toast(X[LANG]||X.en,{ms:9000});}catch(e){}},2500);}catch(e){}});
 const SALES=Date.now()>=Date.parse('2027-02-01T00:00:00+02:00');   // Premium sold through Gumroad (merchant of record handles VAT). Christmas offer: everything free for everyone until 31 Jan 2027 (Athens time), then sales switch back on by themselves. Set true/false to override.
 const S={warn:store.get('warn',false),ship:false,fly:false,ltn:store.get('ltn',false),eq:store.get('eq',false),fire:store.get('fire',false),vol:store.get('vol',false),aur:store.get('aur',false),act:store.get('act','beach'),lev:store.get('lev',''),tc:store.get('tc',true),model:store.get('model','gfs'),metas:{},iso:store.get('iso',false),favs:store.get('favs',[])||[],layer:store.get('layer','wind'),flow:store.get('flow',true),premium:!SALES||store.get('premium',false)||/[?&]premium=1/.test(location.search),
   unit:Object.assign({wind:0,temp:0},store.get('unit',{})),meta:null,idx:0,playing:null,cur:null};

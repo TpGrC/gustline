@@ -434,6 +434,7 @@ Possible actions (use only these, only when the user asks for something they do)
 {"do":"fx"}  turn on realistic lighting effects (ambient occlusion, glow)
 {"do":"export"}  make the client file
 For questions (design advice, materials, orientation, regulations in general, text for the client), just answer in "reply" with no actions. You can write presentation text for clients when asked; then "reply" may be longer (up to 8 sentences). Never invent facts about the model you were not given. If asked about exact local building codes, give general guidance and say they should check the local regulations.`;
+const XMAS_END = Date.parse('2027-02-01T00:00:00+02:00');   // end of the Christmas offer (Athens time)
 /* ================= Ask Windrova: AI weather assistant (Workers AI, free tier) ================= */
 const WX_SYS = `You are Windrova's weather assistant. You answer questions about the weather and outdoor plans using ONLY the forecast data given below. Rules:
 - Answer in the same language as the question. Be short: 2-5 sentences, or a few bullet points for multi-day plans.
@@ -464,7 +465,7 @@ async function wxAI(req, env, ctx) {
   if (!prem && (b.playSub || b.ownerKey || b.acctPrem)) prem = true;
   const ip = req.headers.get('CF-Connecting-IP') || 'x', day = new Date().toISOString().slice(0, 10);
   const rk = new Request(`https://cache.windrova/wxq/${day}/${ip}`);
-  const used = +(await (await caches.default.match(rk))?.text() || 0), cap = prem ? 60 : 3;
+  const used = +(await (await caches.default.match(rk))?.text() || 0), cap = prem ? 60 : (Date.now() < XMAS_END ? 15 : 3);   // Christmas offer: 15 a day for everyone until 31 Jan 2027
   if (used >= cap) return out({ limit: true, premium: prem, reply: '' });
   // where: a place named in the question, else the point the user has open / the map centre
   let lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180), place = '', geo = false;
