@@ -345,7 +345,7 @@ const LOC=()=>({el:'el-GR',zh:'zh-CN',ja:'ja-JP',pt:'pt-PT',hi:'hi-IN',ko:'ko-KR
 
 /* ---------- state ---------- */
 document.addEventListener('DOMContentLoaded',()=>{if(SALES)document.body.classList.add('sales')});
-const SALES=true;   // Premium sold through Gumroad (merchant of record handles VAT). Set false to make everything free again.
+const SALES=Date.now()>=Date.parse('2027-02-01T00:00:00+02:00');   // Premium sold through Gumroad (merchant of record handles VAT). Christmas offer: everything free for everyone until 31 Jan 2027 (Athens time), then sales switch back on by themselves. Set true/false to override.
 const S={warn:store.get('warn',false),ship:false,fly:false,ltn:store.get('ltn',false),eq:store.get('eq',false),fire:store.get('fire',false),vol:store.get('vol',false),aur:store.get('aur',false),act:store.get('act','beach'),lev:store.get('lev',''),tc:store.get('tc',true),model:store.get('model','gfs'),metas:{},iso:store.get('iso',false),favs:store.get('favs',[])||[],layer:store.get('layer','wind'),flow:store.get('flow',true),premium:!SALES||store.get('premium',false)||/[?&]premium=1/.test(location.search),
   unit:Object.assign({wind:0,temp:0},store.get('unit',{})),meta:null,idx:0,playing:null,cur:null};
 
