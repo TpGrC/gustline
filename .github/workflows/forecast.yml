@@ -84,6 +84,10 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.icon.outcome == 'failure' || steps.icon.outcome == 'skipped')
         run: |
           if [ -d /tmp/lastsite/data/icon ]; then rm -rf site/data/icon && cp -r /tmp/lastsite/data/icon site/data/icon; echo "Reused last ICON"; fi
+      - name: Fresh forecast text on the 5,000 city pages (SEO)
+        if: steps.fresh.outputs.skip != 'yes'
+        continue-on-error: true
+        run: pip install -q numpy pillow 2>/dev/null; python tools/city_forecast.py
       - name: Publish to the gh-pages branch
         if: steps.fresh.outputs.skip != 'yes'
         env:
