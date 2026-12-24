@@ -6,6 +6,8 @@ on:
     # GitHub often drops scheduled runs, so try every hour; tools/fresh_check.py ends the run early when nothing is new
     - cron: '40 * * * *'
   workflow_dispatch:
+    inputs:
+      check: { description: 'stop early when nothing new (used by heartbeat)', required: false, default: '' }
   push:
     branches: [main]
 
@@ -33,7 +35,7 @@ jobs:
           ls /tmp/lastsite/data 2>/dev/null | head -3 || true
       - name: Anything new? (hourly runs stop here when the newest GFS run is already published)
         id: fresh
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event.inputs.check == '1'
         run: python tools/fresh_check.py /tmp/lastsite/data/latest.json >> "$GITHUB_OUTPUT"
       - name: Install tools
         if: github.event_name != 'push' && steps.fresh.outputs.skip != 'yes'
