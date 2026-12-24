@@ -409,6 +409,7 @@ window.addEventListener('load',()=>{try{
     const close=()=>{s.classList.remove('show');store.set('xmasPop',1)};
     document.getElementById('xmOk').onclick=close;s.onclick=e=>{if(e.target===s)close()};s.classList.add('show');}catch(e){}},1800);
 }catch(e){}});
+if(store.get('giveUntil',0)&&Date.now()>store.get('giveUntil',0)){store.set('premium',false);store.set('giveUntil',0);}   // giveaway keys: 1 year
 const SALES=Date.now()>=Date.parse('2027-01-08T00:00:00+02:00');   // Premium sold through Gumroad (merchant of record handles VAT). Christmas offer: everything free for everyone until 7 Jan 2027 (Athens time), then sales switch back on by themselves. Set true/false to override.
 const S={warn:store.get('warn',false),ship:false,fly:false,ltn:store.get('ltn',false),eq:store.get('eq',false),fire:store.get('fire',false),vol:store.get('vol',false),aur:store.get('aur',false),act:store.get('act','beach'),lev:store.get('lev',''),tc:store.get('tc',true),model:store.get('model','gfs'),metas:{},iso:store.get('iso',false),favs:store.get('favs',[])||[],layer:store.get('layer','wind'),flow:store.get('flow',true),premium:!SALES||store.get('premium',false)||/[?&]premium=1/.test(location.search),
   unit:Object.assign({wind:0,temp:0},store.get('unit',{})),meta:null,idx:0,playing:null,cur:null};
@@ -1568,8 +1569,10 @@ async function grVerify(key){const r=await fetch('https://api.gumroad.com/v2/lic
   if(r.status>=500)throw new Error('net');const j=await r.json().catch(()=>({}));const p=j.purchase||{};
   return !!(j.success&&!p.refunded&&!p.chargebacked&&!p.disputed&&!p.subscription_ended_at&&!p.subscription_failed_at);}
 const OWNER_KEYS=['2f937f74e264073047fa433152fdb6f3bad7c29da2d4e8c83b8fd43262e0a303','4aed2ec8e852aec693c6ebdfb44417dc6dda125cd8bd4a8aaebc9c5d3e187b93','c72764e495017683e4ed63ecf1596557ba3937161e080f5d216d947feb464f4a','316228b9f85abcd316d37a6c0d496217a6bf30adb8bf0f673514a2ee963915d9']; // SHA-256 of keys that give Premium for good (owner / family)
+const GIVE_KEYS=["766a783789f84116f26aa15f176d14c94d10b5c8b0e9c7e837d01b9beaabfe22", "dec3b4339f527386b0f7052cf92c682425db7e95af1af6508ac3c48cdb7e7a03", "73a7247fa99a3a09a82baa75c019715d7d6052ffd6b37ea2bf8f17fbcbe90905", "acfa518c9c8cf3c7a2833c40d9f64a2fc6a804dddad037f16404db085d586638", "908a06055a27e04b3aba508a1361e20a79bfc44332aa4f5ee1d0135f4aba9c05"];   // giveaway Dec 2026: 1 year of Premium each
 const sha256=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 async function activateKey(key){key=(key||'').trim();const msg=$('keyMsg');if(!key)return;msg.textContent=t('loading');
+  try{if(GIVE_KEYS.includes(await sha256(key.toUpperCase()))){S.premium=true;store.set('premium',true);store.set('giveUntil',Date.now()+365*864e5);$('premium').classList.remove('show');toast('✅ '+t('thanksPrem'),{ms:6000});setTimeout(()=>location.reload(),1800);return;}}catch(e){}
   try{if(OWNER_KEYS.includes(await sha256(key.toUpperCase()))){S.premium=true;store.set('premium',true);store.set('ownerKey',true);$('premium').classList.remove('show');toast('✅ '+t('thanksPrem'),{ms:6000});setTimeout(()=>location.reload(),1800);return;}}catch(e){}
   try{if(await grVerify(key)){S.premium=true;store.set('premium',true);store.set('grKey',key);store.set('grAt',Date.now());acctClaim(key);$('premium').classList.remove('show');toast('✅ '+t('thanksPrem'),{ms:6000});setTimeout(()=>location.reload(),1800);}
     else msg.textContent=t('badKey');}catch(e){msg.textContent=t('netErr');}}
