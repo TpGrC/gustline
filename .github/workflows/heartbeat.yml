@@ -19,7 +19,7 @@ jobs:
           for i in $(seq 1 11); do
             busy=$(gh api "repos/$REPO/actions/workflows/forecast.yml/runs?status=in_progress" --jq '.total_count' || echo 0)
             q=$(gh api "repos/$REPO/actions/workflows/forecast.yml/runs?status=queued" --jq '.total_count' || echo 0)
-            if [ "$busy" = "0" ] && [ "$q" = "0" ]; then gh workflow run forecast.yml -R "$REPO" && echo "started forecast $(date -u)"; fi
+            if [ "$busy" = "0" ] && [ "$q" = "0" ]; then gh api -X POST "repos/$REPO/actions/workflows/forecast.yml/dispatches" -f ref=main && echo "started forecast $(date -u)"; fi
             sleep 1800
           done
-          gh workflow run heartbeat.yml -R "$REPO" && echo "restarted heartbeat"
+          gh api -X POST "repos/$REPO/actions/workflows/heartbeat.yml/dispatches" -f ref=main && echo "restarted heartbeat"
