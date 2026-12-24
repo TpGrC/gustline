@@ -236,10 +236,10 @@ body:not(.sales) #donBtn{margin-left:auto}
 @media (prefers-reduced-motion:reduce){.xlights g{animation:none}}
 .xtop{position:fixed;left:0;right:0;top:0;z-index:999;pointer-events:none;line-height:0}
 .xtop g{animation:xtw 2.2s ease-in-out infinite}
-#xribbon{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:1000;background:linear-gradient(90deg,#b3122a,#e0313f,#b3122a);color:#fff;border:1px solid rgba(255,215,106,.7);border-radius:999px;padding:7px 14px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 4px 18px rgba(179,18,42,.45);cursor:pointer;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#xribbon{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:1000;background:linear-gradient(90deg,#b3122a,#e0313f,#b3122a);color:#fff;border:1px solid rgba(255,215,106,.7);border-radius:999px;padding:7px 14px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 4px 18px rgba(179,18,42,.45);cursor:pointer;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #xribbon:hover{filter:brightness(1.1)}
 .xsleigh{position:fixed;top:14%;left:-160px;z-index:998;pointer-events:none;font-size:34px;filter:drop-shadow(0 0 8px rgba(255,230,150,.8));animation:xfly 11s linear forwards}
-@keyframes xfly{0%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(55vw,-4vh) rotate(3deg)}100%{transform:translate(calc(100vw + 320px),2vh) rotate(-3deg)}}
+@keyframes xfly{0%{transform:translate(0,0) rotate(4deg) scaleX(-1)}50%{transform:translate(55vw,-4vh) rotate(-3deg) scaleX(-1)}100%{transform:translate(calc(100vw + 320px),2vh) rotate(3deg) scaleX(-1)}}
 #gwcard{text-align:center;background:linear-gradient(180deg,rgba(14,70,40,.97),rgba(17,21,27,.97));border-color:rgba(255,215,106,.5)}
 #gwcard h2{margin:6px 0 6px;font-size:22px;color:#ffd76a}#gwcard p{margin:0 0 10px;line-height:1.5;opacity:.95}
 #gwcard ol{text-align:left;margin:6px auto 12px;padding-left:22px;max-width:300px;line-height:1.7}
@@ -421,7 +421,7 @@ window.addEventListener('load',()=>{try{
     const d=document.createElement('div');d.className='xtop';d.innerHTML=`<svg width="${w}" height="22" viewBox="0 0 ${w} 22"><path d="${p}" fill="none" stroke="#3b6b45" stroke-width="1.5"/>${c}</svg>`;document.body.appendChild(d);};
   top();addEventListener('resize',()=>{clearTimeout(top.t);top.t=setTimeout(top,200)});
   // Santa's sleigh flies across now and then
-  if(!calm){const fly=()=>{if(document.hidden)return;const e=document.createElement('div');e.className='xsleigh';e.textContent='🦌🦌🛷🎅';document.body.appendChild(e);setTimeout(()=>e.remove(),11500)};setTimeout(fly,9000);setInterval(fly,75000);}
+  if(!calm){const fly=()=>{if(document.hidden)return;const e=document.createElement('div');e.className='xsleigh';e.textContent='🎅🛷🦌🦌';document.body.appendChild(e);setTimeout(()=>e.remove(),11500)};setTimeout(fly,9000);setInterval(fly,75000);}
   // giveaway pop-up (after the greeting, once per device) + ribbon to reopen it
   const GW=LANG==='el'?['🎁 GIVEAWAY','Κέρδισε 1 χρόνο Windrova Premium!','5 νικητές με κλήρωση στις 7 Ιανουαρίου. Πώς συμμετέχεις:',['Κάνε follow στο Windrova (X, Instagram ή TikTok)','Κάνε like στο post του giveaway','Κάνε tag έναν φίλο στα σχόλια','Κάνε share / repost'],'Θα το κάνω αργότερα','Οι νικητές ειδοποιούνται μόνο από τους επίσημους λογαριασμούς μας. Δεν ζητάμε ποτέ κωδικούς ή πληρωμή.','🎁 Giveaway: κέρδισε 1 χρόνο Premium']
     :['🎁 GIVEAWAY','Win 1 year of Windrova Premium!','5 winners, picked at random on 7 January. How to enter:',['Follow Windrova on X, Instagram or TikTok','Like the giveaway post','Tag a friend in the comments','Share / repost it'],'Maybe later','Winners are contacted only by our official accounts. We never ask for passwords or payment.','🎁 Giveaway: win 1 year of Premium'];
