@@ -43,7 +43,7 @@ const page = c => {
 <style>${css}</style></head><body>
 <header><a href="/"><img src="/logo.svg" width="28" height="28" alt="">Windrova</a></header>
 <main><h1>Weather in ${esc(c.name)}</h1><p class="sub">${esc(c.cn)} · ${c.lat.toFixed(2)}°, ${c.lon.toFixed(2)}°</p>
-<a class="cta" href="${live}">🌬️ Open the live wind map for ${esc(c.name)}</a><a class="cta pr" href="/?go=premium#${c.lat.toFixed(2)},${c.lon.toFixed(2)},7,sat">🛰️ Satellite, waves &amp; lightning — Premium</a>
+<a class="cta" href="${live}">🌬️ Open the live wind map for ${esc(c.name)}</a><a class="cta pr" rel="nofollow" href="/?go=premium#${c.lat.toFixed(2)},${c.lon.toFixed(2)},7,sat">🛰️ Satellite, waves &amp; lightning — Premium</a>
 <div class="now" id="now">Loading the forecast…</div><div class="grid" id="days"></div>
 <h2>About the weather map for ${esc(c.name)}</h2>
 <p>Windrova shows live animated wind, gusts, rain, temperature, clouds, pressure, thunderstorms and sea waves for ${esc(c.name)} and the rest of ${esc(c.cn)}, with a 10-day forecast from the ECMWF and GFS weather models, live satellite pictures, tropical storm tracking and the best times for the beach, sailing, kitesurf, hiking and cycling. It is free, fast and works on phones and computers.</p>

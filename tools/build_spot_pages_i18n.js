@@ -62,7 +62,7 @@ document.getElementById('fc').innerHTML='<table><tr>${t.th.map(h => '<th>' + h +
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/logo.svg" type="image/svg+xml"><meta name="theme-color" content="#0d1117"><style>${css}</style></head><body>
 <header><a href="/"><img src="/logo.svg" width="28" height="28" alt="">Windrova</a></header>
 <main><h1>${esc(t.h1(c.name, sp))}</h1><p class="sub">${esc(c.cn)} · ${c.lat.toFixed(2)}°, ${c.lon.toFixed(2)}°</p>
-<a class="cta" href="${live}">🌬️ ${t.live}</a><a class="cta pr" href="${waves}">🌊 ${esc(t.waves)}</a>
+<a class="cta" href="${live}">🌬️ ${t.live}</a><a class="cta pr" rel="nofollow" href="${waves}">🌊 ${esc(t.waves)}</a>
 <div class="now" id="now">${t.loading}</div><h2>${t.next}</h2><p>${esc(t.tip[c.sport])}</p><div id="fc"></div>
 <h2>${esc(t.about(c.name))}</h2><p>${esc(t.body(c.name))}</p><p><a href="/widget/?spot=${c.slug}">${esc(t.widget)}</a></p>
 <h2>${esc(t.near(c.name))}</h2><div class="near">${near(list, c, 8).map(o => `<a href="/${L}/spots/${o.slug}/">${esc(o.name)}</a>`).join('')}</div>

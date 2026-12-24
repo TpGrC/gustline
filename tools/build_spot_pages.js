@@ -49,7 +49,7 @@ const page = c => {
 <style>${css}</style></head><body>
 <header><a href="/"><img src="/logo.svg" width="28" height="28" alt="">Windrova</a></header>
 <main><h1>${esc(c.name)} — ${s.noun} wind forecast</h1><p class="sub">${esc(c.cn)} · ${c.lat.toFixed(2)}°, ${c.lon.toFixed(2)}°</p>
-<a class="cta" href="${live}">🌬️ Live wind map</a><a class="cta pr" href="${waves}">🌊 Waves &amp; swell (Premium)</a>
+<a class="cta" href="${live}">🌬️ Live wind map</a><a class="cta pr" rel="nofollow" href="${waves}">🌊 Waves &amp; swell (Premium)</a>
 <div class="now" id="now">Loading the forecast…</div>
 <h2>Next 3 days (UTC)</h2><p>${s.tip}</p><div id="fc"></div>
 <h2>Wind and waves at ${esc(c.name)}</h2>
