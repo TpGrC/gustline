@@ -371,7 +371,7 @@ const LOC=()=>({el:'el-GR',zh:'zh-CN',ja:'ja-JP',pt:'pt-PT',hi:'hi-IN',ko:'ko-KR
 
 /* ---------- state ---------- */
 document.addEventListener('DOMContentLoaded',()=>{if(SALES)document.body.classList.add('sales')});
-// Holiday look until the offer ends (7 Jan 2027, Athens time): greeting pop-up once per device, falling snow and fairy lights on both sides. Everything removes itself after XMAS_END.
+// Holiday look until the offer ends (7 Jan 2027, Athens time): greeting pop-up once a day per device, falling snow and fairy lights on both sides. Everything removes itself after XMAS_END.
 const XMAS_END=Date.parse('2027-01-08T00:00:00+02:00');
 const XMAS_T={
 en:['Happy holidays from Windrova! 🎄','Our gift to you: Windrova Premium is free for everyone until 7 January — waves, satellite, live lightning and hurricane tracking included. Merry Christmas and a happy New Year!','Thank you! 🎁','Turn off the snow','Turn on the snow'],
@@ -430,15 +430,15 @@ window.addEventListener('load',()=>{try{
     c.innerHTML=`<div class="xm-tree">🎁</div><div style="font-weight:800;letter-spacing:1px;color:#ffd76a">${GW[0].replace('🎁 ','')}</div><h2>${GW[1]}</h2><p>${GW[2]}</p><ol>${GW[3].map(x=>`<li>${x}</li>`).join('')}</ol>
       <div class="gwl"><a href="https://x.com/Windrovacom" target="_blank" rel="noopener">𝕏 X</a><a href="https://instagram.com/windrovacom" target="_blank" rel="noopener">📸 Instagram</a><a href="https://tiktok.com/@windrova.com" target="_blank" rel="noopener">🎵 TikTok</a></div>
       <button class="btn" id="gwOk">${GW[4]}</button><div class="gwsm">${GW[5]}</div>`;
-    const close=()=>{s.classList.remove('show');store.set('gwPop',1)};document.getElementById('gwOk').onclick=close;s.onclick=e=>{if(e.target===s)close()};s.classList.add('show');}catch(e){}};
+    const close=()=>{s.classList.remove('show');store.set('gwPop',new Date().toDateString())};document.getElementById('gwOk').onclick=close;s.onclick=e=>{if(e.target===s)close()};s.classList.add('show');}catch(e){}};
   if(Date.now()<GW_END){const r=document.createElement('button');r.id='xribbon';r.textContent=GW[6];r.onclick=gw;document.body.appendChild(r);}
-  const gwAuto=()=>{if(Date.now()<GW_END&&!store.get('gwPop',0))setTimeout(gw,350)};
+  const gwAuto=()=>{if(Date.now()<GW_END&&!(store.get('gwPop',0)===new Date().toDateString()))setTimeout(gw,350)};
   // greeting pop-up, once per device
   if(SALES)return;
-  if(store.get('xmasPop',0)){setTimeout(gwAuto,1800);return;}
+  if((store.get('xmasPop',0)===new Date().toDateString())){setTimeout(gwAuto,1800);return;}
   setTimeout(()=>{try{const s=document.getElementById('xmas'),c=document.getElementById('xmascard');
     c.innerHTML=`<div class="xm-tree">🎄</div><h2>${X[0].replace('🎄','').trim()}</h2><p>${X[1]}</p><button class="btn" id="xmOk">${X[2]}</button>`;
-    const close=()=>{s.classList.remove('show');store.set('xmasPop',1);gwAuto()};
+    const close=()=>{s.classList.remove('show');store.set('xmasPop',new Date().toDateString());gwAuto()};
     document.getElementById('xmOk').onclick=close;s.onclick=e=>{if(e.target===s)close()};s.classList.add('show');}catch(e){}},1800);
 }catch(e){}});
 if(store.get('giveUntil',0)&&Date.now()>store.get('giveUntil',0)){store.set('premium',false);store.set('giveUntil',0);}   // giveaway keys: 1 year
