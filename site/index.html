@@ -228,6 +228,18 @@ body:not(.sales) #donBtn{margin-left:auto}
 #loginBtn svg{width:17px;height:17px;flex:none}
 #loginBtn.on{color:var(--acc)}
 @media(max-width:700px){#loginBtn span{display:none}#loginBtn{padding:0;width:42px;justify-content:center}}
+/* holiday look (until 31 Jan 2027) */
+#snow{position:fixed;inset:0;z-index:999;pointer-events:none}
+.xlights{position:fixed;top:0;z-index:999;pointer-events:none;line-height:0}.xlights.l{left:0}.xlights.r{right:0}
+.xlights g{animation:xtw 2.2s ease-in-out infinite}
+@keyframes xtw{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.xlights g{animation:none}}
+#xmascard{text-align:center;background:linear-gradient(180deg,rgba(128,22,34,.97),rgba(17,21,27,.97));border-color:rgba(255,215,106,.45)}
+.xm-tree{font-size:48px;line-height:1.1}
+#xmascard h2{margin:8px 0 10px;font-size:20px}
+#xmascard p{margin:0 0 16px;line-height:1.5;opacity:.93}
+#xmOk{background:linear-gradient(135deg,#ffd76a,#f2a93b);color:#1a1408;border:0;cursor:pointer;font-size:15px}
+#snowBtn{width:40px;height:40px;font-size:18px;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -282,6 +294,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 <div id="ask" class="sheet"><div class="card glass" id="askcard" style="width:min(440px,100%);display:flex;flex-direction:column;gap:10px"></div></div>
 <div id="premium" class="sheet"><div class="card glass" id="precard"></div></div>
 <div id="acct" class="sheet"><div class="card glass pcard" id="acctcard"></div></div>
+<div id="xmas" class="sheet"><div class="card glass" id="xmascard"></div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -345,11 +358,57 @@ const LOC=()=>({el:'el-GR',zh:'zh-CN',ja:'ja-JP',pt:'pt-PT',hi:'hi-IN',ko:'ko-KR
 
 /* ---------- state ---------- */
 document.addEventListener('DOMContentLoaded',()=>{if(SALES)document.body.classList.add('sales')});
-// Christmas offer banner: shown once per visit while everything is free (until 31 Jan 2027, Athens time)
+// Holiday look until the offer ends (31 Jan 2027, Athens time): greeting pop-up once per device, falling snow and fairy lights on both sides. Everything removes itself after XMAS_END.
 const XMAS_END=Date.parse('2027-02-01T00:00:00+02:00');
-window.addEventListener('load',()=>{try{if(SALES||Date.now()>=XMAS_END||sessionStorage.getItem('xmasSeen'))return;sessionStorage.setItem('xmasSeen','1');
-const X={en:'🎄 Windrova Premium is free for everyone until 31 January. Enjoy!',el:'🎄 Το Windrova Premium είναι δωρεάν για όλους μέχρι 31 Ιανουαρίου. Καλές γιορτές!',es:'🎄 Windrova Premium es gratis para todos hasta el 31 de enero. ¡Disfruta!',fr:'🎄 Windrova Premium est gratuit pour tous jusqu’au 31 janvier. Profitez-en !',de:'🎄 Windrova Premium ist bis 31. Januar für alle kostenlos. Viel Spaß!',it:'🎄 Windrova Premium è gratis per tutti fino al 31 gennaio. Buone feste!',pt:'🎄 O Windrova Premium é grátis para todos até 31 de janeiro. Aproveite!',tr:'🎄 Windrova Premium 31 Ocak’a kadar herkese ücretsiz. İyi eğlenceler!',ru:'🎄 Windrova Premium бесплатно для всех до 31 января. С праздниками!',nl:'🎄 Windrova Premium is tot 31 januari gratis voor iedereen. Veel plezier!',pl:'🎄 Windrova Premium jest za darmo dla wszystkich do 31 stycznia. Wesołych świąt!'};
-setTimeout(()=>{try{toast(X[LANG]||X.en,{ms:9000});}catch(e){}},2500);}catch(e){}});
+const XMAS_T={
+en:['Happy holidays from Windrova! 🎄','Our gift to you: Windrova Premium is free for everyone until 31 January — waves, satellite, live lightning and hurricane tracking included. Merry Christmas and a happy New Year!','Thank you! 🎁','Turn off the snow','Turn on the snow'],
+el:['Καλές γιορτές από το Windrova! 🎄','Το δώρο μας για εσάς: το Windrova Premium είναι δωρεάν για όλους μέχρι 31 Ιανουαρίου — με κύματα, δορυφόρο, κεραυνούς σε πραγματικό χρόνο και παρακολούθηση τυφώνων. Καλά Χριστούγεννα και ευτυχισμένο το νέο έτος!','Ευχαριστώ! 🎁','Απενεργοποίηση χιονιού','Ενεργοποίηση χιονιού'],
+es:['¡Felices fiestas de parte de Windrova! 🎄','Nuestro regalo: Windrova Premium es gratis para todos hasta el 31 de enero, con olas, satélite, rayos en directo y seguimiento de huracanes. ¡Feliz Navidad y próspero Año Nuevo!','¡Gracias! 🎁','Quitar la nieve','Poner la nieve'],
+fr:['Joyeuses fêtes de la part de Windrova ! 🎄','Notre cadeau : Windrova Premium est gratuit pour tous jusqu’au 31 janvier, avec les vagues, le satellite, la foudre en direct et le suivi des ouragans. Joyeux Noël et bonne année !','Merci ! 🎁','Désactiver la neige','Activer la neige'],
+de:['Frohe Feiertage von Windrova! 🎄','Unser Geschenk: Windrova Premium ist bis 31. Januar für alle kostenlos – mit Wellen, Satellit, Live-Blitzen und Hurrikan-Verfolgung. Frohe Weihnachten und ein gutes neues Jahr!','Danke! 🎁','Schnee ausschalten','Schnee einschalten'],
+it:['Buone feste da Windrova! 🎄','Il nostro regalo: Windrova Premium è gratis per tutti fino al 31 gennaio, con onde, satellite, fulmini in diretta e tracciamento degli uragani. Buon Natale e felice anno nuovo!','Grazie! 🎁','Disattiva la neve','Attiva la neve'],
+pt:['Boas festas da Windrova! 🎄','O nosso presente: o Windrova Premium é grátis para todos até 31 de janeiro, com ondas, satélite, raios em direto e acompanhamento de furacões. Feliz Natal e próspero Ano Novo!','Obrigado! 🎁','Desligar a neve','Ligar a neve'],
+tr:['Windrova’dan iyi tatiller! 🎄','Hediyemiz: Windrova Premium 31 Ocak’a kadar herkese ücretsiz — dalgalar, uydu, canlı yıldırım ve kasırga takibi dahil. Mutlu yıllar!','Teşekkürler! 🎁','Karı kapat','Karı aç'],
+ru:['Windrova поздравляет с праздниками! 🎄','Наш подарок: Windrova Premium бесплатно для всех до 31 января — волны, спутник, молнии в реальном времени и отслеживание ураганов. С Рождеством и Новым годом!','Спасибо! 🎁','Выключить снег','Включить снег'],
+nl:['Fijne feestdagen van Windrova! 🎄','Ons cadeau: Windrova Premium is tot 31 januari gratis voor iedereen, met golven, satelliet, live bliksem en orkaanvolging. Vrolijk kerstfeest en een gelukkig nieuwjaar!','Bedankt! 🎁','Sneeuw uitzetten','Sneeuw aanzetten'],
+pl:['Wesołych świąt od Windrova! 🎄','Nasz prezent: Windrova Premium jest za darmo dla wszystkich do 31 stycznia — fale, satelita, wyładowania na żywo i śledzenie huraganów. Wesołych Świąt i szczęśliwego Nowego Roku!','Dziękuję! 🎁','Wyłącz śnieg','Włącz śnieg'],
+zh:['Windrova 祝您节日快乐！🎄','我们的礼物：1月31日前，Windrova Premium 对所有人免费——包括海浪、卫星云图、实时闪电和飓风追踪。圣诞快乐，新年快乐！','谢谢！🎁','关闭雪花','开启雪花'],
+ja:['Windrovaより、楽しいホリデーを！🎄','私たちからの贈り物：1月31日まで Windrova Premium を全員に無料で開放します。波浪、衛星画像、リアルタイム落雷、ハリケーン追跡もご利用いただけます。メリークリスマス、そして良いお年を！','ありがとう！🎁','雪をオフ','雪をオン'],
+ar:['أعياد سعيدة من Windrova! 🎄','هديتنا لكم: Windrova Premium مجاني للجميع حتى 31 يناير، بما في ذلك الأمواج والأقمار الصناعية والبرق المباشر وتتبع الأعاصير. عيد ميلاد مجيد وسنة جديدة سعيدة!','شكرًا! 🎁','إيقاف الثلج','تشغيل الثلج'],
+hi:['Windrova की ओर से त्योहारों की शुभकामनाएँ! 🎄','हमारा उपहार: 31 जनवरी तक Windrova Premium सभी के लिए मुफ़्त है — लहरें, सैटेलाइट, लाइव बिजली और तूफ़ान ट्रैकिंग सहित। क्रिसमस और नए साल की शुभकामनाएँ!','धन्यवाद! 🎁','बर्फ़ बंद करें','बर्फ़ चालू करें'],
+id:['Selamat liburan dari Windrova! 🎄','Hadiah kami: Windrova Premium gratis untuk semua orang hingga 31 Januari — termasuk ombak, satelit, petir langsung, dan pelacakan badai. Selamat Natal dan Tahun Baru!','Terima kasih! 🎁','Matikan salju','Nyalakan salju'],
+ko:['Windrova가 즐거운 연말을 기원합니다! 🎄','저희의 선물: 1월 31일까지 Windrova Premium을 모두에게 무료로 제공합니다. 파도, 위성, 실시간 낙뢰, 허리케인 추적까지 포함됩니다. 메리 크리스마스, 새해 복 많이 받으세요!','감사합니다! 🎁','눈 끄기','눈 켜기'],
+vi:['Windrova chúc bạn kỳ nghỉ lễ vui vẻ! 🎄','Món quà của chúng tôi: Windrova Premium miễn phí cho mọi người đến hết ngày 31 tháng 1 — gồm sóng biển, vệ tinh, sét trực tiếp và theo dõi bão. Giáng sinh an lành và năm mới hạnh phúc!','Cảm ơn! 🎁','Tắt tuyết','Bật tuyết'],
+uk:['Windrova вітає зі святами! 🎄','Наш подарунок: Windrova Premium безкоштовний для всіх до 31 січня — хвилі, супутник, блискавки в реальному часі та відстеження ураганів. З Різдвом і Новим роком!','Дякую! 🎁','Вимкнути сніг','Увімкнути сніг'],
+sv:['God helg från Windrova! 🎄','Vår present: Windrova Premium är gratis för alla till och med 31 januari – med vågor, satellit, blixtar i realtid och orkanspårning. God jul och gott nytt år!','Tack! 🎁','Stäng av snön','Slå på snön'],
+ro:['Sărbători fericite de la Windrova! 🎄','Cadoul nostru: Windrova Premium este gratuit pentru toată lumea până pe 31 ianuarie — cu valuri, satelit, fulgere în timp real și urmărirea uraganelor. Crăciun fericit și La mulți ani!','Mulțumesc! 🎁','Oprește zăpada','Pornește zăpada'],
+cs:['Krásné svátky od Windrova! 🎄','Náš dárek: Windrova Premium je do 31. ledna zdarma pro všechny – včetně vln, satelitu, blesků v reálném čase a sledování hurikánů. Veselé Vánoce a šťastný nový rok!','Děkuji! 🎁','Vypnout sníh','Zapnout sníh'],
+hu:['Kellemes ünnepeket kíván a Windrova! 🎄','Ajándékunk: a Windrova Premium január 31-ig mindenkinek ingyenes – hullámokkal, műholdképekkel, élő villámtérképpel és hurrikánkövetéssel. Boldog karácsonyt és boldog új évet!','Köszönöm! 🎁','Hó kikapcsolása','Hó bekapcsolása']};
+window.addEventListener('load',()=>{try{
+  if(Date.now()>=XMAS_END||/[?&]noxmas=1/.test(location.search))return;
+  const X=XMAS_T[LANG]||XMAS_T.en, calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.classList.add('xmas');
+  // fairy lights down the left and right edges
+  const lights=()=>{document.querySelectorAll('.xlights').forEach(e=>e.remove());const h=innerHeight,n=Math.max(6,Math.floor(h/44)),cols=['#ff4d4d','#ffd84d','#4dff88','#4db8ff','#ff6ad5'];
+    for(const side of['l','r']){let p=`M6 0`,c='';for(let i=0;i<n;i++){const y=(i+.5)*h/n,x=i%2?9:3;p+=` Q${i%2?1:11} ${y-h/n/2} ${x} ${y}`;c+=`<g style="animation-delay:${(i*0.37)%2.2}s"><circle cx="${x}" cy="${y+5}" r="7" fill="${cols[i%5]}" opacity=".25"/><circle cx="${x}" cy="${y+5}" r="4.5" fill="${cols[i%5]}"/></g>`;}
+      const d=document.createElement('div');d.className='xlights '+side;d.innerHTML=`<svg width="18" height="${h}" viewBox="-2 0 18 ${h}"><path d="${p}" fill="none" stroke="#3b6b45" stroke-width="1.5"/>${c}</svg>`;document.body.appendChild(d);}};
+  lights();addEventListener('resize',()=>{clearTimeout(lights.t);lights.t=setTimeout(lights,200)});
+  // falling snow (light, pauses in background tabs)
+  const cv=document.createElement('canvas');cv.id='snow';document.body.appendChild(cv);const g=cv.getContext('2d');let W,H,F=[],raf=0;
+  const size=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;const n=Math.round(Math.min(90,W*H/14000));F=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.4,v:.4+Math.random()*1.1,w:Math.random()*6.28}))};
+  const draw=()=>{g.clearRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.85)';g.beginPath();for(const f of F){f.y+=f.v;f.w+=.012;f.x+=Math.sin(f.w)*.45;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}g.moveTo(f.x,f.y);g.arc(f.x,f.y,f.r,0,6.283)}g.fill();raf=requestAnimationFrame(draw)};
+  const snow=on=>{cancelAnimationFrame(raf);raf=0;cv.style.display=on?'':'none';if(on){size();draw()}if(sb)sb.title=sb.ariaLabel=on?X[3]:X[4];};
+  let on=store.get('xsnow',!calm);addEventListener('resize',()=>{if(on)size()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else if(on&&!raf)draw()});
+  const sb=document.createElement('button');sb.className='glass';sb.id='snowBtn';sb.textContent='❄️';sb.onclick=()=>{on=!on;store.set('xsnow',on);snow(on)};
+  const tl=document.getElementById('tools');if(tl)tl.prepend(sb);snow(on);
+  // greeting pop-up, once per device
+  if(SALES||store.get('xmasPop',0))return;
+  setTimeout(()=>{try{const s=document.getElementById('xmas'),c=document.getElementById('xmascard');
+    c.innerHTML=`<div class="xm-tree">🎄</div><h2>${X[0].replace('🎄','').trim()}</h2><p>${X[1]}</p><button class="btn" id="xmOk">${X[2]}</button>`;
+    const close=()=>{s.classList.remove('show');store.set('xmasPop',1)};
+    document.getElementById('xmOk').onclick=close;s.onclick=e=>{if(e.target===s)close()};s.classList.add('show');}catch(e){}},1800);
+}catch(e){}});
 const SALES=Date.now()>=Date.parse('2027-02-01T00:00:00+02:00');   // Premium sold through Gumroad (merchant of record handles VAT). Christmas offer: everything free for everyone until 31 Jan 2027 (Athens time), then sales switch back on by themselves. Set true/false to override.
 const S={warn:store.get('warn',false),ship:false,fly:false,ltn:store.get('ltn',false),eq:store.get('eq',false),fire:store.get('fire',false),vol:store.get('vol',false),aur:store.get('aur',false),act:store.get('act','beach'),lev:store.get('lev',''),tc:store.get('tc',true),model:store.get('model','gfs'),metas:{},iso:store.get('iso',false),favs:store.get('favs',[])||[],layer:store.get('layer','wind'),flow:store.get('flow',true),premium:!SALES||store.get('premium',false)||/[?&]premium=1/.test(location.search),
   unit:Object.assign({wind:0,temp:0},store.get('unit',{})),meta:null,idx:0,playing:null,cur:null};
