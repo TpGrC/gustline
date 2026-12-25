@@ -74,23 +74,31 @@ def build(rt, steps):
     sub = valid[r0:r1, c0:c1]
     near = ndimage.distance_transform_edt(~sub, return_distances=False, return_indices=True)
     ny, nx = sub.shape
-    grid = {'lon0': round(LON0 + c0 * D, 4), 'lat0': round(LAT0S + (r1 - 1) * D, 4), 'd': D, 'nx': int(nx), 'ny': int(ny)}
+    grid = {'lon0': round(float(LON0 + c0 * D), 4), 'lat0': round(float(LAT0S + (r1 - 1) * D), 4), 'd': D, 'nx': int(nx), 'ny': int(ny)}
+    empty = {}
+    nanmap = ~sub[::-1]
+    for i in range(0, ny, 90):
+        g.LOG('  nan row', i, ''.join('#' if nanmap[i:i + 90, j:j + 40].mean() > .5 else '.' for j in range(0, nx, 40)))
     g.LOG('AROME grid', grid, 'data cells', round(float(sub.mean()) * 100, 1), '%')
     for s in steps:
         for k in VARS:
             a = fields[s].get(k)
-            if a is None or (k in ('g', 'r') and s == 0):
-                img = None
+            if a is None or (k in ('g', 'r') and s == 0) or not np.nanmax(a) > np.nanmin(a):
+                img = None                                    # not in this step: filled from the next step below
             else:
                 a = a[r0:r1, c0:c1]
                 a = a[tuple(near)][::-1]                      # fill gaps, then north row first
                 img = g.encode(k, a)
             if img is None:
+                empty.setdefault(s, set()).add(k)
                 img = np.zeros((ny, nx), np.uint8)
             g.png_gray(os.path.join(tmp, f'{k}_{s:03d}.png'), img)
-    # gusts and hourly rain are empty at the analysis time: show the first forecast hour instead
-    for k in ('g', 'r'):
-        shutil.copy(os.path.join(tmp, f'{k}_{steps[1]:03d}.png'), os.path.join(tmp, f'{k}_000.png'))
+    # gusts, hourly rain and clouds are empty at the analysis time: show the first forecast hour instead
+    for i in range(len(steps) - 2, -1, -1):
+        for k in VARS:
+            f = os.path.join(tmp, f'{k}_{steps[i]:03d}.png')
+            if k in empty.get(steps[i], ()):
+                shutil.copy(os.path.join(tmp, f'{k}_{steps[i + 1]:03d}.png'), f)
     shutil.rmtree(out_dir, ignore_errors=True)
     os.replace(tmp, out_dir)
     meta = {'run': run, 'runTime': int(rt.timestamp()), 'steps': steps, 'nx': grid['nx'], 'ny': grid['ny'], 'grid': grid,
