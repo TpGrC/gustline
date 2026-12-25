@@ -84,6 +84,11 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.icon.outcome == 'failure' || steps.icon.outcome == 'skipped')
         run: |
           if [ -d /tmp/lastsite/data/icon ]; then rm -rf site/data/icon && cp -r /tmp/lastsite/data/icon site/data/icon; echo "Reused last ICON"; fi
+      - name: Ocean currents (NOAA RTOFS)
+        if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: pip install -q netCDF4 && python -u tools/currents_build.py
       - name: Fresh forecast text on the 5,000 city pages (SEO)
         if: steps.fresh.outputs.skip != 'yes'
         continue-on-error: true
