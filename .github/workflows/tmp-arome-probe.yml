@@ -27,7 +27,9 @@ jobs:
               c = r.get_child_by_index(i)
               if 'hPa' in c.name: continue
               a = c[:] if c.shape else None
-              u = c.get_child_by_index(0)[()] if c.num_children else ''
+              u = ''
+              try: u = c.get_child_by_index(0).read_scalar()
+              except Exception as e: u = repr(e)[:40]
               if a is not None:
                   print(c.name, u, a.shape, 'row0 mean', np.nanmean(a[0]), 'rowlast mean', np.nanmean(a[-1]), 'min', np.nanmin(a), 'max', np.nanmax(a), 'nan', int(np.isnan(a).sum()))
               else: print(c.name, u)
