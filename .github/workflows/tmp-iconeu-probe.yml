@@ -9,16 +9,20 @@ jobs:
     steps:
       - run: |
           pip install -q eccodes numpy
-          curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | grep -o 'href="[^"]*"' | head -5
-          curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | grep -o 'href="[^"]*"' | tail -3
-          for v in u_10m vmax_10m pmsl clct relhum_2m cape_ml h_snow tot_prec; do echo $v; curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/$v/ | grep -o 'href="[^"]*"' | sed -n '2p;$p'; done
-          echo V1; curl -s -o /dev/null -w "%{http_code}\n" "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/T_2M/r/2026-12-25T00%3A00/s/PT000H00M.grib2"
-          curl -s https://opendata.dwd.de/weather/nwp/v1/m/ | head -30
-          F=$(curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | grep -o 'icon-eu[^"]*_024_T_2M.grib2.bz2' | head -1); echo $F
-          curl -s -o t.bz2 https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/$F; ls -l t.bz2; bunzip2 t.bz2
+          B=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p
+          curl -s $B/ | grep -o 'href="[^"]*"' | tr '\n' ' '; echo
+          curl -s $B/T_2M/ | grep -o 'href="[^"]*"' | tr '\n' ' '; echo
+          curl -s $B/T_2M/r/ | grep -o 'href="[^"]*"' | tr '\n' ' '; echo
+          curl -s "$B/T_2M/r/2026-12-25T00%3A00/s/" | grep -o 'href="[^"]*"' | tr '\n' ' '; echo
+          curl -s "$B/U/" | grep -o 'href="[^"]*"' | tr '\n' ' '; echo
+          curl -s "$B/U/lvt1/100/lv1/" | grep -o 'href="[^"]*"' | tr '\n' ' '; echo
+          for v in U_10M V_10M VMAX_10M PMSL CLCT RELHUM_2M CAPE_ML H_SNOW TOT_PREC; do echo $v $(curl -s -o /dev/null -w "%{http_code}" "$B/$v/r/2026-12-25T00%3A00/s/PT120H00M.grib2"); done
+          echo U850 $(curl -s -o /dev/null -w "%{http_code}" "$B/U/lvt1/100/lv1/85000/r/2026-12-25T00%3A00/s/PT024H00M.grib2")
+          curl -s -o t "$B/T_2M/r/2026-12-25T00%3A00/s/PT024H00M.grib2"; ls -l t; file t
           python -c "
           import eccodes
           f=open('t','rb');h=eccodes.codes_grib_new_from_file(f)
-          for k in ['Ni','Nj','latitudeOfFirstGridPointInDegrees','longitudeOfFirstGridPointInDegrees','latitudeOfLastGridPointInDegrees','longitudeOfLastGridPointInDegrees','iDirectionIncrementInDegrees','jScansPositively','gridType']: print(k,eccodes.codes_get(h,k))
+          for k in ['gridType','Ni','Nj','numberOfDataPoints','latitudeOfFirstGridPointInDegrees','longitudeOfFirstGridPointInDegrees','latitudeOfLastGridPointInDegrees','longitudeOfLastGridPointInDegrees','iDirectionIncrementInDegrees','jScansPositively','iScansNegatively']:
+            try: print(k,eccodes.codes_get(h,k))
+            except Exception as e: print(k,'ERR',e)
           "
-          curl -sI https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | head -3
