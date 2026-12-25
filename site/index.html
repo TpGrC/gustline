@@ -1092,6 +1092,7 @@ async function openForecast(lat,lon,name){
     seaAt(lat,lon).then(sea=>{if(sea&&S.last===d){d._sea=sea;renderPanel(d);}});
     tideAt(lat,lon).then(x=>{if(x&&S.last===d){d._tide=x;renderPanel(d);}});
     pastAt(lat,lon).then(x=>{if(x&&S.last===d){d._past=x;renderPanel(d);}});
+    confAt(lat,lon).then(x=>{if(x&&S.last===d){d._conf=x;renderPanel(d);}});
     if(S.premium)longAt(lat,lon).then(x=>{if(x&&S.last===d&&extendDays(d,x))renderPanel(d);});
   }catch(err){if(err.name==='AbortError')return;p.innerHTML=`<div class="ph"><div><h2>${t('forecastErr')}</h2></div><button class="x" data-close>×</button></div>`;}
 }
@@ -1117,7 +1118,7 @@ function renderPanel(d){
   const isFav=S.favs.some(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01),sea=d._sea,hm=x=>x?x.slice(11,16):'–';
   p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
   <div class="now">${icon(c.weather_code,c.is_day)}<div><div class="big">${fmt('temp',c.temperature_2m,false)}°</div><div>${DESC(c.weather_code)} · ${t('feels')} ${fmt('temp',c.apparent_temperature,false)}°</div></div></div>
-  ${daySummary(d)}${nowcast(d)}
+  ${daySummary(d)}${d._conf?confHTML(d._conf):''}${nowcast(d)}
   <div class="stats">
     <div><span>${t('wind')}</span><b>${arrow(c.wind_direction_10m)} ${fmt('wind',c.wind_speed_10m)}</b></div>
     <div><span>${t('gusts')}</span><b>${fmt('wind',c.wind_gusts_10m)}</b></div>
@@ -1564,12 +1565,39 @@ function actHTML(d){
   return`<div class="sec">${t('bestTime')}</div><div class="achips">${Object.entries(ACTS).map(([k,e])=>`<button data-act="${k}" class="${k===a?'on':''}">${e} ${t('a_'+k)}</button>`).join('')}</div><div class="arows">${rows}</div>${S.premium?'':`<div class="lockrow" data-prem>${t('bestTime')} · ${t('days7')}<span>PREMIUM</span></div>`}`;
 }
 
+/* ---------- confidence + smart consensus (all models) ---------- */
+async function confAt(lat,lon){
+  try{const ms=CMP.filter(m=>cmpIn(m,lat,wrapLon(lon)));
+    const j=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_max,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum&models=${ms.map(m=>m[0]).join(',')}&timezone=auto&forecast_days=7`).then(r=>r.json());
+    const D=j.daily;if(!D||!D.time)return null;const out=[];
+    for(let i=0;i<D.time.length;i++){const v={};
+      for(const m of ms){const tx=(D[`temperature_2m_max_${m[0]}`]||[])[i],w=(D[`wind_speed_10m_max_${m[0]}`]||[])[i],g=(D[`wind_gusts_10m_max_${m[0]}`]||[])[i],r=(D[`precipitation_sum_${m[0]}`]||[])[i];
+        if(tx!=null&&w!=null)v[m[1]]={tx,w,g,r:r||0};}
+      const ks=Object.keys(v);if(ks.length<2){out.push(null);continue;}
+      const arr=k=>ks.map(n=>v[n][k]),avg=a=>a.reduce((x,y)=>x+y,0)/a.length,spr=a=>Math.max(...a)-Math.min(...a);
+      const W=arr('w'),T=arr('tx'),R=arr('r'),wet=R.filter(x=>x>=1).length,dry=R.filter(x=>x<0.2).length;
+      let pen=spr(W)*1.1+spr(T)*3+(wet&&dry?Math.min(wet,dry)/ks.length*60:0)+Math.min(20,spr(R)*1.2);
+      pen*=1+i*0.06;const sc=Math.max(30,Math.min(98,Math.round(100-pen)));
+      let why='';const wi=W.indexOf(Math.max(...W)),wl=W.indexOf(Math.min(...W));
+      if(spr(W)>=10)why=`${ks[wi]} ${fmt('wind',W[wi])}, ${ks[wl]} ${fmt('wind',W[wl])}`;
+      else if(wet&&dry)why=LANG==='el'?`${wet} από ${ks.length} μοντέλα δίνουν βροχή`:`${wet} of ${ks.length} models show rain`;
+      else if(spr(T)>=4)why=`${ks[T.indexOf(Math.max(...T))]} ${fmt('temp',Math.max(...T))}, ${ks[T.indexOf(Math.min(...T))]} ${fmt('temp',Math.min(...T))}`;
+      out.push({t:D.time[i],sc,why,n:ks.length,tx:avg(T),w:avg(W),g:avg(arr('g').map(x=>x||0)),r:avg(R),rp:Math.round(wet/ks.length*100)});}
+    return out;}catch(e){return null;}
+}
+function confHTML(c){
+  if(!c||!c.some(Boolean))return'';const el=LANG==='el',col=v=>v>=80?'#2fd27a':v>=60?'#f2c94c':'#f2994a';
+  const days=c.slice(0,S.premium?7:3);
+  const rows=days.map((x,i)=>{if(!x)return'';const lab=i===0?t('today'):new Date(x.t+'T12:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric'});
+    return`<div class="arow"><span class="ad">${lab}</span><span style="min-width:44px;font-weight:700;color:${col(x.sc)}">${x.sc}%</span><span class="at" style="flex:1">${fmt('temp',x.tx,false)}° · ${fmt('wind',x.w)} · ${x.r>=0.2?x.r.toFixed(1)+' mm':(el?'ξηρό':'dry')}${x.why&&x.sc<75?`<br><small style="color:var(--dim)">${el?'Διαφωνούν':'Models disagree'}: ${x.why}</small>`:''}</span></div>`;}).join('');
+  return`<div class="sec">✨ Windrova Smart · ${el?'σιγουριά πρόγνωσης':'forecast confidence'}</div><div class="arows">${rows}</div><small style="color:var(--dim);display:block;margin:2px 0 8px">${el?`Μέσος όρος ${days.find(Boolean).n} μοντέλων. Όσο πιο πολύ συμφωνούν, τόσο πιο σίγουρο.`:`Average of ${days.find(Boolean).n} models. The more they agree, the surer it is.`}</small>${S.premium?'':`<div class="lockrow" data-prem>Windrova Smart · ${t('days7')}<span>PREMIUM</span></div>`}`;
+}
 /* ---------- compare models at a point (Premium) ---------- */
 const CMP=[['ecmwf_ifs025','ECMWF','#f2b53c'],['gfs_seamless','GFS','#4da3ff'],['icon_seamless','ICON','#5fd38d'],['icon_eu','ICON-EU','#c78bff',[-23.5,29.5,62.5,70.5]],['meteofrance_arome_france_hd','AROME','#ff7f6e',[-12,37.5,16,55.4]]];
 const cmpIn=(m,la,lo)=>!m[3]||(lo>=m[3][0]&&la>=m[3][1]&&lo<=m[3][2]&&la<=m[3][3]);
 async function loadCompare(d){
   $('cmpBox').innerHTML='<div class="spin"></div>';
-  try{const j=await fetch(`${API}?latitude=${d._lat.toFixed(3)}&longitude=${d._lon.toFixed(3)}&hourly=temperature_2m,wind_speed_10m,precipitation&models=${CMP.filter(m=>cmpIn(m,d._lat,wrapLon(d._lon))).map(m=>m[0]).join(',')}&timezone=auto&forecast_days=7`).then(r=>r.json());
+  try{const j=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${d._lat.toFixed(3)}&longitude=${d._lon.toFixed(3)}&hourly=temperature_2m,wind_speed_10m,precipitation&models=${CMP.filter(m=>cmpIn(m,d._lat,wrapLon(d._lon))).map(m=>m[0]).join(',')}&timezone=auto&forecast_days=7`).then(r=>r.json());
     d._cmp=j;if(S.last===d)drawCompare(d);}catch(e){$('cmpBox').textContent=t('forecastErr');}
 }
 function drawCompare(d){
