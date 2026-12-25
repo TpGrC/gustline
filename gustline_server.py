@@ -26,7 +26,9 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              'u5': ':UGRD:500 mb:', 'v5': ':VGRD:500 mb:', 't5': ':TMP:500 mb:',
              'u2': ':UGRD:250 mb:', 'v2': ':VGRD:250 mb:',
              # extra surface layers: visibility (m), freezing level height (m), dew point (K)
-             'vis': ':VIS:surface:', 'fz': ':HGT:0C isotherm:', 'dp': ':DPT:2 m above ground:'}
+             'vis': ':VIS:surface:', 'fz': ':HGT:0C isotherm:', 'dp': ':DPT:2 m above ground:',
+             # helpers for thermals: boundary-layer height (m) and surface sensible heat flux (W/m2, upward +)
+             'hpbl': ':HPBL:surface:', 'shf': ':SHTFL:surface:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
 WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
@@ -37,12 +39,13 @@ QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=
 WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate', 'g': 'gust',
         'h': '2r', 'k': 'cape', 'n': 'sde'}
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
-          'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35)}
+          'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35),
+          'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp']
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
@@ -198,6 +201,22 @@ def encode(name, a):
     return np.round((np.clip(a, lo, hi) - lo) / (hi - lo) * 255).astype(np.uint8)
 
 
+def derive(f):
+    """Thermals and cloud base from GFS fields (all in SI units, temperatures in K).
+    bl = boundary-layer height above ground (thermal tops), m
+    th = convective velocity scale w* = (g/T * H/(rho*cp) * zi)^(1/3), a standard estimate of thermal climb strength, m/s
+    cb = cumulus cloud base above ground from the dew-point spread (LCL ~ 125 m per degree C), m"""
+    t, dp, zi, hf = f.get('t'), f.get('dp'), f.get('hpbl'), f.get('shf')
+    if zi is not None:
+        f['bl'] = np.clip(np.nan_to_num(zi), 0, 5000)
+        if hf is not None and t is not None:
+            h = np.clip(np.nan_to_num(hf), 0, None)
+            T = np.where(np.nan_to_num(t) > 150, t, 288.0)
+            f['th'] = np.cbrt(9.81 / T * h / (1.2 * 1005.0) * f['bl'])
+    if t is not None and dp is not None:
+        f['cb'] = np.clip(125.0 * (np.nan_to_num(t) - np.nan_to_num(dp)), 0, 5000)
+
+
 def build(run):
     state['busy'] = True
     out_dir = os.path.join(DATA, run)
@@ -220,6 +239,7 @@ def build(run):
             f.update(fetch_aws(run, s, 'wave', IDX_WAVE))
         except Exception as e:
             LOG(f'  f{s:03d} waves unavailable ({e})')
+        derive(f)
         for name in ALLVARS:
             arr = f.get(name)
             img = encode(name, arr) if arr is not None else np.zeros((NY, NX), np.uint8)
