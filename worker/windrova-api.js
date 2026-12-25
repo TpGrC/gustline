@@ -31,6 +31,36 @@ async function cached(req, ctx, key, upstream, ttl, init = {}) {
 
 
 const MA_COUNTRIES = {andorra:'020',austria:'040',belgium:'056','bosnia-herzegovina':'070',bulgaria:'100',croatia:'191',cyprus:'196',czechia:'203',denmark:'208',estonia:'233',finland:'246',france:'250',germany:'276',greece:'300',hungary:'348',iceland:'352',ireland:'372',israel:'376',italy:'380',latvia:'428',lithuania:'440',luxembourg:'442',malta:'470',moldova:'498',montenegro:'499',netherlands:'528','republic-of-north-macedonia':'807',norway:'578',poland:'616',portugal:'620',romania:'642',serbia:'688',slovakia:'703',slovenia:'705',spain:'724',sweden:'752',switzerland:'756',ukraine:'804','united-kingdom':'826'};
+/* live airport weather stations (METAR) from aviationweather.gov (NOAA), compact JSON, cached 10 min */
+async function metars(req, ctx) {
+  const ck = new Request('https://cache.windrova/metar-v1');
+  let res = await caches.default.match(ck);
+  if (!res) {
+    try {
+      const r = await fetch('https://aviationweather.gov/data/cache/metars.cache.csv.gz', { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error('metar ' + r.status);
+      let text;
+      const raw = await r.arrayBuffer(); const b = new Uint8Array(raw);
+      if (b[0] === 0x1f && b[1] === 0x8b) text = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      else text = new TextDecoder().decode(raw);
+      const lines = text.split('\n'); let hi = lines.findIndex(l => l.startsWith('raw_text'));
+      if (hi < 0) throw new Error('no header');
+      const H = lines[hi].split(','), ix = k => H.indexOf(k);
+      const I = { id: ix('station_id'), t: ix('observation_time'), la: ix('latitude'), lo: ix('longitude'), tc: ix('temp_c'), dp: ix('dewpoint_c'), wd: ix('wind_dir_degrees'), ws: ix('wind_speed_kt'), wg: ix('wind_gust_kt'), vis: ix('visibility_statute_mi'), slp: ix('sea_level_pressure_mb'), wx: ix('wx_string'), fc: ix('flight_category') };
+      const out = [], now = Date.now(), n = v => v === '' || v == null ? null : +v;
+      for (let i = hi + 1; i < lines.length; i++) {
+        const c = lines[i].split(','); if (c.length < 10) continue;
+        const la = n(c[I.la]), lo = n(c[I.lo]), tc = n(c[I.tc]); if (la == null || lo == null || tc == null) continue;
+        const ts = Date.parse(c[I.t]); if (!(now - ts < 3 * 3600e3)) continue;
+        out.push([c[I.id], +la.toFixed(3), +lo.toFixed(3), tc, n(c[I.dp]), c[I.wd] === 'VRB' ? -1 : n(c[I.wd]), n(c[I.ws]), n(c[I.wg]), n(c[I.vis]), n(c[I.slp]), (c[I.wx] || '').slice(0, 20), c[I.fc] || '', Math.round(ts / 60000)]);
+      }
+      res = new Response(JSON.stringify({ updated: new Date().toISOString(), source: 'NOAA Aviation Weather Center (METAR)', f: ['id', 'lat', 'lon', 't', 'dew', 'wdir', 'wkt', 'gkt', 'vis_mi', 'slp', 'wx', 'cat', 'min'], s: out }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' } });
+      ctx.waitUntil(caches.default.put(ck, res.clone()));
+    } catch (e) { return cors(req, new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json' } })); }
+  }
+  return cors(req, res);
+}
+
 async function warnings(req, ctx) {
   const ck = new Request('https://cache.windrova/warnings-v1');
   let res = await caches.default.match(ck);
@@ -692,6 +722,7 @@ export default {
     if (url.pathname === '/admin') return adminPage(req, env);
 
     if (url.pathname === '/warnings') return warnings(req, ctx);
+    if (url.pathname === '/metar') return metars(req, ctx);
     if (url.pathname === '/met') {
       const lat = num(url.searchParams.get('lat'), -90, 90), lon = num(url.searchParams.get('lon'), -180, 180);
       if (lat === null || lon === null) return new Response('bad lat/lon', { status: 400 });
