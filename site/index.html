@@ -127,6 +127,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 .ph small{color:var(--dim)}
 .x{width:40px;height:40px;margin:-8px -8px 0 0;font-size:22px;color:var(--dim);flex:none}
 .now{display:flex;align-items:center;gap:12px;margin:10px 0}
+.dsum{background:rgba(76,157,255,.12);border-left:3px solid #4c9dff;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.45}
 .now .ic{width:56px;height:56px}
 .big{font-size:42px;font-weight:600;letter-spacing:-.03em;line-height:1}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-bottom:10px}
@@ -1116,7 +1117,7 @@ function renderPanel(d){
   const isFav=S.favs.some(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01),sea=d._sea,hm=x=>x?x.slice(11,16):'–';
   p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
   <div class="now">${icon(c.weather_code,c.is_day)}<div><div class="big">${fmt('temp',c.temperature_2m,false)}°</div><div>${DESC(c.weather_code)} · ${t('feels')} ${fmt('temp',c.apparent_temperature,false)}°</div></div></div>
-  ${nowcast(d)}
+  ${daySummary(d)}${nowcast(d)}
   <div class="stats">
     <div><span>${t('wind')}</span><b>${arrow(c.wind_direction_10m)} ${fmt('wind',c.wind_speed_10m)}</b></div>
     <div><span>${t('gusts')}</span><b>${fmt('wind',c.wind_gusts_10m)}</b></div>
@@ -1300,6 +1301,31 @@ async function seaAt(lat,lon){
 }
 
 /* ---------- nowcast: rain in the next 12 hours ---------- */
+function daySummary(d){
+  try{
+  const h=d.hourly,c=d.current,el=LANG==='el';let s=h.time.findIndex(x=>x>=c.time.slice(0,13));if(s<0)s=0;
+  const e=Math.min(h.time.length,s+18);if(e-s<3)return '';
+  const hr=k=>h.time[k].slice(11,16),bf=v=>{const b=[1,6,12,20,29,39,50,62,75,89,103,118];let i=0;while(i<b.length&&v>=b[i])i++;return i;};
+  const W=h.wind_speed_10m,G=h.wind_gusts_10m||[],R=h.precipitation,D=h.wind_direction_10m;
+  const dirs=el?['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']:['N','NE','E','SE','S','SW','W','NW'],dn=a=>dirs[Math.round(((a%360)+360)%360/45)%8];
+  let out=[];
+  const rainK=[];for(let k=s;k<e;k++)if(R[k]>=0.3)rainK.push(k);
+  if(!rainK.length)out.push(el?'Χωρίς βροχή τις επόμενες ώρες.':'No rain in the next hours.');
+  else{const tot=rainK.reduce((a,k)=>a+R[k],0),a=rainK[0],b=rainK[rainK.length-1];
+    if(a===s)out.push(el?`Βροχή τώρα, ως τις ${hr(b)} περίπου (${tot.toFixed(0)} mm).`:`Rain now, until about ${hr(b)} (${tot.toFixed(0)} mm).`);
+    else out.push(el?`Ξηρός καιρός ως τις ${hr(a)}, μετά βροχή (${tot.toFixed(0)} mm).`:`Dry until ${hr(a)}, then rain (${tot.toFixed(0)} mm).`);}
+  let mk=s;for(let k=s;k<e;k++)if(W[k]>W[mk])mk=k;
+  const b0=bf(W[s]),bm=bf(W[mk]),gm=Math.max(...G.slice(s,e).filter(x=>x!=null),0);
+  if(bm<=2)out.push(el?'Σχεδόν άπνοια, ήρεμη μέρα.':'Almost calm all day.');
+  else if(bm-b0>=2){let rk=s;while(rk<mk&&bf(W[rk])<bm-1)rk++;
+    out.push(el?`Από τις ${hr(rk)} δυναμώνει ${dn(D[mk])} άνεμος ${bm} μποφόρ${gm>W[mk]*1.4?' με ριπές':''}.`:`From ${hr(rk)} a ${dn(D[mk])} wind picks up to ${bm} Bft${gm>W[mk]*1.4?' with gusts':''}.`);
+    if(bm>=4)out.push(el?'Θαλάσσιες δραστηριότητες καλύτερα νωρίς.':'Do sea activities early.');}
+  else if(b0-bm>=2||bf(W[e-1])<=b0-2)out.push(el?`Ο άνεμος εξασθενεί αργότερα (${dn(D[s])} ${b0}→${bf(W[e-1])} μποφόρ).`:`Wind easing later (${dn(D[s])} ${b0}→${bf(W[e-1])} Bft).`);
+  else out.push(el?`${dn(D[mk])} άνεμος ${bm} μποφόρ${gm>W[mk]*1.4?', με ριπές':''}.`:`${dn(D[mk])} wind ${bm} Bft${gm>W[mk]*1.4?', gusty':''}.`);
+  if(bm>=7)out.push(el?'Πολύ δυνατός άνεμος, προσοχή.':'Very strong wind, take care.');
+  return `<div class="dsum">✨ ${out.join(' ')}</div>`;
+  }catch(e){return '';}
+}
 function nowcast(d){
   const h=d.hourly;if(!h)return'';let st=h.time.findIndex(x=>x>=d.current.time.slice(0,13));if(st<0)st=0;
   const P=h.precipitation.slice(st,st+12),wet=v=>v>=0.1,hh=i=>h.time[st+i].slice(11,16);let msg,ic,cls;
