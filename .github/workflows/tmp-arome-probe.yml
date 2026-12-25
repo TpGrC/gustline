@@ -2,35 +2,20 @@ name: tmp AROME probe
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/tmp-arome-probe.yml']
+    paths: ['.github/workflows/tmp-arome-probe.yml', 'arome_build.py']
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
-          set +e
-          pip install -q omfiles numpy fsspec s3fs 2>&1 | tail -2
-          S=https://openmeteo.s3.amazonaws.com
-          for M in meteofrance_arome_france0025 meteofrance_arome_france_hd; do
-            echo == $M
-            curl -s "$S/data_spatial/$M/latest.json" | python -c "import json,sys;d=json.load(sys.stdin);print({k:(v if not isinstance(v,list) else (len(v),v[:2],v[-2:])) for k,v in d.items() if k!='crs_wkt'})"
-            curl -s "$S/?list-type=2&prefix=data_spatial/$M/2026/12/25/&max-keys=200" | grep -o '<Key>[^<]*</Key><LastModified>[^<]*</LastModified><ETag>[^<]*</ETag><Size>[^<]*' | sed 's/<[^>]*>/ /g' | tail -8
-          done
-          K=$(curl -s "$S/?list-type=2&prefix=data_spatial/meteofrance_arome_france0025/2026/12/25/0600Z/&max-keys=200" | grep -o '<Key>[^<]*</Key>' | sed 's/<[^>]*>//g' | sed -n '13p')
-          echo KEY $K; curl -s -o f.om "$S/$K"; ls -l f.om
-          python - <<'PY'
-          import omfiles, numpy as np
-          r = omfiles.OmFileReader('f.om')
-          for i in range(r.num_children):
-              c = r.get_child_by_index(i)
-              if 'hPa' in c.name: continue
-              a = c[:] if c.shape else None
-              u = ''
-              try: u = c.get_child_by_index(0).read_scalar()
-              except Exception as e: u = repr(e)[:40]
-              if a is not None:
-                  print(c.name, u, a.shape, 'row0 mean', np.nanmean(a[0]), 'rowlast mean', np.nanmean(a[-1]), 'min', np.nanmin(a), 'max', np.nanmax(a), 'nan', int(np.isnan(a).sum()))
-              else: print(c.name, u)
-          PY
+          pip install -q numpy eccodes scipy omfiles pillow
+          time python -u arome_build.py
+          du -sh site/data/arome; ls site/data/arome/*/ | wc -l; ls -l site/data/arome/*/ | head -25; cat site/data/arome/latest.json | head -c 400; echo
+          python -c "
+          from PIL import Image; import numpy as np, glob
+          for f in sorted(glob.glob('site/data/arome/*/*_024.png')):
+              a=np.asarray(Image.open(f)); print(f[-10:], a.shape, a.min(), a.max(), round(a.mean(),1), 'north row', round(a[0].mean(),1), 'south row', round(a[-1].mean(),1))
+          "
