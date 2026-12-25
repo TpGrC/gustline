@@ -7,17 +7,29 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       - run: |
           set +e
-          curl -sv -m 20 -o /dev/null "https://object.data.gouv.fr/meteofrance-pnt?prefix=pnt/&delimiter=/&max-keys=5" 2>&1 | tail -15
-          curl -s -m 20 "https://www.data.gouv.fr/api/1/datasets/?q=arome&page_size=10" | head -c 600; echo
-          getent hosts object.data.gouv.fr www.data.gouv.fr meteo.data.gouv.fr
-          D=$(date -u +%Y-%m-%d)
-          curl -s -m 30 "https://object.data.gouv.fr/meteofrance-pnt/?list-type=2&prefix=pnt/${D}T00:00:00Z/arome/&max-keys=40" | grep -o '<Key>[^<]*</Key>' | head -40
-          echo OPENMETEO_S3
-          curl -s -m 30 "https://openmeteo.s3.amazonaws.com/?list-type=2&prefix=data/meteofrance_arome_france_hd/&delimiter=/&max-keys=60" | grep -o '<Prefix>[^<]*</Prefix>' | head -60
-          curl -s -m 30 "https://openmeteo.s3.amazonaws.com/?list-type=2&prefix=data_spatial/&delimiter=/&max-keys=80" | grep -o '<Prefix>[^<]*</Prefix>' | head -80
-          curl -s -m 30 "https://openmeteo.s3.amazonaws.com/?list-type=2&prefix=data_spatial/meteofrance_arome_france_hd/&delimiter=/&max-keys=20" | grep -o '<Prefix>[^<]*</Prefix>' | tail -5
-          curl -s -m 30 "https://openmeteo.s3.amazonaws.com/?list-type=2&prefix=data_spatial/meteofrance_arome_france_hd/latest.json" | head -c 400; echo
-          curl -s -m 30 "https://openmeteo.s3.amazonaws.com/data_spatial/meteofrance_arome_france_hd/latest.json" | head -c 1500; echo
-          curl -s -m 30 "https://openmeteo.s3.amazonaws.com/data_spatial/meteofrance_arome_france_hd/in-progress.json" | head -c 600; echo
+          pip install -q omfiles numpy fsspec s3fs 2>&1 | tail -2
+          S=https://openmeteo.s3.amazonaws.com
+          for M in meteofrance_arome_france0025 meteofrance_arome_france_hd; do
+            echo == $M
+            curl -s "$S/data_spatial/$M/latest.json" | python -c "import json,sys;d=json.load(sys.stdin);print({k:(v if not isinstance(v,list) else (len(v),v[:2],v[-2:])) for k,v in d.items() if k!='crs_wkt'})"
+            curl -s "$S/?list-type=2&prefix=data_spatial/$M/2026/12/25/&max-keys=200" | grep -o '<Key>[^<]*</Key><LastModified>[^<]*</LastModified><ETag>[^<]*</ETag><Size>[^<]*' | sed 's/<[^>]*>/ /g' | tail -8
+          done
+          K=$(curl -s "$S/?list-type=2&prefix=data_spatial/meteofrance_arome_france0025/2026/12/25/0600Z/&max-keys=200" | grep -o '<Key>[^<]*</Key>' | sed 's/<[^>]*>//g' | sed -n '13p')
+          echo KEY $K; curl -s -o f.om "$S/$K"; ls -l f.om
+          python - <<'PY'
+          import omfiles, numpy as np
+          print(omfiles.__version__ if hasattr(omfiles,'__version__') else '')
+          print([x for x in dir(omfiles) if not x.startswith('_')])
+          r = omfiles.OmFileReader('f.om') if hasattr(omfiles,'OmFileReader') else None
+          def walk(n, d=0):
+              try:
+                  print(' '*d, n.name, getattr(n,'shape',None), getattr(n,'dtype',None), n.num_children if hasattr(n,'num_children') else '')
+              except Exception as e: print('ERR',e)
+              for i in range(getattr(n,'num_children',0) or 0):
+                  walk(n.get_child_by_index(i), d+2)
+          walk(r)
+          PY
