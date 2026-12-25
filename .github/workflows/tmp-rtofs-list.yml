@@ -8,7 +8,8 @@ jobs:
     steps:
       - run: |
           for d in $(date -u +%Y%m%d) $(date -u -d yesterday +%Y%m%d); do
-            curl -s "https://noaa-nws-rtofs-pds.s3.amazonaws.com/?list-type=2&prefix=rtofs.$d/" | grep -o '<Key>[^<]*</Key><LastModified>[^<]*</LastModified><ETag>[^<]*</ETag>\(<Checksum[^<]*</Checksum[^>]*>\)*<Size>[^<]*' | sed -E 's/<Key>([^<]*)<\/Key><LastModified>([^<]*)<.*<Size>/\1 \2 /' | sed -E 's/_[fn][0-9]{3}_/_XXX_/' | awk '{print $1}' | sort | uniq -c
-            curl -s "https://noaa-nws-rtofs-pds.s3.amazonaws.com/?list-type=2&prefix=rtofs.$d/" | grep -o '<Key>[^<]*</Key>' | grep -v '2ds_f0' | head -60
-            curl -s "https://noaa-nws-rtofs-pds.s3.amazonaws.com/?list-type=2&prefix=rtofs.$d/" | grep -o '<Key>[^<]*prog[^<]*</Key>.\{0,400\}' | head -3
+            for p in rtofs_glo_3dz_ rtofs_glo_2ds_n rtofs_glo_2ds_f00; do
+              echo "== $d $p"
+              curl -s "https://noaa-nws-rtofs-pds.s3.amazonaws.com/?list-type=2&prefix=rtofs.$d/$p" | grep -o '<Key>[^<]*</Key>\|<Size>[^<]*</Size>' | sed 's/<[^>]*>//g' | paste - - | grep -v 'hvr_' | head -40
+            done
           done
