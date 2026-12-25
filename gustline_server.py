@@ -28,7 +28,9 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              # extra surface layers: visibility (m), freezing level height (m), dew point (K)
              'vis': ':VIS:surface:', 'fz': ':HGT:0C isotherm:', 'dp': ':DPT:2 m above ground:',
              # helpers for thermals: boundary-layer height (m) and surface sensible heat flux (W/m2, upward +)
-             'hpbl': ':HPBL:surface:', 'shf': ':SHTFL:surface:'}
+             'hpbl': ':HPBL:surface:', 'shf': ':SHTFL:surface:',
+             # helper for the UV index: total column ozone (Dobson units)
+             'o3': ':TOZNE:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
 WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
@@ -40,12 +42,12 @@ WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate
         'h': '2r', 'k': 'cape', 'n': 'sde'}
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
           'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35),
-          'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000)}
+          'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000), 'fl': (-60, 50), 'wc': (-60, 50), 'uv': (0, 16)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb']
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
@@ -201,7 +203,7 @@ def encode(name, a):
     return np.round((np.clip(a, lo, hi) - lo) / (hi - lo) * 255).astype(np.uint8)
 
 
-def derive(f):
+def derive(f, valid=None):
     """Thermals and cloud base from GFS fields (all in SI units, temperatures in K).
     bl = boundary-layer height above ground (thermal tops), m
     th = convective velocity scale w* = (g/T * H/(rho*cp) * zi)^(1/3), a standard estimate of thermal climb strength, m/s
@@ -215,6 +217,49 @@ def derive(f):
             f['th'] = np.cbrt(9.81 / T * h / (1.2 * 1005.0) * f['bl'])
     if t is not None and dp is not None:
         f['cb'] = np.clip(125.0 * (np.nan_to_num(t) - np.nan_to_num(dp)), 0, 5000)
+    # wind chill (Environment Canada / NWS 2001 formula, T <= 10 C and wind > 4.8 km/h, else air temperature)
+    # and feels-like = wind chill when cold, NWS heat index (Rothfusz, uses RH) when T >= 26.7 C, else air temperature; all in C
+    u, v, rh = f.get('u'), f.get('v'), f.get('h')
+    if t is not None and u is not None and v is not None:
+        tc = np.nan_to_num(t) - 273.15
+        V = np.hypot(np.nan_to_num(u), np.nan_to_num(v)) * 3.6
+        vp = np.power(np.maximum(V, 0.0), 0.16)
+        wcv = 13.12 + 0.6215 * tc - 11.37 * vp + 0.3965 * tc * vp
+        cold = (tc <= 10) & (V > 4.8)
+        f['wc'] = np.where(cold, np.minimum(wcv, tc), tc)
+        fl = f['wc'].copy()
+        if rh is not None:
+            R = np.clip(np.nan_to_num(rh), 0, 100)
+            T = tc * 9 / 5 + 32
+            hi = (-42.379 + 2.04901523 * T + 10.14333127 * R - .22475541 * T * R - .00683783 * T * T
+                  - .05481717 * R * R + .00122874 * T * T * R + .00085282 * T * R * R - .00000199 * T * T * R * R)
+            simple = 0.5 * (T + 61.0 + (T - 68.0) * 1.2 + R * 0.094)
+            hi = np.where(simple < 80, simple, hi)
+            hot = tc >= 26.7
+            fl = np.where(hot, np.maximum((hi - 32) * 5 / 9, tc), fl)
+        f['fl'] = fl
+    # UV index estimate: clear-sky UVI = 12.5 * mu0^2.42 * (ozone/300 DU)^-1.23 (Madronich 2007 parametrisation),
+    # mu0 = cosine of the solar zenith angle at the step's valid time, times a cloud factor 1 - 0.56 * cloud fraction
+    if valid is not None:
+        ny, nx = NY, NX
+        lat = np.radians(90.0 - 0.5 * np.arange(ny))[:, None]
+        lon = 0.5 * np.arange(nx)[None, :]
+        doy = valid.timetuple().tm_yday
+        g = 2 * np.pi / 365.0 * (doy - 1 + (valid.hour - 12) / 24.0)
+        decl = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g)
+                + 0.000907 * np.sin(2 * g) - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+        eqt = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g) - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g))
+        tst = valid.hour * 60 + valid.minute + eqt + 4 * lon                       # true solar time, minutes
+        ha = np.radians(tst / 4.0 - 180.0)
+        mu = np.sin(lat) * np.sin(decl) + np.cos(lat) * np.cos(decl) * np.cos(ha)
+        mu = np.clip(mu, 0, 1)
+        o3 = f.get('o3')
+        oz = np.where(np.nan_to_num(o3) > 100, np.nan_to_num(o3), 300.0) if o3 is not None and o3.shape == (ny, nx) else 300.0
+        uvi = 12.5 * np.power(mu, 2.42) * np.power(oz / 300.0, -1.23)
+        c = f.get('c')
+        if c is not None and c.shape == (ny, nx):
+            uvi = uvi * (1 - 0.56 * np.clip(np.nan_to_num(c), 0, 100) / 100.0)
+        f['uv'] = np.clip(uvi, 0, 16)
 
 
 def build(run):
@@ -239,7 +284,7 @@ def build(run):
             f.update(fetch_aws(run, s, 'wave', IDX_WAVE))
         except Exception as e:
             LOG(f'  f{s:03d} waves unavailable ({e})')
-        derive(f)
+        derive(f, dt.datetime.strptime(run, '%Y%m%d%H') + dt.timedelta(hours=s))
         for name in ALLVARS:
             arr = f.get(name)
             img = encode(name, arr) if arr is not None else np.zeros((NY, NX), np.uint8)
