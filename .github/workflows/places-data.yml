@@ -1,0 +1,13 @@
+name: Places data (GeoNames)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/places_fetch.py
+      - run: |
+          git config user.name "windrova-bot"; git config user.email "bot@windrova.com"
+          git add tools/places.json && git commit -m "Places data from GeoNames (CC BY 4.0)" && git push || echo "no change"
