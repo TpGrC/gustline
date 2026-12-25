@@ -30,7 +30,9 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              # helpers for thermals: boundary-layer height (m) and surface sensible heat flux (W/m2, upward +)
              'hpbl': ':HPBL:surface:', 'shf': ':SHTFL:surface:',
              # helper for the UV index: total column ozone (Dobson units)
-             'o3': ':TOZNE:'}
+             'o3': ':TOZNE:',
+             # helper for new snow: categorical snow (1 = the precipitation falls as snow)
+             'csn': ':CSNOW:surface:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
 WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
@@ -272,6 +274,7 @@ def build(run):
     from concurrent.futures import ThreadPoolExecutor
 
     rq = {}
+    sq = {}   # snowfall rate per step, mm of water per hour (precipitation rate where GFS says it falls as snow)
 
     def one_step(s):
         try:
@@ -293,6 +296,18 @@ def build(run):
             png_gray(os.path.join(tmp_dir, f'{name}_{s:03d}.png'), img)
             if name == 'r':
                 rq[s] = img
+        try:
+            pr = f.get('r')
+            if pr is not None and pr.shape == (NY, NX):
+                cs = f.get('csn')
+                if cs is not None and cs.shape == (NY, NX):
+                    is_snow = np.nan_to_num(cs) > 0.5
+                else:
+                    tt = f.get('t')
+                    is_snow = (np.nan_to_num(tt) > 150) & (np.nan_to_num(tt) <= 274.15) if tt is not None else np.zeros((NY, NX), bool)
+                sq[s] = np.where(is_snow, np.clip(np.nan_to_num(pr) * 3600.0, 0, 64), 0).astype(np.float32)
+        except Exception as e:
+            LOG(f'  f{s:03d} snowfall rate failed ({e})')
         LOG(f'  step f{s:03d} ok via {src} ({", ".join(sorted(f))})')
 
     with ThreadPoolExecutor(6) as ex:
@@ -309,12 +324,24 @@ def build(run):
         has_ra = True
     except Exception as e:
         LOG('  rain accumulation failed', e); has_ra = False
+    # new snow since the forecast start (cm), 10:1 snow-to-water ratio (1 mm of water = 1 cm of snow), sqrt-encoded up to 256 cm -> ns_XXX.png
+    try:
+        has_ns = len(sq) > len(STEPS) // 2
+        tot = np.zeros((NY, NX), np.float64); prev = None
+        for s in STEPS:
+            q = sq.get(s)
+            if prev is not None and q is not None:
+                tot += q.astype(np.float64) * (s - prev)
+            prev = s
+            png_gray(os.path.join(tmp_dir, f'ns_{s:03d}.png'), np.round(np.sqrt(np.clip(tot, 0, 256)) / 16 * 255).astype(np.uint8))
+    except Exception as e:
+        LOG('  new snow accumulation failed', e); has_ns = False
     shutil.rmtree(out_dir, ignore_errors=True)
     os.replace(tmp_dir, out_dir)
     run_time = dt.datetime.strptime(run, '%Y%m%d%H').replace(tzinfo=dt.timezone.utc)
     meta = {'run': run, 'runTime': int(run_time.timestamp()), 'steps': STEPS, 'nx': NX, 'ny': NY,
             'model': 'GFS 0.5°', 'path': f'data/{run}/', 'ranges': RANGES, 'rain': 'sqrt8', 'snow': 'sqrt2',
-            'vars': sorted(ALLVARS + (['ra'] if has_ra else [])), 'waves': True}
+            'vars': sorted(ALLVARS + (['ra'] if has_ra else []) + (['ns'] if has_ns else [])), 'waves': True}
     tmpm = os.path.join(DATA, 'latest.json.tmp')
     with open(tmpm, 'w') as fh:
         json.dump(meta, fh)
