@@ -129,6 +129,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 .now{display:flex;align-items:center;gap:12px;margin:10px 0}
 .rptI{background:none;border:none}.rptI span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:rgba(13,17,23,.85);border:2px solid #fff;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .pvin{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:12px}.pvin input,.pvin select{width:64px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:3px 5px;margin-left:4px}
+#embLogo{display:none}.embed .sheet,.embed #top,.embed #rail,.embed #results,.embed #fsBtn,.embed #locate,.embed #panel{display:none!important}.embed #embLogo{display:block;position:fixed;top:8px;left:8px;z-index:1000;background:rgba(13,17,23,.8);color:#fff;font:700 13px Inter,sans-serif;padding:6px 10px;border-radius:10px;text-decoration:none}
 .dsum{background:rgba(76,157,255,.12);border-left:3px solid #4c9dff;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.45}
 .now .ic{width:56px;height:56px}
 .big{font-size:42px;font-weight:600;letter-spacing:-.03em;line-height:1}
@@ -266,7 +267,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 <li><a href="/weather/">Weather for 5,000 cities</a></li><li><a href="/widget/">Free wind forecast widget for your website</a></li>
 <li><a href="/es/spots/">Previsión de viento (español)</a> · <a href="/pt/spots/">Previsão de vento (português)</a> · <a href="/fr/spots/">Prévisions de vent (français)</a> · <a href="/de/spots/">Windvorhersage (Deutsch)</a></li></ul>
 <p>Windrova Premium adds waves and swell, satellite, live lightning and hurricane tracking, from €2.49 a month.</p></main></noscript>
-<div id="map"></div>
+<div id="map"></div><script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script><a id="embLogo" href="https://windrova.com/" target="_blank" rel="noopener">Windrova ↗</a>
 
 <div id="top">
   <div id="sb" class="glass">
@@ -1121,7 +1122,7 @@ function renderPanel(d){
   g+=`<polyline points="${temps.map((v,i)=>`${i*cw+cw/2},${ty(v)}`).join(' ')}" fill="none" stroke="#ffb35c" stroke-width="2" stroke-linejoin="round"/></svg>`;
   const days=dy.time.map((x,i)=>`<div><div>${i===0?t('today'):new Date(x+'T12:00').toLocaleDateString(LOC(),{weekday:'short'})}</div>${icon(dy.weather_code[i])}<div class="mx">${fmt('temp',dy.temperature_2m_max[i],false)}°</div><div class="mn">${fmt('temp',dy.temperature_2m_min[i],false)}°</div><div class="r">${dy.precipitation_sum[i]>=0.1?dy.precipitation_sum[i].toFixed(1):''}</div></div>`).join('');
   const isFav=S.favs.some(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01),sea=d._sea,hm=x=>x?x.slice(11,16):'–';
-  p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav" data-sharept title="Share" aria-label="Share">⤴</button><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
+  p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav" data-embedpt title="Embed" aria-label="Embed">&lt;/&gt;</button><button class="fav" data-sharept title="Share" aria-label="Share">⤴</button><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
   <div class="now">${icon(c.weather_code,c.is_day)}<div><div class="big">${fmt('temp',c.temperature_2m,false)}°</div><div>${DESC(c.weather_code)} · ${t('feels')} ${fmt('temp',c.apparent_temperature,false)}°</div></div></div>
   ${daySummary(d)}${d._conf?confHTML(d._conf.filter(x=>x&&x.t>=c.time.slice(0,10))):''}${nowcast(d)}
   <div class="stats">
@@ -1148,7 +1149,7 @@ function renderPanel(d){
   <div class="src">MET Norway · <a href="https://www.met.no/en" target="_blank" rel="noopener">met.no</a> (CC BY 4.0)${d._long?` · ${t('days1115')} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)`:''}</div>`;
 }
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
-$('panel').addEventListener('click',e=>{if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
+$('panel').addEventListener('click',e=>{if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-embedpt]')&&S.last){embedModal(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
   if(e.target.closest('[data-alopen]')&&S.last){S.alOpen=true;renderPanel(S.last);return;}
   const adb=e.target.closest('[data-aldir]');if(adb){adb.classList.toggle('on');return;}
@@ -2003,6 +2004,11 @@ async function sharePoint(d){const nm=String(d._name||'').split(',')[0];
   const url=`${RELAY}/s?lat=${d._lat.toFixed(3)}&lon=${wrapLon(d._lon).toFixed(3)}&z=${Math.max(9,Math.round(map.getZoom()))}&l=${encodeURIComponent(S.layer||'wind')}&n=${encodeURIComponent(nm)}`;
   const txt=(LANG==='el'?'Ο καιρός στο ':'Weather in ')+nm+' · Windrova';
   try{if(window.WindrovaApp){WindrovaApp.share(txt,url);return;}if(navigator.share){await navigator.share({title:txt,url});return;}await navigator.clipboard.writeText(url);toast(t('copied'));}catch(e){}}
+function embedModal(d){const el=LANG==='el',src=`https://windrova.com/?embed=1#${d._lat.toFixed(3)},${wrapLon(d._lon).toFixed(3)},${Math.max(6,Math.round(map.getZoom()))},${S.layer||'wind'}`;
+  const code=`<iframe src="${src}" width="100%" height="450" style="border:0;border-radius:12px" loading="lazy" title="Windrova weather map"></iframe>`;
+  const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px';
+  m.innerHTML=`<div class="glass" style="max-width:560px;width:100%;padding:18px;border-radius:16px;background:#0d1117"><h3 style="margin:0 0 6px">${el?'Βάλε αυτόν τον χάρτη στο site σου':'Put this map on your site'}</h3><p style="margin:0 0 10px;color:#93a0ad;font-size:13px">${el?'Δωρεάν. Αντέγραψε τον κώδικα και επικόλλησέ τον στη σελίδα σου.':'Free. Copy the code and paste it into your page.'}</p><textarea readonly style="width:100%;height:96px;background:#161b22;color:#e9eef3;border:1px solid #30363d;border-radius:10px;padding:8px;font:12px monospace">${code.replace(/</g,'&lt;')}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="cp glass" style="padding:8px 14px">${el?'Αντιγραφή':'Copy code'}</button><a class="glass" style="padding:8px 14px" href="/embed/" target="_blank">${el?'Περισσότερα widgets':'More widgets'}</a><button class="cl glass" style="padding:8px 14px;margin-left:auto">×</button></div></div>`;
+  m.onclick=e=>{if(e.target===m||e.target.closest('.cl'))m.remove();if(e.target.closest('.cp')){navigator.clipboard.writeText(code).then(()=>toast(t('copied'))).catch(()=>{});}};document.body.appendChild(m);}
 /* ---------- quick spots ---------- */
 const QS=[['🇬🇷','Κορινθιακός κόλπος','Corinthian Gulf',38.10,22.70],['🇬🇷','Λούτσα','Loutsa',37.97,24.01],['🇬🇷','Πούντα, Πάρος','Pounda, Paros',37.03,25.11],['🇬🇷','Βασιλική, Λευκάδα','Vasiliki, Lefkada',38.62,20.60],['🇬🇷','Μικρή Βίγλα, Νάξος','Mikri Vigla, Naxos',37.01,25.38],['🇬🇷','Πρασονήσι, Ρόδος','Prasonisi, Rhodes',35.88,27.77],
  ['🇪🇸','Tarifa','Tarifa',36.01,-5.60],['🇺🇸','Maui (Kanaha)','Maui (Kanaha)',20.90,-156.43],['🇿🇦','Cape Town (Blouberg)','Cape Town (Blouberg)',-33.80,18.46],['🇺🇸','Hood River','Hood River',45.71,-121.51],['🇫🇷','Leucate','Leucate',42.91,3.05],['🇪🇸','Fuerteventura (Sotavento)','Fuerteventura (Sotavento)',28.14,-14.23],['🇩🇪','Sylt','Sylt',54.90,8.30],['🇧🇷','Jericoacoara','Jericoacoara',-2.80,-40.51]];
