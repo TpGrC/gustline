@@ -1,0 +1,24 @@
+name: tmp ICON-EU probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmp-iconeu-probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q eccodes numpy
+          curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | grep -o 'href="[^"]*"' | head -5
+          curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | grep -o 'href="[^"]*"' | tail -3
+          for v in u_10m vmax_10m pmsl clct relhum_2m cape_ml h_snow tot_prec; do echo $v; curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/$v/ | grep -o 'href="[^"]*"' | sed -n '2p;$p'; done
+          echo V1; curl -s -o /dev/null -w "%{http_code}\n" "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/T_2M/r/2026-12-25T00%3A00/s/PT000H00M.grib2"
+          curl -s https://opendata.dwd.de/weather/nwp/v1/m/ | head -30
+          F=$(curl -s https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | grep -o 'icon-eu[^"]*_024_T_2M.grib2.bz2' | head -1); echo $F
+          curl -s -o t.bz2 https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/$F; ls -l t.bz2; bunzip2 t.bz2
+          python -c "
+          import eccodes
+          f=open('t','rb');h=eccodes.codes_grib_new_from_file(f)
+          for k in ['Ni','Nj','latitudeOfFirstGridPointInDegrees','longitudeOfFirstGridPointInDegrees','latitudeOfLastGridPointInDegrees','longitudeOfLastGridPointInDegrees','iDirectionIncrementInDegrees','jScansPositively','gridType']: print(k,eccodes.codes_get(h,k))
+          "
+          curl -sI https://opendata.dwd.de/weather/nwp/icon-eu/grib/00/t_2m/ | head -3
