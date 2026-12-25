@@ -94,6 +94,16 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.iconeu.outcome == 'failure' || steps.iconeu.outcome == 'skipped')
         run: |
           if [ -d /tmp/lastsite/data/iconeu ]; then rm -rf site/data/iconeu && cp -r /tmp/lastsite/data/iconeu site/data/iconeu; echo "Reused last ICON-EU"; fi
+      - name: Download AROME France 1.3 km (Meteo-France via Open-Meteo open data, Premium model)
+        id: arome
+        if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: pip install -q omfiles && python -u arome_build.py
+      - name: AROME unavailable - reuse the last AROME forecast
+        if: steps.fresh.outputs.skip != 'yes' && (steps.arome.outcome == 'failure' || steps.arome.outcome == 'skipped')
+        run: |
+          if [ -d /tmp/lastsite/data/arome ]; then rm -rf site/data/arome && cp -r /tmp/lastsite/data/arome site/data/arome; echo "Reused last AROME"; fi
       - name: Ocean currents (NOAA RTOFS)
         if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
         continue-on-error: true

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, waves, sea currents and dozens more layers, forecasts up to 15 days from 5 models (ECMWF, GFS, ICON, ICON-EU 7 km for Europe, GEM), live airport stations, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, waves, sea currents and dozens more layers, forecasts up to 15 days from 6 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France), live airport stations, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -257,7 +257,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 <body>
 <noscript><main style="max-width:760px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#e9eef3;background:#0d1117">
 <h1>Windrova — live wind, weather &amp; waves map</h1>
-<p>Windrova is a free live weather map for the whole world: animated wind and gusts, rain, temperature, clouds, pressure and sea waves, with forecasts up to 15 days from the ECMWF, GFS, ICON, ICON-EU (Europe, 7 km) and GEM models. Turn on JavaScript to use the live map.</p>
+<p>Windrova is a free live weather map for the whole world: animated wind and gusts, rain, temperature, clouds, pressure and sea waves, with forecasts up to 15 days from the ECMWF, GFS, ICON, ICON-EU (Europe, 7 km), AROME (France, high resolution) and GEM models. Turn on JavaScript to use the live map.</p>
 <ul><li><a href="/spots/">Wind forecasts for 299 kitesurf, windsurf, surf and sailing spots</a></li>
 <li><a href="/weather/">Weather for 5,000 cities</a></li><li><a href="/widget/">Free wind forecast widget for your website</a></li>
 <li><a href="/es/spots/">Previsión de viento (español)</a> · <a href="/pt/spots/">Previsão de vento (português)</a> · <a href="/fr/spots/">Prévisions de vent (français)</a> · <a href="/de/spots/">Windvorhersage (Deutsch)</a></li></ul>
@@ -601,7 +601,7 @@ in vec2 p;out vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.,1.);}`;
   const fs=`#version 300 es
 precision highp float;
 uniform sampler2D A;uniform sampler2D B;uniform sampler2D R;uniform sampler2D A2;uniform sampler2D B2;uniform float fr;
-uniform vec2 tl;uniform float ws;uniform vec2 sz;uniform int mode;uniform vec2 rng;uniform vec2 vr;uniform float sc;uniform float sq;uniform float bl;uniform vec4 gg;uniform vec2 gn;uniform vec4 gc;
+uniform vec2 tl;uniform float ws;uniform vec2 sz;uniform int mode;uniform vec2 rng;uniform vec2 vr;uniform float sc;uniform float sq;uniform float bl;uniform vec4 gg;uniform vec2 gn;uniform sampler2D MK;uniform float hm;
 float ta(vec2 c){return mix(texture(A,c).r,texture(A2,c).r,fr);}
 float tap(vec2 c){if(bl<=0.)return ta(c);vec2 d=vec2(bl/gn.x,bl/gn.y);float s=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float w=float((2-abs(i))*(2-abs(j)));s+=ta(c+vec2(i,j)*d)*w;}return s/16.;}
 in vec2 uv;out vec4 o;
@@ -614,7 +614,7 @@ void main(){
   vec2 c;
   if(gg.w>.5)c=vec2((mod(lon-gg.x,360.)*gg.z+.5)/gn.x,((gg.y-lat)*gg.z+.5)/gn.y);
   else{c=vec2(((mod(lon+180.,360.)-180.-gg.x)*gg.z+.5)/gn.x,((gg.y-lat)*gg.z+.5)/gn.y);if(c.x<0.||c.x>1.||c.y<0.||c.y>1.){o=vec4(0.);return;}
-    float px=c.x*gn.x-.5,ty=(c.y*gn.y-.5)/max(gn.y-1.,1.);if(px<mix(gc.x,gc.y,ty)||px>mix(gc.z,gc.w,ty)){o=vec4(0.);return;}}
+    if(hm>.5&&texture(MK,c).r<.5){o=vec4(0.);return;}}
   float qa=tap(c),val;
   if(mode==1){float a=mix(rng.x,rng.y,qa),b=mix(rng.x,rng.y,mix(texture(B,c).r,texture(B2,c).r,fr));val=length(vec2(a,b))*sc;}
   else if(mode==2){float q=qa*sq;val=q*q*sc;}
@@ -627,10 +627,10 @@ void main(){
     prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
-    for(const n of['A','B','R','A2','B2','fr','tl','ws','sz','mode','rng','vr','sc','sq','bl','gg','gn','gc'])U[n]=gl.getUniformLocation(prog,n);
+    for(const n of['A','B','R','A2','B2','fr','tl','ws','sz','mode','rng','vr','sc','sq','bl','gg','gn','MK','hm'])U[n]=gl.getUniformLocation(prog,n);
     const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.R,2);gl.uniform1i(U.A2,3);gl.uniform1i(U.B2,4);gl.uniform1f(U.fr,0);
+    gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.R,2);gl.uniform1i(U.A2,3);gl.uniform1i(U.B2,4);gl.uniform1i(U.MK,5);gl.uniform1f(U.hm,0);gl.uniform1f(U.fr,0);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   }catch(e){console.error(e);prog=null;}
 }
@@ -655,6 +655,17 @@ const NX=720,NY=361,cache=new Map();
 const GG={nx:NX,ny:NY,lon0:0,lat0:90,d:0.5,glob:1};
 const gridOf=m=>m&&m.grid?{glob:0,...m.grid}:GG;
 const dec=v=>v==='ra'?{mode:2,sq:20,sc:1}:v==='r'?{mode:2,sq:8,sc:1}:v==='n'?{mode:2,sq:2,sc:100}:{mode:0,rng:S.meta.ranges[v],sc:1};
+// regional models whose domain is not a rectangle (AROME) ship m.png: 255 inside the model, 0 outside
+const MASKS=new Map();
+function loadMask(m){
+  if(!m.grid||!m.grid.mask)return Promise.resolve(null);
+  if(!MASKS.has(m.path))MASKS.set(m.path,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=m.grid.nx;c.height=m.grid.ny;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+      const q=x.getImageData(0,0,m.grid.nx,m.grid.ny).data,d=new Uint8Array(m.grid.nx*m.grid.ny);for(let i=0;i<d.length;i++)d[i]=q[i*4]>127?1:0;
+      res({d,tex:prog?dataTex(im):null});}catch(e){res(null);}};
+    im.onerror=()=>res(null);im.src=DATA_BASE+m.path+'m.png';}));
+  return MASKS.get(m.path);
+}
 function loadVar(v,step){
   const key=S.meta.path+v+step;
   if(cache.has(key)){const e=cache.get(key);cache.delete(key);cache.set(key,e);return e.p;}
@@ -670,7 +681,7 @@ function loadVar(v,step){
       e.a=a;e.q=d;if(prog)e.tex=dataTex(im);res(e);
     }catch(err){rej(err);}};
     im.onerror=()=>rej(new Error('missing'));
-    im.src=DATA_BASE+S.meta.path+v+'_'+String(step).padStart(3,'0')+'.png';
+    const M=S.meta;loadMask(M).then(mk=>{if(mk)G.mk=mk;im.src=DATA_BASE+M.path+v+'_'+String(step).padStart(3,'0')+'.png';});
   });
   e.p.catch(()=>cache.delete(key));
   cache.set(key,e);
@@ -679,7 +690,7 @@ function loadVar(v,step){
 }
 function samp(a,lat,lon){
   const G=a.g;if(G&&!G.glob){const k=1/G.d,nx=G.nx,ny=G.ny,x=(wrapLon(lon)-G.lon0)*k,y=(G.lat0-lat)*k;if(!(x>=0&&y>=0&&x<=nx-1&&y<=ny-1))return NaN;
-    if(G.cut){const C=G.cut,ty=y/Math.max(ny-1,1);if(x<C[0]+(C[1]-C[0])*ty||x>C[2]+(C[3]-C[2])*ty)return NaN;}
+    if(G.mk&&!G.mk.d[Math.round(y)*nx+Math.round(x)])return NaN;
     const i0=x|0,j0=y|0,fx=x-i0,fy=y-j0,i1=Math.min(i0+1,nx-1),r0=j0*nx,r1=Math.min(j0+1,ny-1)*nx;
     return(a[r0+i0]*(1-fx)+a[r0+i1]*fx)*(1-fy)+(a[r1+i0]*(1-fx)+a[r1+i1]*fx)*fy;}
   let y=(90-lat)*2;if(y<0)y=0;else if(y>NY-1)y=NY-1;
@@ -742,7 +753,7 @@ function drawField(){
     const L=EL(),pb=map.getPixelBounds().min;
     gl.uniform2f(U.tl,pb.x,pb.y);gl.uniform1f(U.ws,256*Math.pow(2,map.getZoom()));gl.uniform2f(U.sz,W,H);
     gl.uniform2f(U.vr,L.min,L.max);
-    {const ca=L.src==='wind'?c.u:c.x,G=(ca&&ca.a&&ca.a.g)||GG;gl.uniform4f(U.gg,G.lon0,G.lat0,1/G.d,G.glob?1:0);gl.uniform2f(U.gn,G.nx,G.ny);const C=G.cut||[-1e9,-1e9,1e9,1e9];gl.uniform4f(U.gc,C[0],C[1],C[2],C[3]);}
+    {const ca=L.src==='wind'?c.u:c.x,G=(ca&&ca.a&&ca.a.g)||GG;gl.uniform4f(U.gg,G.lon0,G.lat0,1/G.d,G.glob?1:0);gl.uniform2f(U.gn,G.nx,G.ny);const mk=G.mk&&G.mk.tex;gl.uniform1f(U.hm,mk?1:0);if(mk){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,mk);}}
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rampTex(L));
     if(L.src==='wind'){
       gl.uniform1f(U.bl,0);gl.uniform1i(U.mode,1);gl.uniform2f(U.rng,...S.meta.ranges[c.uN||'u']);gl.uniform1f(U.sc,3.6);

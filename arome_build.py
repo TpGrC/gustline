@@ -67,33 +67,19 @@ def build(rt, steps):
 
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(get, steps))
-    # the lat/lon box is wider than AROME's domain (a curved trapezoid): crop to rows/cols that have data,
-    # drop the few short rows at the top/bottom, and give the map curved left/right edges
-    # (quadratic in the row position, north row first) so it draws nothing outside the model
+    # the lat/lon box is wider than AROME's domain (a curved shape): crop to rows/cols that have data,
+    # fill the gaps by the nearest cell (so smoothing at the edge looks right) and write m.png,
+    # a mask (255 = inside the model) so the map draws nothing outside AROME's domain
     valid = ~np.isnan(fields[steps[0]]['t'])
-    w = valid.sum(1)
-    full = np.where(w >= 0.9 * np.median(w[w > 0]))[0]
-    r0, r1 = full[0], full[-1] + 1
-    cols = np.where(valid[r0:r1].any(0))[0]
-    c0, c1 = cols[0], cols[-1] + 1
+    rows, cols = np.where(valid.any(1))[0], np.where(valid.any(0))[0]
+    r0, r1, c0, c1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
     sub = valid[r0:r1, c0:c1]
     near = ndimage.distance_transform_edt(~sub, return_distances=False, return_indices=True)
     ny, nx = sub.shape
-    grid = {'lon0': round(float(LON0 + c0 * D), 4), 'lat0': round(float(LAT0S + (r1 - 1) * D), 4), 'd': D, 'nx': int(nx), 'ny': int(ny)}
+    grid = {'lon0': round(float(LON0 + c0 * D), 4), 'lat0': round(float(LAT0S + (r1 - 1) * D), 4), 'd': D,
+            'nx': int(nx), 'ny': int(ny), 'mask': True}
     empty = {}
-    fl = sub[::-1]
-    left = np.array([np.argmax(r) if r.any() else 0 for r in fl], float)
-    right = np.array([nx - 1 - np.argmax(r[::-1]) if r.any() else nx - 1 for r in fl], float)
-    tt = np.arange(ny) / max(ny - 1, 1)
-
-    def edge(v, inward):
-        c = np.polyfit(tt, v, 2)
-        res = v - np.polyval(c, tt)
-        c[-1] += res.max() + 1 if inward > 0 else res.min() - 1
-        return [round(float(x), 3) for x in c[::-1]]      # a + b*t + c*t^2
-
-    grid['cutL'], grid['cutR'] = edge(left, 1), edge(right, -1)
-    g.LOG('AROME edges: left', left[::120].tolist(), grid['cutL'], 'right', right[::120].tolist(), grid['cutR'])
+    g.png_gray(os.path.join(tmp, 'm.png'), np.where(sub[::-1], 255, 0).astype(np.uint8))
     g.LOG('AROME grid', grid, 'data cells', round(float(sub.mean()) * 100, 1), '%')
     for s in steps:
         for k in VARS:
