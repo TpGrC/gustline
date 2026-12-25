@@ -28,18 +28,13 @@ def find_file():
         xml = get(f'{BUCKET}/?list-type=2&prefix=rtofs.{d}/').decode()
         allk = re.findall(r'<Key>([^<]+)</Key>', xml)
         print(d, 'keys', len(allk), [k for k in allk if '2ds' in k][:12] or allk[:12])
-        keys = [k for k in allk if re.search(r'2ds.*prog.*\.nc$', k)]
-        if not keys:
-            continue
-        def hour(k):
-            m = re.search(r'2ds_([fn])(\d{3})_prog', k)
-            return (0 if m.group(1) == 'n' else 1, int(m.group(2))) if m else (9, 999)
-        keys.sort(key=hour)
-        nowc = [k for k in keys if hour(k)[0] == 0]
-        fc = [k for k in keys if hour(k)[0] == 1]
-        pick = nowc[-1] if nowc else fc[0]
-        print('RTOFS files on', d, len(keys), '-> using', pick)
-        return pick
+        z = sorted(k for k in allk if re.search(r'3dz_f\d{3}_daily_3zuio\.nc$', k))
+        if z:
+            print('using', z[0]); return z[0]
+        dg = sorted(k for k in allk if re.search(r'2ds_f\d{3}_diag\.nc$', k))
+        if dg:
+            print('using (barotropic)', dg[0]); return dg[0]
+        continue
     raise SystemExit('no RTOFS files found')
 
 
@@ -57,8 +52,8 @@ def main():
     from scipy.spatial import cKDTree
     ds = Dataset(path)
     names = list(ds.variables)
-    un = next(n for n in names if n.lower() in ('u_velocity', 'u_barotropic_velocity', 'u'))
-    vn = next(n for n in names if n.lower() in ('v_velocity', 'v_barotropic_velocity', 'v'))
+    print('vars', names); un = next(n for n in names if n.lower() in ('u', 'u_velocity', 'u_barotropic_velocity'))
+    vn = next(n for n in names if n.lower() in ('v', 'v_velocity', 'v_barotropic_velocity'))
     la = np.array(ds.variables['Latitude'][:]); lo = np.array(ds.variables['Longitude'][:])
     def surf(n):
         a = ds.variables[n][:]
