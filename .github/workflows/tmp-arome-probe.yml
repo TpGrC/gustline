@@ -22,14 +22,13 @@ jobs:
           echo KEY $K; curl -s -o f.om "$S/$K"; ls -l f.om
           python - <<'PY'
           import omfiles, numpy as np
-          print(omfiles.__version__ if hasattr(omfiles,'__version__') else '')
-          print([x for x in dir(omfiles) if not x.startswith('_')])
-          r = omfiles.OmFileReader('f.om') if hasattr(omfiles,'OmFileReader') else None
-          def walk(n, d=0):
-              try:
-                  print(' '*d, n.name, getattr(n,'shape',None), getattr(n,'dtype',None), n.num_children if hasattr(n,'num_children') else '')
-              except Exception as e: print('ERR',e)
-              for i in range(getattr(n,'num_children',0) or 0):
-                  walk(n.get_child_by_index(i), d+2)
-          walk(r)
+          r = omfiles.OmFileReader('f.om')
+          for i in range(r.num_children):
+              c = r.get_child_by_index(i)
+              if 'hPa' in c.name: continue
+              a = c[:] if c.shape else None
+              u = c.get_child_by_index(0)[()] if c.num_children else ''
+              if a is not None:
+                  print(c.name, u, a.shape, 'row0 mean', np.nanmean(a[0]), 'rowlast mean', np.nanmean(a[-1]), 'min', np.nanmin(a), 'max', np.nanmax(a), 'nan', int(np.isnan(a).sum()))
+              else: print(c.name, u)
           PY
