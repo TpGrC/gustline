@@ -1121,7 +1121,7 @@ function renderPanel(d){
   g+=`<polyline points="${temps.map((v,i)=>`${i*cw+cw/2},${ty(v)}`).join(' ')}" fill="none" stroke="#ffb35c" stroke-width="2" stroke-linejoin="round"/></svg>`;
   const days=dy.time.map((x,i)=>`<div><div>${i===0?t('today'):new Date(x+'T12:00').toLocaleDateString(LOC(),{weekday:'short'})}</div>${icon(dy.weather_code[i])}<div class="mx">${fmt('temp',dy.temperature_2m_max[i],false)}°</div><div class="mn">${fmt('temp',dy.temperature_2m_min[i],false)}°</div><div class="r">${dy.precipitation_sum[i]>=0.1?dy.precipitation_sum[i].toFixed(1):''}</div></div>`).join('');
   const isFav=S.favs.some(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01),sea=d._sea,hm=x=>x?x.slice(11,16):'–';
-  p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
+  p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav" data-sharept title="Share" aria-label="Share">⤴</button><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
   <div class="now">${icon(c.weather_code,c.is_day)}<div><div class="big">${fmt('temp',c.temperature_2m,false)}°</div><div>${DESC(c.weather_code)} · ${t('feels')} ${fmt('temp',c.apparent_temperature,false)}°</div></div></div>
   ${daySummary(d)}${d._conf?confHTML(d._conf.filter(x=>x&&x.t>=c.time.slice(0,10))):''}${nowcast(d)}
   <div class="stats">
@@ -1148,7 +1148,7 @@ function renderPanel(d){
   <div class="src">MET Norway · <a href="https://www.met.no/en" target="_blank" rel="noopener">met.no</a> (CC BY 4.0)${d._long?` · ${t('days1115')} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)`:''}</div>`;
 }
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
-$('panel').addEventListener('click',e=>{if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
+$('panel').addEventListener('click',e=>{if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
   if(e.target.closest('[data-alopen]')&&S.last){S.alOpen=true;renderPanel(S.last);return;}
   const adb=e.target.closest('[data-aldir]');if(adb){adb.classList.toggle('on');return;}
@@ -1771,8 +1771,8 @@ function showList(items,head){
   box.style.display='block';
 }
 function showSaved(){const f=S.favs.map(x=>({name:'★ '+x.n,sub:`${x.lat.toFixed(2)}°, ${x.lon.toFixed(2)}°`,lat:x.lat,lon:x.lon,n:x.n})),r=recent().filter(x=>!S.favs.some(f=>f.n===x.n));
-  if(!f.length&&!r.length){$('results').style.display='none';return;}
-  showList([...f,...r.map(x=>({name:x.n,sub:x.sub,lat:x.lat,lon:x.lon,n:x.n}))],f.length?t('favs'):t('recent'));}
+  const q=quickSpots();
+  showList([...f,...r.slice(0,5).map(x=>({name:x.n,sub:x.sub,lat:x.lat,lon:x.lon,n:x.n})),...q],f.length?t('favs'):r.length?t('recent'):(LANG==='el'?'🌊 Δημοφιλή spots':'🌊 Popular spots'));}
 async function runSearch(q){
   if(qCtl)qCtl.abort();qCtl=new AbortController();const sig=qCtl.signal;
   const ll=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/);
@@ -1999,6 +1999,15 @@ map.on('moveend',saveHash);
 $('shareBtn').onclick=async()=>{saveHash();const url=location.href;
   try{if(window.WindrovaApp){WindrovaApp.share(t('tagline'),url);return;}if(navigator.share){await navigator.share({title:'Windrova',text:t('tagline'),url});return;}await navigator.clipboard.writeText(url);toast(t('copied'));}catch(e){}};
 
+async function sharePoint(d){const nm=String(d._name||'').split(',')[0];
+  const url=`${RELAY}/s?lat=${d._lat.toFixed(3)}&lon=${wrapLon(d._lon).toFixed(3)}&z=${Math.max(9,Math.round(map.getZoom()))}&l=${encodeURIComponent(S.layer||'wind')}&n=${encodeURIComponent(nm)}`;
+  const txt=(LANG==='el'?'Ο καιρός στο ':'Weather in ')+nm+' · Windrova';
+  try{if(window.WindrovaApp){WindrovaApp.share(txt,url);return;}if(navigator.share){await navigator.share({title:txt,url});return;}await navigator.clipboard.writeText(url);toast(t('copied'));}catch(e){}}
+/* ---------- quick spots ---------- */
+const QS=[['🇬🇷','Κορινθιακός κόλπος','Corinthian Gulf',38.10,22.70],['🇬🇷','Λούτσα','Loutsa',37.97,24.01],['🇬🇷','Πούντα, Πάρος','Pounda, Paros',37.03,25.11],['🇬🇷','Βασιλική, Λευκάδα','Vasiliki, Lefkada',38.62,20.60],['🇬🇷','Μικρή Βίγλα, Νάξος','Mikri Vigla, Naxos',37.01,25.38],['🇬🇷','Πρασονήσι, Ρόδος','Prasonisi, Rhodes',35.88,27.77],
+ ['🇪🇸','Tarifa','Tarifa',36.01,-5.60],['🇺🇸','Maui (Kanaha)','Maui (Kanaha)',20.90,-156.43],['🇿🇦','Cape Town (Blouberg)','Cape Town (Blouberg)',-33.80,18.46],['🇺🇸','Hood River','Hood River',45.71,-121.51],['🇫🇷','Leucate','Leucate',42.91,3.05],['🇪🇸','Fuerteventura (Sotavento)','Fuerteventura (Sotavento)',28.14,-14.23],['🇩🇪','Sylt','Sylt',54.90,8.30],['🇧🇷','Jericoacoara','Jericoacoara',-2.80,-40.51]];
+function quickSpots(){const gr=QS.filter(x=>x[0]==='🇬🇷'),w=QS.filter(x=>x[0]!=='🇬🇷'),o=LANG==='el'?[...gr,...w]:[...w,...gr];
+  return o.map(x=>({name:x[0]+' '+(LANG==='el'?x[1]:x[2]),sub:LANG==='el'?'Δημοφιλές spot':'Popular wind spot',lat:x[3],lon:x[4],n:LANG==='el'?x[1]:x[2]}));}
 /* ---------- installable app ---------- */
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});

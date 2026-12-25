@@ -7,6 +7,31 @@ export { Business };
 const ALLOW = ['https://windrova.com', 'https://www.windrova.com', 'http://127.0.0.1:8799'];
 const UA = 'Windrova/2.3 (+https://windrova.com; github.com/TpGrC/gustline)';
 
+// Share links with a weather preview: /s?lat=..&lon=..&z=..&l=..&n=Name -> OG tags (WhatsApp/Viber/Telegram/X) then opens the map
+async function shareCard(url) {
+  const lat = num(url.searchParams.get('lat'), -90, 90), lon = num(url.searchParams.get('lon'), -180, 180);
+  if (lat === null || lon === null) return Response.redirect('https://windrova.com/', 302);
+  const z = Math.max(2, Math.min(14, parseInt(url.searchParams.get('z')) || 9)), l = (url.searchParams.get('l') || 'wind').replace(/[^a-z0-9_]/gi, '').slice(0, 12);
+  const name = (url.searchParams.get('n') || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`).slice(0, 60);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const target = `https://windrova.com/#${lat.toFixed(3)},${lon.toFixed(3)},${z},${l}`;
+  let desc = 'Live wind, rain and temperature map. Free, no login, no ads.';
+  try {
+    const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, { headers: { 'User-Agent': 'windrova.com contact halewoodsystems@gmail.com' }, cf: { cacheTtl: 900, cacheEverything: true } });
+    const ts = (await r.json()).properties.timeseries, d = ts[0].data.instant.details, dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const kt = v => Math.round(v * 1.94384), dn = a => dirs[Math.round(a / 45) % 8];
+    let rain = 0, wmax = 0; for (const x of ts.slice(0, 24)) { const n1 = x.data.next_1_hours; if (n1) rain += n1.details.precipitation_amount || 0; wmax = Math.max(wmax, x.data.instant.details.wind_speed); }
+    desc = `Now ${Math.round(d.air_temperature)}°C, wind ${kt(d.wind_speed)} kt ${dn(d.wind_from_direction)}. Next 24 h: up to ${kt(wmax)} kt, ${rain >= 0.2 ? rain.toFixed(1) + ' mm rain' : 'dry'}.`;
+  } catch (e) {}
+  const title = `Weather in ${name} | Windrova`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(target)}"><meta property="og:image" content="https://windrova.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="https://windrova.com/og-image.png">
+<meta http-equiv="refresh" content="0;url=${esc(target)}"><link rel="canonical" href="${esc(target)}"></head><body style="background:#0d1117;color:#fff;font-family:sans-serif"><p><a style="color:#4da3ff" href="${esc(target)}">Open ${esc(name)} on Windrova</a></p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
+}
+
 function cors(req, res) {
   const o = req.headers.get('Origin') || '';
   const h = new Headers(res.headers);
@@ -835,6 +860,7 @@ export default {
 
     if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/metar') return metars(req, ctx);
+    if (url.pathname === '/s') return shareCard(url);
     if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
     if (url.pathname === '/reports') {
       if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
