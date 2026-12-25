@@ -76,9 +76,24 @@ def build(rt, steps):
     ny, nx = sub.shape
     grid = {'lon0': round(float(LON0 + c0 * D), 4), 'lat0': round(float(LAT0S + (r1 - 1) * D), 4), 'd': D, 'nx': int(nx), 'ny': int(ny)}
     empty = {}
-    nanmap = ~sub[::-1]
-    for i in range(0, ny, 90):
-        g.LOG('  nan row', i, ''.join('#' if nanmap[i:i + 90, j:j + 40].mean() > .5 else '.' for j in range(0, nx, 40)))
+    # AROME's domain is a trapezoid inside the lat/lon box: give the map straight left/right edges
+    # (grid columns at the top and bottom row, north row first) so it draws nothing outside the model
+    fl = sub[::-1]
+    jj = np.arange(ny)
+    left = np.array([np.argmax(r) if r.any() else nx for r in fl], float)
+    right = np.array([nx - 1 - np.argmax(r[::-1]) if r.any() else -1 for r in fl], float)
+    ok = (left < nx) & (right >= 0)
+    t = jj / max(ny - 1, 1)
+    def edge(v, inward):
+        a, b = np.polyfit(t[ok], v[ok], 1)
+        line = a * t + b
+        off = (v[ok] - line[ok]).max() if inward > 0 else (v[ok] - line[ok]).min()
+        line = line + off
+        return float(line[0]), float(line[-1])
+    lt, lb = edge(left, 1)
+    rt, rb = edge(right, -1)
+    grid['cut'] = [round(lt + 1, 1), round(lb + 1, 1), round(rt - 1, 1), round(rb - 1, 1)]
+    g.LOG('AROME domain edges (columns top/bottom)', grid['cut'])
     g.LOG('AROME grid', grid, 'data cells', round(float(sub.mean()) * 100, 1), '%')
     for s in steps:
         for k in VARS:
