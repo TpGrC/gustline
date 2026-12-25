@@ -47,3 +47,11 @@ class_name = "Business"
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["Business"]
+
+[[durable_objects.bindings]]
+name = "REPORTS"
+class_name = "Reports"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Reports"]

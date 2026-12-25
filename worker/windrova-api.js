@@ -583,6 +583,33 @@ async function wrVerify(key) {
   const j = await r.json().catch(() => ({})), p = j.purchase || {};
   return { ok: !!j.success, email: normEmail(p.email), active: !!(j.success && !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at) };
 }
+// ---- live user weather reports (Waze-style), fixed types only, no free text ----
+const RTYPES = ['sun','cloud','rain','heavyrain','hail','snow','fog','storm','calm','wind','strongwind','thermal','flood','waves'];
+export class Reports {
+  constructor(ctx, env) { this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS r(id INTEGER PRIMARY KEY AUTOINCREMENT, lat REAL, lon REAL, ty TEXT, kt INTEGER, at INTEGER);
+      CREATE INDEX IF NOT EXISTS r_at ON r(at);
+      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);`); }
+  limit(k, max, win) { const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
+    if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
+    if (r.n >= max) return false; this.sql.exec('UPDATE rl SET n=n+1 WHERE k=?', k); return true; }
+  async fetch(req) {
+    const u = new URL(req.url), now = Date.now(), json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    this.sql.exec('DELETE FROM r WHERE at<?', now - 6 * 3600e3);
+    if (req.method === 'POST') {
+      const b = await req.json().catch(() => ({})), ip = req.headers.get('x-ip') || '?';
+      const lat = +b.lat, lon = +b.lon, ty = String(b.ty || ''), kt = b.kt == null || b.kt === '' ? null : Math.round(+b.kt);
+      if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !RTYPES.includes(ty) || (kt != null && !(kt >= 0 && kt <= 120))) return json({ ok: false }, 400);
+      if (!this.limit('m:' + ip, 1, 90e3) || !this.limit('d:' + ip, 15, 864e5) || !this.limit('all', 3000, 3600e3)) return json({ ok: false, limit: true }, 429);
+      this.sql.exec('INSERT INTO r(lat,lon,ty,kt,at) VALUES(?,?,?,?,?)', Math.round(lat * 1000) / 1000, Math.round(lon * 1000) / 1000, ty, kt, now);
+      return json({ ok: true });
+    }
+    const bb = (u.searchParams.get('bbox') || '-180,-90,180,90').split(',').map(Number);
+    const rows = this.sql.exec('SELECT lat,lon,ty,kt,at FROM r WHERE at>? AND lon>=? AND lat>=? AND lon<=? AND lat<=? ORDER BY at DESC LIMIT 500', now - 3 * 3600e3, bb[0], bb[1], bb[2], bb[3]).toArray();
+    return json({ r: rows.map(x => [x.lat, x.lon, x.ty, x.kt, x.at]) });
+  }
+}
+
 export class Accounts {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS acct(email TEXT PRIMARY KEY, lkey TEXT, at INTEGER);
@@ -723,6 +750,12 @@ export default {
 
     if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/metar') return metars(req, ctx);
+    if (url.pathname === '/reports') {
+      if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
+      const stub = env.REPORTS.get(env.REPORTS.idFromName('global'));
+      const r = await stub.fetch(new Request('https://do/reports' + url.search, { method: req.method === 'POST' ? 'POST' : 'GET', headers: { 'x-ip': req.headers.get('CF-Connecting-IP') || '?' }, body: req.method === 'POST' ? await req.text() : undefined }));
+      return cors(req, new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
+    }
     if (url.pathname === '/met') {
       const lat = num(url.searchParams.get('lat'), -90, 90), lon = num(url.searchParams.get('lon'), -180, 180);
       if (lat === null || lon === null) return new Response('bad lat/lon', { status: 400 });
