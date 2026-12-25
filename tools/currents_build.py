@@ -22,19 +22,20 @@ def get(url, timeout=60):
 
 
 def find_file():
+    """Newest global current file (3-D surface currents if offered, else depth-averaged barotropic currents). List by prefix: a plain listing of the day stops at 1,000 keys."""
     today = dt.datetime.now(dt.timezone.utc).date()
     for back in range(0, 3):
         d = (today - dt.timedelta(days=back)).strftime('%Y%m%d')
-        xml = get(f'{BUCKET}/?list-type=2&prefix=rtofs.{d}/').decode()
-        allk = re.findall(r'<Key>([^<]+)</Key>', xml)
-        print(d, 'keys', len(allk), [k for k in allk if '2ds' in k][:12] or allk[:12])
-        z = sorted(k for k in allk if re.search(r'3dz_f\d{3}_daily_3zuio\.nc$', k))
+        def keys(pre):
+            xml = get(f'{BUCKET}/?list-type=2&prefix=rtofs.{d}/{pre}').decode()
+            return sorted(re.findall(r'<Key>([^<]+)</Key>', xml))
+        z = [k for k in keys('rtofs_glo_3dz_f') if re.search(r'3dz_f\d{3}_daily_3zuio\.nc$', k)]
         if z:
             print('using', z[0]); return z[0]
-        dg = sorted(k for k in allk if re.search(r'2ds_f\d{3}_diag\.nc$', k))
+        dg = [k for k in keys('rtofs_glo_2ds_f00') if re.search(r'2ds_f\d{3}_diag\.nc$', k)]
+        print(d, 'diag files', len(dg))
         if dg:
             print('using (barotropic)', dg[0]); return dg[0]
-        continue
     raise SystemExit('no RTOFS files found')
 
 

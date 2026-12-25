@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, temperature, waves and dozens more layers, 10-day forecasts from 4 models (ECMWF, GFS, ICON, GEM), live airport stations, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, waves, sea currents and dozens more layers, 10-day forecasts from 4 models (ECMWF, GFS, ICON, GEM), live airport stations, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -507,7 +507,7 @@ const map=L.map('map',{zoomControl:false,zoomSnap:0.25,minZoom:fitZoom(),maxZoom
   .setView(...(()=>{const h=location.hash.slice(1).split(',').map(Number);return h.length>=3&&h.slice(0,3).every(isFinite)?[[h[0],h[1]],h[2]]:[store.get('view',[38,22])||[38,22],store.get('zoom',mobile()?3:4)];})());
 map.getContainer().style.background='#1d232b';   // sea
 addEventListener('resize',()=>{map.setMinZoom(fitZoom());if(map.getZoom()<fitZoom())map.setZoom(fitZoom());});
-map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('<b>Windrova</b> by <a href="https://www.youtube.com/@HalewoodSystems" target="_blank" rel="noopener">Halewood Systems</a> · Models: NOAA GFS, ECMWF (CC BY 4.0) · Forecast: MET Norway (CC BY 4.0) · Places: GeoNames, © OpenStreetMap · Map: Natural Earth · <a href="/weather/">Cities</a>');
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('<b>Windrova</b> by <a href="https://www.youtube.com/@HalewoodSystems" target="_blank" rel="noopener">Halewood Systems</a> · Models: NOAA GFS, ECMWF (CC BY 4.0) · Sea currents: NOAA RTOFS · Forecast: MET Norway (CC BY 4.0) · Places: GeoNames, © OpenStreetMap · Map: Natural Earth · <a href="/weather/">Cities</a>');
 const pane=(n,z,blend)=>{const p=map.createPane(n);p.style.zIndex=z;p.style.pointerEvents='none';if(blend&&!TABLET)p.style.mixBlendMode=blend;return p;};
 pane('land',200);pane('photo',210);pane('wx',350);pane('sea',360);pane('relief',380,'multiply');pane('lines',420);pane('flow',430);pane('labels',450);pane('storms',460).style.pointerEvents='auto';
 const lineRenderer=L.canvas({pane:'lines',padding:0.15});
@@ -935,7 +935,7 @@ function drawLegend(){
   const L=EL(),[u,f]=unitOf(L.kind),st=L.stops;
   const grad=st.map(s=>{const a=(s[4]??L.a)/255;return `rgba(${s[1]},${s[2]},${s[3]},${Math.max(a,.35)}) ${((s[0]-L.min)/(L.max-L.min)*100).toFixed(1)}%`;}).join(',');
   const picks=[0,Math.floor(st.length/4),Math.floor(st.length/2),Math.floor(st.length*3/4),st.length-1];
-  $('legend').innerHTML=`<span>${u}</span><div><div class="bar" style="background:linear-gradient(90deg,${grad})"></div><div class="lab">${picks.map(i=>`<span>${L.kind==='rain'?f(st[i][0]):Math.round(f(st[i][0]))}</span>`).join('')}</div></div>`;
+  $('legend').innerHTML=`<span>${u}</span><div><div class="bar" style="background:linear-gradient(90deg,${grad})"></div><div class="lab">${picks.map(i=>`<span>${L.kind==='rain'?f(st[i][0]):L.kind==='cur'?+Math.max(0,f(st[i][0])).toFixed(1):Math.round(f(st[i][0]))}</span>`).join('')}</div></div>`;
 }
 $('legend').addEventListener('click',()=>{const k=LAYERS[S.layer].kind;if(!UNITS[k]||UNITS[k].length<2)return;S.unit[k]=((S.unit[k]||0)+1)%UNITS[k].length;store.set('unit',S.unit);drawLegend();drawCities();if(S.last)renderPanel(S.last);});
 
