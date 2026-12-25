@@ -82,17 +82,19 @@ def build(rt, steps):
     jj = np.arange(ny)
     left = np.array([np.argmax(r) if r.any() else nx for r in fl], float)
     right = np.array([nx - 1 - np.argmax(r[::-1]) if r.any() else -1 for r in fl], float)
-    ok = (left < nx) & (right >= 0)
-    t = jj / max(ny - 1, 1)
+    wid = right - left
+    ok = (left < nx) & (right >= 0) & (wid >= 0.8 * np.median(wid))
+    tt = jj / max(ny - 1, 1)
     def edge(v, inward):
-        a, b = np.polyfit(t[ok], v[ok], 1)
-        line = a * t + b
+        a, b = np.polyfit(tt[ok], v[ok], 1)
+        line = a * tt + b
         off = (v[ok] - line[ok]).max() if inward > 0 else (v[ok] - line[ok]).min()
         line = line + off
         return float(line[0]), float(line[-1])
-    lt, lb = edge(left, 1)
-    rt, rb = edge(right, -1)
-    grid['cut'] = [round(lt + 1, 1), round(lb + 1, 1), round(rt - 1, 1), round(rb - 1, 1)]
+    e_lt, e_lb = edge(left, 1)
+    e_rt, e_rb = edge(right, -1)
+    grid['cut'] = [round(e_lt + 1, 1), round(e_lb + 1, 1), round(e_rt - 1, 1), round(e_rb - 1, 1)]
+    g.LOG('AROME rows used for the edges', int(ok.sum()), 'of', ny, 'left', left[::120].tolist(), 'right', right[::120].tolist())
     g.LOG('AROME domain edges (columns top/bottom)', grid['cut'])
     g.LOG('AROME grid', grid, 'data cells', round(float(sub.mean()) * 100, 1), '%')
     for s in steps:
