@@ -30,8 +30,8 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [ ] Embeds page /embed/ showing the free widget in several styles with copy-paste code (for news sites, marinas, hotels, schools); link it from the footer and the Business page
 - [ ] Activity profiles (kitesurf, windsurf, sailing, fishing boat, cycling, hiking, paragliding, spraying/farming, solar PV) with preset good/ok/bad limits, beginner vs advanced; colour every hour green/yellow/red for the chosen activity
 - [ ] Smart alerts v2: several conditions together (wind range + direction + no rain + temp), time windows (weekends only, 17:00-20:00), and "forecast changed" alerts for a saved event (e.g. rain chance up 40% since yesterday); Telegram bot as an extra channel
-- [ ] Farming tool: best spraying window next 48 h (wind < 15 km/h, no rain 6 h, humidity, temp) + frost warnings for a saved field
-- [ ] Solar PV tool: daily expected kWh for a saved system (size, tilt, direction) from forecast radiation and cloud
+- [x] Farming tool: best spraying window next 48 h (wind < 15 km/h, no rain 6 h, humidity, temp) + frost warnings for a saved field (2026-12-26: point panel Tools > Spraying & frost: windows per day where wind 3-15 km/h, gusts <25, 5-27C, RH>=40, no rain next 6 h; frost risk/frost for next 4 days; Open-Meteo; en+el; Playwright-tested locally with mocked data)
+- [x] Solar PV tool: daily expected kWh for a saved system (size, tilt, direction) from forecast radiation and cloud (2026-12-26: Tools > Solar panels: kWp/tilt/facing saved in the browser, Open-Meteo global_tilted_irradiance, kWh per day with bars, 15% losses; 3 days free, 7 Premium; en+el; Playwright-tested locally)
 - [ ] Sea route planner: start, end, boat speed and departure time; wind/waves you meet at each point of the route at the hour you pass it
 - [ ] Live user reports on the map ("thermal 16 kt", "hail", "fog"), short-lived, no account needed, rate-limited, with moderation (no photos at first)
 - [ ] Local SEO pages for every beach, port, mountain and village ("Weather & wind <place> live"): fast static pages from the spot list, in sitemap
