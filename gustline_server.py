@@ -207,6 +207,8 @@ def build(run):
     LOG('Building GFS run', run)
     from concurrent.futures import ThreadPoolExecutor
 
+    rq = {}
+
     def one_step(s):
         try:
             f = fetch_aws(run, s, 'atmos', IDX_ATMOS)
@@ -224,16 +226,30 @@ def build(run):
             if img.shape != (NY, NX):
                 raise RuntimeError(f'unexpected grid {name} {img.shape}')
             png_gray(os.path.join(tmp_dir, f'{name}_{s:03d}.png'), img)
+            if name == 'r':
+                rq[s] = img
         LOG(f'  step f{s:03d} ok via {src} ({", ".join(sorted(f))})')
 
     with ThreadPoolExecutor(6) as ex:
         list(ex.map(one_step, STEPS))
+    # accumulated rain since the forecast start (mm), sqrt-encoded up to 400 mm -> ra_XXX.png
+    try:
+        tot = np.zeros((NY, NX), np.float64); prev = None
+        for s in STEPS:
+            q = rq.get(s)
+            if prev is not None and q is not None:
+                tot += (q.astype(np.float64) / 255 * 8) ** 2 * (s - prev)
+            prev = s
+            png_gray(os.path.join(tmp_dir, f'ra_{s:03d}.png'), np.round(np.sqrt(np.clip(tot, 0, 400)) / 20 * 255).astype(np.uint8))
+        has_ra = True
+    except Exception as e:
+        LOG('  rain accumulation failed', e); has_ra = False
     shutil.rmtree(out_dir, ignore_errors=True)
     os.replace(tmp_dir, out_dir)
     run_time = dt.datetime.strptime(run, '%Y%m%d%H').replace(tzinfo=dt.timezone.utc)
     meta = {'run': run, 'runTime': int(run_time.timestamp()), 'steps': STEPS, 'nx': NX, 'ny': NY,
             'model': 'GFS 0.5°', 'path': f'data/{run}/', 'ranges': RANGES, 'rain': 'sqrt8', 'snow': 'sqrt2',
-            'vars': sorted(ALLVARS), 'waves': True}
+            'vars': sorted(ALLVARS + (['ra'] if has_ra else [])), 'waves': True}
     tmpm = os.path.join(DATA, 'latest.json.tmp')
     with open(tmpm, 'w') as fh:
         json.dump(meta, fh)
