@@ -25,8 +25,10 @@ def find_file():
     today = dt.datetime.now(dt.timezone.utc).date()
     for back in range(0, 3):
         d = (today - dt.timedelta(days=back)).strftime('%Y%m%d')
-        xml = get(f'{BUCKET}/?list-type=2&prefix=rtofs.{d}/rtofs_glo_2ds_').decode()
-        keys = re.findall(r'<Key>([^<]+_prog\.nc)</Key>', xml)
+        xml = get(f'{BUCKET}/?list-type=2&prefix=rtofs.{d}/').decode()
+        allk = re.findall(r'<Key>([^<]+)</Key>', xml)
+        print(d, 'keys', len(allk), [k for k in allk if '2ds' in k][:12] or allk[:12])
+        keys = [k for k in allk if re.search(r'2ds.*prog.*\.nc$', k)]
         if not keys:
             continue
         def hour(k):
