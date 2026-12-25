@@ -1,0 +1,22 @@
+name: tmp AROME probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmp-arome-probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q eccodes numpy
+          echo DATAGOUV; curl -s "https://www.data.gouv.fr/api/1/datasets/?q=arome&organization=534fff5ea3a7292c64a77ed4&page_size=10" | python -c "import json,sys;d=json.load(sys.stdin);[print(x['id'],x['slug'],x['title']) for x in d.get('data',[])]" || true
+          curl -s "https://www.data.gouv.fr/api/1/datasets/?q=prevision%20numerique%20du%20temps&page_size=10" | python -c "import json,sys;d=json.load(sys.stdin);[print(x['id'],x['slug'],x['title'],x.get('license')) for x in d.get('data',[])]" || true
+          D=$(date -u +%Y-%m-%d)
+          for H in 00 03 06 09 12; do
+            for R in 0025 001; do
+              U="https://object.data.gouv.fr/meteofrance-pnt/pnt/${D}T${H}:00:00Z/arome/${R}/SP1/arome__${R}__SP1__00H__${D}T${H}:00:00Z.grib2"
+              echo $H $R $(curl -s -o /dev/null -w "%{http_code} %{size_download}" -r 0-100 "$U")
+            done
+          done
+          curl -s "https://object.data.gouv.fr/meteofrance-pnt?prefix=pnt/${D}T00:00:00Z/arome/0025/&max-keys=60" | grep -o '<Key>[^<]*</Key>' | head -60
+          curl -s "https://object.data.gouv.fr/meteofrance-pnt?prefix=pnt/&delimiter=/&max-keys=20" | head -c 1500; echo
