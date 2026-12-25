@@ -1082,7 +1082,7 @@ const DESC=c=>t(c===0?'clear':c<=2?'partly':c===3?'overcast':c<=48?'fog':c<=57?'
 /* ---------- point forecast ---------- */
 let marker=null,fcCtl;
 async function openForecast(lat,lon,name){
-  lon=wrapLon(lon);S.rptOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
+  lon=wrapLon(lon);S.rptOpen=false;S.alOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
   marker=L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,fillColor:'#0d1117',fillOpacity:1}).addTo(map);
   const p=$('panel');p.classList.add('show');
   p.innerHTML=`<div class="ph"><div><h2>${name||t('loading')}</h2><small>${lat.toFixed(2)}°, ${lon.toFixed(2)}°</small></div><button class="x" data-close aria-label="${t('close')}">×</button></div><div style="display:flex;gap:10px;align-items:center;margin-top:16px"><div class="spin"></div>${t('loading')}</div>`;
@@ -1100,6 +1100,7 @@ async function openForecast(lat,lon,name){
   }catch(err){if(err.name==='AbortError')return;p.innerHTML=`<div class="ph"><div><h2>${t('forecastErr')}</h2></div><button class="x" data-close>×</button></div>`;}
 }
 function renderPanel(d){
+  if(S.alOpen&&$('alEmail'))try{store.set('alert',alertDraft());}catch(e){}
   const c=d.current,h=d.hourly,dy=d.daily,p=$('panel');
   let start=h.time.findIndex(x=>x>=c.time.slice(0,13));if(start<0)start=0;
   const N=Math.min(48,h.time.length-start),cw=36,ch=186,temps=h.temperature_2m.slice(start,start+N),rains=h.precipitation.slice(start,start+N);
@@ -1138,6 +1139,7 @@ function renderPanel(d){
   ${d._past?pastHTML(d._past):''}
   ${archHTML(d)}
   ${actHTML(d)}
+  ${alertHTML(d)}
   ${reportHTML(d)}
   ${toolsHTML(d)}
   <div class="sec">${t('next48')}</div><div class="hourly">${g}</div>
@@ -1147,6 +1149,9 @@ function renderPanel(d){
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
 $('panel').addEventListener('click',e=>{if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
+  if(e.target.closest('[data-alopen]')&&S.last){S.alOpen=true;renderPanel(S.last);return;}
+  const adb=e.target.closest('[data-aldir]');if(adb){adb.classList.toggle('on');return;}
+  if(e.target.closest('[data-alsend]')&&S.last){sendAlert(S.last);return;}
   if(e.target.closest('[data-rptopen]')&&S.last){S.rptOpen=true;renderPanel(S.last);return;}
   const rb=e.target.closest('[data-rpt]');if(rb&&S.last){sendReport(S.last,rb.dataset.rpt);return;}
   if(e.target.closest('[data-rtnew]')){S.routeTo=null;S.routeRes=null;S.routeMode=true;if(routeL)routeL.remove();renderPanel(S.last);return;}
@@ -1436,6 +1441,31 @@ async function sendReport(d,ty){
     if(r.status===429)toast(el?'Περίμενε λίγο πριν στείλεις νέα αναφορά.':'Please wait a bit before sending another report.');
     else if(r.ok){toast(el?'Ευχαριστούμε! Η αναφορά σου φαίνεται στον χάρτη.':'Thanks! Your report is on the map.');S.rptOpen=false;renderPanel(d);if(!S.rpt)setOv('rptBtn');else drawReports();drawRail&&drawRail();}
     else toast(t('netErr'));}catch(e){toast(t('netErr'));}
+}
+/* ---------- spot alerts (email, double opt-in) ---------- */
+function alertHTML(d){
+  const el=LANG==='el';
+  if(!S.alOpen)return`<div class="achips"><button data-alopen>🔔 ${el?'Ειδοποίησέ με όταν έχει τον καιρό που θέλω εδώ':'Alert me when this place gets the weather I want'}</button></div>`;
+  const a=store.get('alert',{email:'',wmin:15,wmax:30,dirs:[],norain:true,tmin:'',days:'all',h1:9,h2:19}),D=el?['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']:['N','NE','E','SE','S','SW','W','NW'];
+  return`<div class="sec">🔔 ${el?'Ειδοποίηση για':'Alert for'} ${d._name}</div>
+  <div class="pvin"><label>${el?'Άνεμος από':'Wind from'} <input id="alWmin" type="number" min="0" max="80" value="${a.wmin}"></label><label>${el?'έως':'to'} <input id="alWmax" type="number" min="0" max="100" value="${a.wmax}"></label><span style="align-self:center">${el?'κόμβους':'knots'}</span></div>
+  <div class="achips">${D.map((x,i)=>`<button data-aldir="${i}" class="${a.dirs.includes(i)?'on':''}">${x}</button>`).join('')}</div><small style="color:var(--dim)">${el?'Κατεύθυνση ανέμου (καμία = όλες)':'Wind direction (none = any)'}</small>
+  <div class="pvin"><label><input id="alNorain" type="checkbox" style="width:auto" ${a.norain?'checked':''}> ${el?'Χωρίς βροχή':'No rain'}</label><label>${el?'Θερμ. τουλάχιστον':'Temp at least'} °C <input id="alTmin" type="number" value="${a.tmin}"></label></div>
+  <div class="pvin"><label>${el?'Μέρες':'Days'} <select id="alDays" style="width:auto"><option value="all" ${a.days==='all'?'selected':''}>${el?'Όλες':'Every day'}</option><option value="we" ${a.days==='we'?'selected':''}>${el?'Σαββατοκύριακα':'Weekends'}</option><option value="wd" ${a.days==='wd'?'selected':''}>${el?'Καθημερινές':'Weekdays'}</option></select></label><label>${el?'Ώρες':'Hours'} <input id="alH1" type="number" min="0" max="23" value="${a.h1}"></label><label>– <input id="alH2" type="number" min="0" max="23" value="${a.h2}"></label></div>
+  <div class="pvin"><label style="flex:1">Email <input id="alEmail" type="email" style="width:100%" value="${a.email}" placeholder="you@example.com"></label></div>
+  <div class="achips"><button data-alsend class="on">${el?'Ενεργοποίηση ειδοποίησης':'Turn on alert'}</button></div>
+  <small style="color:var(--dim)">${el?'Ελέγχουμε την πρόγνωση κάθε 3 ώρες για τις επόμενες 3 μέρες και σου στέλνουμε email μία φορά ανά μέρα που ταιριάζει. Έως 3 ειδοποιήσεις ανά email, δωρεάν.':'We check the forecast every 3 hours for the next 3 days and email you once per matching day. Up to 3 alerts per email, free.'}</small>`;
+}
+function alertDraft(){const v=id=>$(id).value;return{email:v('alEmail').trim(),wmin:v('alWmin')===''?null:+v('alWmin'),wmax:v('alWmax')===''?null:+v('alWmax'),dirs:[...document.querySelectorAll('[data-aldir].on')].map(b=>+b.dataset.aldir),norain:$('alNorain').checked,tmin:v('alTmin')===''?'':+v('alTmin'),days:v('alDays'),h1:+v('alH1')||0,h2:v('alH2')===''?23:+v('alH2')};}
+async function sendAlert(d){
+  const el=LANG==='el',v=id=>$(id).value,a={email:v('alEmail').trim(),wmin:v('alWmin')===''?null:+v('alWmin'),wmax:v('alWmax')===''?null:+v('alWmax'),dirs:[...document.querySelectorAll('[data-aldir].on')].map(b=>+b.dataset.aldir),norain:$('alNorain').checked,tmin:v('alTmin')===''?'':+v('alTmin'),days:v('alDays'),h1:+v('alH1')||0,h2:v('alH2')===''?23:+v('alH2')};
+  if(!/^\S+@\S+\.\S+$/.test(a.email))return toast(el?'Γράψε ένα σωστό email.':'Enter a valid email.');
+  store.set('alert',a);
+  try{const r=await fetch(RELAY+'/alerts/new',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({email:a.email,lat:d._lat,lon:wrapLon(d._lon),name:d._name,lang:el?'el':'en',c:{wmin:a.wmin,wmax:a.wmax,dirs:a.dirs,norain:a.norain,tmin:a.tmin===''?null:a.tmin,days:a.days,h1:a.h1,h2:a.h2}})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok){S.alOpen=false;renderPanel(d);toast(el?`Σου στείλαμε email στο ${a.email}. Πάτα τον σύνδεσμο για να ενεργοποιηθεί.`:`We emailed ${a.email}. Tap the link to switch the alert on.`);}
+    else toast(j.error==='max'?(el?'Έχεις ήδη 3 ειδοποιήσεις σε αυτό το email.':'You already have 3 alerts on this email.'):j.error==='slow'?(el?'Πολλές προσπάθειες σήμερα. Δοκίμασε αύριο.':'Too many tries today. Try tomorrow.'):t('netErr'));
+  }catch(e){toast(t('netErr'));}
 }
 function nowcast(d){
   const h=d.hourly;if(!h)return'';let st=h.time.findIndex(x=>x>=d.current.time.slice(0,13));if(st<0)st=0;

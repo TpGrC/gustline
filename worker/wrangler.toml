@@ -55,3 +55,11 @@ class_name = "Reports"
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["Reports"]
+
+[[durable_objects.bindings]]
+name = "ALERTS"
+class_name = "Alerts"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["Alerts"]

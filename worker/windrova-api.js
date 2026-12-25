@@ -610,6 +610,91 @@ export class Reports {
   }
 }
 
+// ---- spot weather alerts: double opt-in email, checked every 3 h ----
+export class Alerts {
+  constructor(ctx, env) { this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS a(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, lat REAL, lon REAL, name TEXT, c TEXT, lang TEXT, tok TEXT UNIQUE, ok INTEGER DEFAULT 0, lastk TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);`); }
+  limit(k, max, win) { const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
+    if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
+    if (r.n >= max) return false; this.sql.exec('UPDATE rl SET n=n+1 WHERE k=?', k); return true; }
+  async fetch(req) {
+    const op = new URL(req.url).pathname.split('/').pop(), b = await req.json().catch(() => ({})), now = Date.now();
+    const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    if (op === 'new') {
+      const e = String(b.email || '').trim().toLowerCase();
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e) || !isFinite(+b.lat) || !isFinite(+b.lon)) return json({ ok: false, error: 'bad' }, 400);
+      if (!this.limit('ip:' + (b.ip || '?'), 5, 864e5) || !this.limit('em:' + e, 5, 864e5)) return json({ ok: false, error: 'slow' }, 429);
+      if (this.sql.exec('SELECT COUNT(*) n FROM a WHERE email=? AND ok=1', e).toArray()[0].n >= 3) return json({ ok: false, error: 'max' }, 400);
+      const tok = crypto.randomUUID().replace(/-/g, '');
+      this.sql.exec('INSERT INTO a(email,lat,lon,name,c,lang,tok,at) VALUES(?,?,?,?,?,?,?,?)', e, +(+b.lat).toFixed(3), +(+b.lon).toFixed(3), String(b.name || '').slice(0, 80), JSON.stringify(b.c || {}), b.lang === 'el' ? 'el' : 'en', tok, now);
+      this.sql.exec('DELETE FROM a WHERE ok=0 AND at<?', now - 3 * 864e5);
+      return json({ ok: true, tok, email: e });
+    }
+    if (op === 'confirm') { const r = this.sql.exec('SELECT id FROM a WHERE tok=?', String(b.tok || '')).toArray()[0]; if (!r) return json({ ok: false });
+      this.sql.exec('UPDATE a SET ok=1 WHERE id=?', r.id); return json({ ok: true }); }
+    if (op === 'off') { this.sql.exec('DELETE FROM a WHERE tok=?', String(b.tok || '')); return json({ ok: true }); }
+    if (op === 'list') return json({ a: this.sql.exec('SELECT id,email,lat,lon,name,c,lang,tok,lastk FROM a WHERE ok=1 ORDER BY id LIMIT 500').toArray() });
+    if (op === 'mark') { this.sql.exec('UPDATE a SET lastk=? WHERE id=?', String(b.k), +b.id); return json({ ok: true }); }
+    return json({ ok: false }, 404);
+  }
+}
+const alertDO = (env, op, body) => env.ALERTS.get(env.ALERTS.idFromName('windrova')).fetch('https://al/' + op, { method: 'POST', body: JSON.stringify(body || {}) }).then(r => r.json());
+const AL_TXT = {
+  en: { cs: 'Confirm your Windrova weather alert', ch: 'Tap the link to switch on your weather alert for', cf: 'If you did not ask for this, ignore this email.', as: 'Windrova alert', ah: 'Your conditions are forecast at', off: 'Stop this alert', ok: 'Your alert is on. We will email you when the forecast matches.', gone: 'Your alert is switched off.', bad: 'This link is not valid any more.' },
+  el: { cs: 'Επιβεβαίωσε την ειδοποίηση καιρού Windrova', ch: 'Πάτα τον σύνδεσμο για να ενεργοποιήσεις την ειδοποίηση καιρού για', cf: 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email.', as: 'Ειδοποίηση Windrova', ah: 'Οι συνθήκες σου προβλέπονται στο', off: 'Σταμάτα αυτή την ειδοποίηση', ok: 'Η ειδοποίηση ενεργοποιήθηκε. Θα σου στείλουμε email όταν η πρόγνωση ταιριάζει.', gone: 'Η ειδοποίηση σταμάτησε.', bad: 'Ο σύνδεσμος δεν ισχύει πια.' } };
+async function alertMail(env, to, subject, text) {
+  if (!env.RESEND_KEY) return false;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.RESEND_KEY).trim(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: `Windrova <noreply@${MAIL_DOMAIN}>`, to: [to], subject, text, reply_to: `support@${MAIL_DOMAIN}` }) }).catch(() => null);
+  return !!(r && r.ok);
+}
+const API_BASE = 'https://windrova-api.thomaslipknot1.workers.dev';
+async function alertsApi(req, env, url) {
+  const op = url.pathname.split('/').pop(), page = (msg) => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Windrova</title><body style="font-family:system-ui;background:#0d1117;color:#e6edf3;display:grid;place-items:center;min-height:90vh;text-align:center"><div><h2>🔔 Windrova</h2><p>${msg}</p><p><a style="color:#4c9dff" href="https://windrova.com">windrova.com</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  if (op === 'new') {
+    if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
+    const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); b.ip = req.headers.get('CF-Connecting-IP') || '?';
+    const r = await alertDO(env, 'new', b);
+    if (r.ok) { const T = AL_TXT[b.lang === 'el' ? 'el' : 'en'];
+      const sent = await alertMail(env, r.email, T.cs, `${T.ch} ${String(b.name || '').slice(0, 80)}:\n\n${API_BASE}/alerts/confirm?t=${r.tok}&l=${b.lang === 'el' ? 'el' : 'en'}\n\n${T.cf}\n\nWindrova · Halewood Systems`);
+      return cors(req, new Response(JSON.stringify({ ok: sent }), { headers: { 'Content-Type': 'application/json' } })); }
+    return cors(req, new Response(JSON.stringify(r), { status: r.error === 'slow' ? 429 : 400, headers: { 'Content-Type': 'application/json' } }));
+  }
+  const T = AL_TXT[url.searchParams.get('l') === 'el' ? 'el' : 'en'], tok = url.searchParams.get('t') || '';
+  if (op === 'confirm') { const r = await alertDO(env, 'confirm', { tok }); return page(r.ok ? T.ok : T.bad); }
+  if (op === 'off') { await alertDO(env, 'off', { tok }); return page(T.gone); }
+  return new Response('not found', { status: 404 });
+}
+// c: {wmin,wmax (kt), dirs:[0..7] sectors, norain, tmin (C), days:'all'|'we'|'wd', h1, h2}
+function alertMatch(c, h, i) {
+  const w = h.wind_speed_10m[i], d = h.wind_direction_10m[i], hr = +h.time[i].slice(11, 13), wd = new Date(h.time[i].slice(0, 10) + 'T12:00Z').getUTCDay();
+  if (c.days === 'we' && wd !== 0 && wd !== 6) return false; if (c.days === 'wd' && (wd === 0 || wd === 6)) return false;
+  if (hr < (c.h1 ?? 9) || hr > (c.h2 ?? 19)) return false;
+  if (c.wmin != null && w < c.wmin) return false; if (c.wmax != null && w > c.wmax) return false;
+  if (Array.isArray(c.dirs) && c.dirs.length && !c.dirs.includes(Math.round(((d % 360) + 360) % 360 / 45) % 8)) return false;
+  if (c.norain && h.precipitation[i] >= 0.2) return false; if (c.tmin != null && h.temperature_2m[i] < c.tmin) return false;
+  return true;
+}
+async function alertsCron(env) {
+  const { a } = await alertDO(env, 'list'); if (!a || !a.length) return;
+  for (const al of a.slice(0, 300)) {
+    try {
+      const c = JSON.parse(al.c || '{}');
+      const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${al.lat}&longitude=${al.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,temperature_2m&wind_speed_unit=kn&timezone=auto&forecast_days=4`).then(r => r.json());
+      const h = j.hourly; if (!h) continue; const now = Date.now() + (j.utc_offset_seconds || 0) * 1000, nowS = new Date(now).toISOString().slice(0, 13);
+      let found = null;
+      for (let i = 0; i < h.time.length - 1; i++) { if (h.time[i] < nowS) continue; if (alertMatch(c, h, i) && alertMatch(c, h, i + 1)) { let k = i + 1; while (k + 1 < h.time.length && alertMatch(c, h, k + 1)) k++; found = [i, k]; break; } }
+      if (!found) continue; const key = h.time[found[0]].slice(0, 10); if (al.lastk === key) continue;
+      const T = AL_TXT[al.lang] || AL_TXT.en, [s0, s1] = found, mx = Math.max(...h.wind_speed_10m.slice(s0, s1 + 1)), gx = Math.max(...h.wind_gusts_10m.slice(s0, s1 + 1));
+      const day = new Date(key + 'T12:00Z').toLocaleDateString(al.lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      const ok = await alertMail(env, al.email, `🔔 ${T.as}: ${al.name || ''} · ${day}`,
+        `${T.ah} ${al.name || (al.lat + ', ' + al.lon)}:\n\n${day}, ${h.time[s0].slice(11, 16)}–${h.time[s1].slice(11, 16)}\n${al.lang === 'el' ? 'Άνεμος έως' : 'Wind up to'} ${Math.round(mx)} kt, ${al.lang === 'el' ? 'ριπές' : 'gusts'} ${Math.round(gx)} kt\n\nhttps://windrova.com/#${al.lat},${al.lon},10\n\n${T.off}: ${API_BASE}/alerts/off?t=${al.tok}&l=${al.lang}\n\nWindrova · Halewood Systems`);
+      if (ok) await alertDO(env, 'mark', { id: al.id, k: key });
+    } catch (e) {}
+  }
+}
+
 export class Accounts {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS acct(email TEXT PRIMARY KEY, lkey TEXT, at INTEGER);
@@ -694,7 +779,7 @@ async function gumroadPing(req, env) {   // Gumroad > Settings > Advanced > Ping
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); },
+  async scheduled(event, env, ctx) { { const d = new Date(event.scheduledTime || Date.now()); if (d.getUTCMinutes() < 20 && d.getUTCHours() % 3 === 0) ctx.waitUntil(alertsCron(env).catch(() => {})); } ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); },
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -750,6 +835,7 @@ export default {
 
     if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/metar') return metars(req, ctx);
+    if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
     if (url.pathname === '/reports') {
       if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
       const stub = env.REPORTS.get(env.REPORTS.idFromName('global'));
