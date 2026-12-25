@@ -5,7 +5,7 @@ AWS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com'
 def ready(run):
     d, h = run[:8], run[8:]
     try:
-        with urllib.request.urlopen(f'{AWS}/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2full.0p50.f240.idx', timeout=30) as r:
+        with urllib.request.urlopen(f'{AWS}/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2full.0p50.f384.idx', timeout=30) as r:
             return b':PRMSL:' in r.read()
     except Exception:
         return False
