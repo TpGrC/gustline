@@ -1080,7 +1080,7 @@ const DESC=c=>t(c===0?'clear':c<=2?'partly':c===3?'overcast':c<=48?'fog':c<=57?'
 /* ---------- point forecast ---------- */
 let marker=null,fcCtl;
 async function openForecast(lat,lon,name){
-  lon=wrapLon(lon);if(marker)marker.remove();
+  lon=wrapLon(lon);if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
   marker=L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,fillColor:'#0d1117',fillOpacity:1}).addTo(map);
   const p=$('panel');p.classList.add('show');
   p.innerHTML=`<div class="ph"><div><h2>${name||t('loading')}</h2><small>${lat.toFixed(2)}°, ${lon.toFixed(2)}°</small></div><button class="x" data-close aria-label="${t('close')}">×</button></div><div style="display:flex;gap:10px;align-items:center;margin-top:16px"><div class="spin"></div>${t('loading')}</div>`;
@@ -1144,11 +1144,12 @@ function renderPanel(d){
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
 $('panel').addEventListener('click',e=>{if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
-  const tb=e.target.closest('[data-tool]');if(tb&&S.last){S.tool=S.tool===tb.dataset.tool?'':tb.dataset.tool;renderPanel(S.last);if(S.tool)loadTool(S.last);return;}
+  if(e.target.closest('[data-rtnew]')){S.routeTo=null;S.routeRes=null;S.routeMode=true;if(routeL)routeL.remove();renderPanel(S.last);return;}
+  const tb=e.target.closest('[data-tool]');if(tb&&S.last){S.tool=S.tool===tb.dataset.tool?'':tb.dataset.tool;if(S.tool==='route'){S.routeFrom=[S.last._lat,S.last._lon];S.routeTo=null;S.routeRes=null;S.routeMode=true;}else{S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}renderPanel(S.last);if(S.tool)loadTool(S.last);return;}
   const ab=e.target.closest('[data-act]');if(ab&&S.last){S.act=ab.dataset.act;store.set('act',S.act);renderPanel(S.last);return;}
   if(e.target.closest('[data-cmp]')&&S.last){if(!S.premium)return openPremium();loadCompare(S.last);return;}
   if(e.target.closest('[data-close]'))closePanel();if(e.target.closest('[data-prem]'))openPremium();});
-map.on('click',e=>{$('results').style.display='none';openForecast(e.latlng.lat,e.latlng.lng);});
+map.on('click',e=>{$('results').style.display='none';if(S.routeMode&&S.routeFrom&&S.tool==='route'&&$('panel').classList.contains('show')){S.routeTo=[e.latlng.lat,e.latlng.lng];S.routeMode=false;calcRoute();return;}openForecast(e.latlng.lat,e.latlng.lng);});
 
 /* ---------- tropical storms (GDACS, EU/UN) ---------- */
 const TCOL={Red:'#ff4d4d',Orange:'#ff9f1a',Green:'#3ad07a'};
@@ -1271,7 +1272,7 @@ async function loadArch(d,day){
   d._arch={day,busy:1};renderPanel(d);let h;try{h=await archAt(d._lat,d._lon,day);}catch(e){h={err:1};}
   if(d._arch&&d._arch.day===day){d._arch={day,h};if(S.last===d)renderPanel(d);}
 }
-$('panel').addEventListener('change',e=>{const pi=e.target.closest('[data-pv]');if(pi&&S.last){const pv=store.get('pv',{kw:5,tilt:30,az:0});pv[pi.dataset.pv]=Math.max(0,+pi.value||0);store.set('pv',pv);loadTool(S.last);return;}const i=e.target.closest('[data-arch]');if(i&&S.last){if(!S.premium)return openPremium();loadArch(S.last,i.value);}});
+$('panel').addEventListener('change',e=>{const ri=e.target.closest('[data-rt]');if(ri&&S.last){if(ri.dataset.rt==='kn'){const r=store.get('route',{kn:6});r.kn=Math.max(1,+ri.value||6);store.set('route',r);}else S.routeDep=ri.value;if(S.routeTo)calcRoute();return;}const pi=e.target.closest('[data-pv]');if(pi&&S.last){const pv=store.get('pv',{kw:5,tilt:30,az:0});pv[pi.dataset.pv]=Math.max(0,+pi.value||0);store.set('pv',pv);loadTool(S.last);return;}const i=e.target.closest('[data-arch]');if(i&&S.last){if(!S.premium)return openPremium();loadArch(S.last,i.value);}});
 function pastHTML(D){
   return `<div class="sec">${t('past7')}</div><div class="days">${D.time.map((d,i)=>`<div><span>${new Date(d+'T12:00').toLocaleDateString(LOC(),{weekday:'short'})}</span><div class="mx">${fmt('temp',D.temperature_2m_max[i])}</div><div class="mn">${fmt('temp',D.temperature_2m_min[i])}</div><small style="color:#5ec8ff">${D.precipitation_sum[i]>0.05?D.precipitation_sum[i].toFixed(1)+'mm':'–'}</small></div>`).join('')}</div>`;
 }
@@ -1339,7 +1340,8 @@ function toolsHTML(d){
   if(T==='farm')body=d._farm?farmHTML(d._farm,d.current.time):'<div class="spin"></div>';
   if(T==='solar'){const pv=store.get('pv',{kw:5,tilt:30,az:0});
     body=`<div class="pvin"><label>kWp <input data-pv="kw" type="number" min="0.5" max="1000" step="0.5" value="${pv.kw}"></label><label>${el?'Κλίση':'Tilt'}° <input data-pv="tilt" type="number" min="0" max="90" value="${pv.tilt}"></label><label>${el?'Προσανατ.':'Facing'} <select data-pv="az">${[[0,el?'Νότος':'South'],[-45,el?'ΝΑ':'SE'],[45,el?'ΝΔ':'SW'],[-90,el?'Ανατολή':'East'],[90,el?'Δύση':'West']].map(([v,l])=>`<option value="${v}" ${+pv.az===v?'selected':''}>${l}</option>`).join('')}</select></label></div>`+(d._pv?pvHTML(d._pv,pv):'<div class="spin"></div>');}
-  return`<div class="sec">${el?'Εργαλεία':'Tools'}</div><div class="achips">${b('farm',el?'🚜 Ψεκασμός & παγετός':'🚜 Spraying & frost')}${b('solar',el?'☀️ Φωτοβολταϊκά':'☀️ Solar panels')}</div>${body}`;
+  if(T==='route')body=routeHTML();
+  return`<div class="sec">${el?'Εργαλεία':'Tools'}</div><div class="achips">${b('farm',el?'🚜 Ψεκασμός & παγετός':'🚜 Spraying & frost')}${b('solar',el?'☀️ Φωτοβολταϊκά':'☀️ Solar panels')}${b('route',el?'⛵ Διαδρομή σκάφους':'⛵ Boat route')}</div>${body}`;
 }
 async function loadTool(d){
   const T=S.tool,la=d._lat.toFixed(3),lo=d._lon.toFixed(3);
@@ -1367,6 +1369,38 @@ function pvHTML(j,pv){
   const td=(S.last&&S.last.current.time||'').slice(0,10);h.time.forEach((t2,i)=>{const k=t2.slice(0,10);if(k<td)return;by[k]=(by[k]||0)+(h.global_tilted_irradiance[i]||0)/1000*pv.kw*0.85;});
   const vals=Object.entries(by),mx=Math.max(...vals.map(x=>x[1]),0.1);
   return`<div class="arows">${vals.map(([k,v],i)=>`<div class="arow"><span class="ad">${i===0?t('today'):new Date(k+'T12:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric'})}</span><span class="abar"><i style="width:${Math.max(2,v/mx*100)}%;background:#f2c94c;flex:none"></i></span><span class="at"><b>${v.toFixed(1)} kWh</b></span></div>`).join('')}</div><small style="color:var(--dim)">${el?'Εκτίμηση από την ηλιακή ακτινοβολία της πρόγνωσης (απώλειες 15%).':'Estimate from forecast sunlight on your panels (15% losses).'}</small>`;
+}
+/* ---------- sea route planner ---------- */
+let routeL=null;
+const nmDist=(a,b)=>{const R=3440.065,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x));};
+function routeDefaults(){const r=store.get('route',{kn:6});if(!S.routeDep){const n=new Date(Date.now()+36e5);n.setMinutes(0,0,0);S.routeDep=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,16);}return r;}
+function routeHTML(){
+  const el=LANG==='el',r=routeDefaults();
+  const inp=`<div class="pvin"><label>${el?'Ταχύτητα':'Speed'} (kn) <input data-rt="kn" type="number" min="1" max="60" step="0.5" value="${r.kn}"></label><label>${el?'Αναχώρηση':'Departure'} <input data-rt="dep" type="datetime-local" style="width:auto" value="${S.routeDep}"></label></div>`;
+  if(!S.routeTo)return inp+`<div class="dsum">📍 ${el?'Αφετηρία: αυτό το σημείο. Τώρα πάτα στον χάρτη τον προορισμό.':'Start: this point. Now tap your destination on the map.'}</div>`;
+  if(!S.routeRes)return inp+'<div class="spin"></div>';
+  const R=S.routeRes,col=w=>w>=46?'#ff6b6b':w>=29?'#f2994a':w>=20?'#f2c94c':'#2fd27a';
+  const rows=R.pts.map((q,i)=>`<div class="arow"><span class="ad">${i===0?'🏁':i===R.pts.length-1?'⚓':'#'+i}</span><span style="min-width:80px;white-space:nowrap">${new Date(q.eta).toLocaleString(LOC(),{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="at" style="flex:1">${q.w!=null?`<b style="color:${col(q.w)}">${arrow(q.wd)} ${fmt('wind',q.w)}</b> · ${t('gusts')} ${fmt('wind',q.g)}`:'–'}${q.wh!=null?` · 🌊 ${fmt('wave',q.wh)}`:''}</span></div>`).join('');
+  const mw=Math.max(...R.pts.map(q=>q.w||0)),mwh=Math.max(...R.pts.map(q=>q.wh||0));
+  const verdict=mw>=46||mwh>=3?(el?'⚠️ Δύσκολες συνθήκες στη διαδρομή. Σκέψου άλλη ώρα.':'⚠️ Rough conditions on the way. Consider another time.'):mw>=29||mwh>=1.8?(el?'Προσοχή: δυνατός άνεμος ή κύμα σε μέρος της διαδρομής.':'Take care: strong wind or waves on part of the route.'):(el?'✅ Καλές συνθήκες σε όλη τη διαδρομή.':'✅ Good conditions along the whole route.');
+  return inp+`<div class="dsum">${R.nm.toFixed(0)} nm · ${el?'διάρκεια':'time'} ${Math.floor(R.hrs)}h ${String(Math.round(R.hrs%1*60)).padStart(2,'0')}m · ${verdict}</div><div class="arows">${rows}</div><small style="color:var(--dim)">${el?'Ο καιρός σε κάθε σημείο την ώρα που θα περάσεις. Ευθεία διαδρομή, δεν ελέγχει στεριά ή ρηχά. Μόνο για σχεδιασμό.':'Weather at each point at the time you pass it. Straight line, does not check land or shallows. For planning only.'}</small><div class="achips"><button data-rtnew>${el?'Νέος προορισμός':'New destination'}</button></div>`;
+}
+async function calcRoute(){
+  const a=S.routeFrom,b=S.routeTo;if(!a||!b)return;const r=routeDefaults(),kn=Math.max(1,+r.kn||6);
+  const nm=nmDist(a,b),n=Math.min(12,Math.max(2,Math.ceil(nm/10)+1)),dep=new Date(S.routeDep).getTime();
+  const pts=[];for(let i=0;i<n;i++){const f=i/(n-1);pts.push({la:a[0]+(b[0]-a[0])*f,lo:a[1]+(b[1]-a[1])*f,eta:dep+nm*f/kn*36e5});}
+  if(routeL)routeL.remove();routeL=L.layerGroup([L.polyline([a,b],{color:'#4c9dff',weight:3,dashArray:'6 6'}),...pts.map((q,i)=>L.circleMarker([q.la,q.lo],{radius:i===0||i===n-1?6:4,color:'#fff',weight:2,fillColor:'#4c9dff',fillOpacity:1}))]).addTo(map);
+  S.routeRes=null;if(S.last)renderPanel(S.last);
+  const la=pts.map(q=>q.la.toFixed(3)).join(','),lo=pts.map(q=>wrapLon(q.lo).toFixed(3)).join(','),days=Math.min(16,Math.max(2,Math.ceil((pts[n-1].eta-Date.now())/864e5)+1));
+  const pick=(j,k,eta)=>{if(!j||!j.hourly||!j.hourly[k])return null;const tt=j.hourly.time,ts=Math.round(eta/36e5)*36e5;let best=0,bd=1e18;for(let i=0;i<tt.length;i++){const dd=Math.abs(Date.parse(tt[i]+'Z')-ts);if(dd<bd){bd=dd;best=i;}}return bd<=36e5*3?j.hourly[k][best]:null;};
+  try{
+    const [w,m]=await Promise.all([fetch(`${OMF}?latitude=${la}&longitude=${lo}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=GMT&forecast_days=${days}`).then(r=>r.json()),
+      fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=wave_height&timezone=GMT&forecast_days=${Math.min(8,days)}`).then(r=>r.json()).catch(()=>null)]);
+    const W=Array.isArray(w)?w:[w],M=m?(Array.isArray(m)?m:[m]):[];
+    pts.forEach((q,i)=>{q.w=pick(W[i],'wind_speed_10m',q.eta);q.wd=pick(W[i],'wind_direction_10m',q.eta);q.g=pick(W[i],'wind_gusts_10m',q.eta);q.wh=pick(M[i],'wave_height',q.eta);});
+    S.routeRes={pts,nm,hrs:nm/kn};
+  }catch(e){S.routeRes={pts,nm,hrs:nm/kn};}
+  if(S.last)renderPanel(S.last);
 }
 function nowcast(d){
   const h=d.hourly;if(!h)return'';let st=h.time.findIndex(x=>x>=d.current.time.slice(0,13));if(st<0)st=0;

@@ -32,7 +32,7 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [ ] Smart alerts v2: several conditions together (wind range + direction + no rain + temp), time windows (weekends only, 17:00-20:00), and "forecast changed" alerts for a saved event (e.g. rain chance up 40% since yesterday); Telegram bot as an extra channel
 - [x] Farming tool: best spraying window next 48 h (wind < 15 km/h, no rain 6 h, humidity, temp) + frost warnings for a saved field (2026-12-26: point panel Tools > Spraying & frost: windows per day where wind 3-15 km/h, gusts <25, 5-27C, RH>=40, no rain next 6 h; frost risk/frost for next 4 days; Open-Meteo; en+el; Playwright-tested locally with mocked data)
 - [x] Solar PV tool: daily expected kWh for a saved system (size, tilt, direction) from forecast radiation and cloud (2026-12-26: Tools > Solar panels: kWp/tilt/facing saved in the browser, Open-Meteo global_tilted_irradiance, kWh per day with bars, 15% losses; 3 days free, 7 Premium; en+el; Playwright-tested locally)
-- [ ] Sea route planner: start, end, boat speed and departure time; wind/waves you meet at each point of the route at the hour you pass it
+- [x] Sea route planner: start, end, boat speed and departure time; wind/waves you meet at each point of the route at the hour you pass it (2026-12-26: Tools > Boat route: start = opened point, tap destination on map; speed (kn, saved) + departure; up to 12 points on the line drawn on the map, wind/gusts/waves at each point at its ETA (Open-Meteo multi-point forecast + marine), verdict line; straight line, planning only; en+el; Playwright-tested locally)
 - [ ] Live user reports on the map ("thermal 16 kt", "hail", "fog"), short-lived, no account needed, rate-limited, with moderation (no photos at first)
 - [ ] Local SEO pages for every beach, port, mountain and village ("Weather & wind <place> live"): fast static pages from the spot list, in sitemap
 - [ ] New snow layer (snow accumulation from GFS, 'ns')
@@ -42,6 +42,6 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [ ] Hourly forecast table for any place (every hour, 15 days) for Premium
 - [ ] Features page /features/ (English + Greek) listing every model, layer and tool with counts, kept in sync; link it from the map and from /windy-alternative/
 - [ ] Translate /windy-alternative/ and /features/ to es, de, fr, it, pt (own URLs, hreflang)
-- [ ] Route weather: pick 2 points, show wind/rain along the route by hour
+- [x] Route weather: pick 2 points, show wind/rain along the route by hour (2026-12-26: covered by the Boat route tool)
 - [ ] Weather alerts by email for a saved place (worker + Resend), 1 free place
 - [ ] Wind/kite go / no-go score on spot pages
