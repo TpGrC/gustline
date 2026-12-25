@@ -12,15 +12,22 @@ Rules for every change: one item per run; keep the site working (node --check on
 - [x] Sea currents layer (NOAA RTOFS barotropic, cs/cd) - verify after the next GFS run
 - [x] /windy-alternative/ landing page
 
-## Next (in order)
+## Next (in order) — close every gap in the Google "Windy vs Windrova" table Thomas showed
+That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (radar, satellite, air quality, thermals, currents, tides, webcams, airport METARs); point forecasts for 50,000+ airports and live stations; iOS/Android/smartwatch apps; Premium with hourly data, 15-day forecasts and archives. Windrova must match or beat each row, and the public pages must say so.
 - [ ] Verify rain total + currents render on the live site; fix if not
-- [ ] New snow layer (snow accumulation from GFS snow depth change, 'ns')
-- [ ] Feels-like temperature layer (from t, wind, humidity; client side)
-- [ ] UV index on the point panel hourly row (Open-Meteo uv_index)
-- [ ] Route weather: pick 2 points (drive/sail/fly), show wind/rain along the route by hour
-- [ ] Weather alerts by email for a saved place (via the worker + Resend), free 1 place
-- [ ] 14-day outlook in the point panel (Open-Meteo ECMWF/GFS ensemble mean) for Premium
-- [ ] Wind/kite "go / no-go" score per spot on spot pages
-- [ ] Features page /features/ in English + Greek listing every layer and tool (keep in sync)
-- [ ] Translate /windy-alternative/ to es, de, fr, it, pt (own URLs, hreflang)
-- [ ] Webcam links: nearest public webcams if a free, licence-friendly source exists (otherwise skip)
+- [ ] 15-day forecast: extend GFS steps to 384 h (12-hourly after day 10) for Premium; panel shows 15 days
+- [ ] ICON-EU regional model (DWD open data, Europe ~7 km) as a 5th model in the model switcher and compare
+- [ ] AROME (Météo-France open data, France/W. Europe ~1.3 km) or another free high-resolution regional model as a 6th model, if the data is openly downloadable without a key
+- [ ] Archives: pick any past date (Open-Meteo archive API) for a point: hourly temp/wind/rain for that day; Premium
+- [ ] Thermals / cloud base layer (from GFS boundary-layer height and dew-point spread)
+- [ ] Feels-like temperature layer, UV index layer, wind chill
+- [ ] New snow layer (snow accumulation from GFS, 'ns')
+- [ ] Point forecasts for every airport (5,000+ METAR stations clickable with their own forecast + observation history)
+- [ ] Webcams: nearest public webcams if a free, licence-friendly source exists (otherwise note why skipped)
+- [ ] Apps: make the PWA installable everywhere (iOS "Add to Home Screen" guide), list the Android app once it is on Google Play; check the existing watch/widget work in the repo and expose it
+- [ ] Hourly forecast table for any place (every hour, 15 days) for Premium
+- [ ] Features page /features/ (English + Greek) listing every model, layer and tool with counts, kept in sync; link it from the map and from /windy-alternative/
+- [ ] Translate /windy-alternative/ and /features/ to es, de, fr, it, pt (own URLs, hreflang)
+- [ ] Route weather: pick 2 points, show wind/rain along the route by hour
+- [ ] Weather alerts by email for a saved place (worker + Resend), 1 free place
+- [ ] Wind/kite go / no-go score on spot pages
