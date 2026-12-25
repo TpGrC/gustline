@@ -14,7 +14,7 @@ Rules for every change: one item per run; keep the site working (node --check on
 
 ## Next (in order) — close every gap in the Google "Windy vs Windrova" table Thomas showed
 That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (radar, satellite, air quality, thermals, currents, tides, webcams, airport METARs); point forecasts for 50,000+ airports and live stations; iOS/Android/smartwatch apps; Premium with hourly data, 15-day forecasts and archives. Windrova must match or beat each row, and the public pages must say so.
-- [ ] Verify rain total + currents render on the live site; fix if not
+- [x] Verify rain total + currents render on the live site; fix if not (2026-12-25: forced a full rebuild, run 2026122418 now has ra + cs/cd; both layers render and give values in a local test of the published page; currents legend now shows decimals, NOAA RTOFS credited; RTOFS lookup lists by prefix. Note: AWS RTOFS has no global 3-D surface file, so currents are depth-averaged (barotropic). No browser in this run, checked via gh-pages files)
 - [ ] 15-day forecast: extend GFS steps to 384 h (12-hourly after day 10) for Premium; panel shows 15 days
 - [ ] ICON-EU regional model (DWD open data, Europe ~7 km) as a 5th model in the model switcher and compare
 - [ ] AROME (Météo-France open data, France/W. Europe ~1.3 km) or another free high-resolution regional model as a 6th model, if the data is openly downloadable without a key
