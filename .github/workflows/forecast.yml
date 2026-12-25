@@ -84,6 +84,16 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.icon.outcome == 'failure' || steps.icon.outcome == 'skipped')
         run: |
           if [ -d /tmp/lastsite/data/icon ]; then rm -rf site/data/icon && cp -r /tmp/lastsite/data/icon site/data/icon; echo "Reused last ICON"; fi
+      - name: Download ICON-EU Europe 7 km (Premium model)
+        id: iconeu
+        if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python -u iconeu_build.py
+      - name: ICON-EU unavailable - reuse the last ICON-EU forecast
+        if: steps.fresh.outputs.skip != 'yes' && (steps.iconeu.outcome == 'failure' || steps.iconeu.outcome == 'skipped')
+        run: |
+          if [ -d /tmp/lastsite/data/iconeu ]; then rm -rf site/data/iconeu && cp -r /tmp/lastsite/data/iconeu site/data/iconeu; echo "Reused last ICON-EU"; fi
       - name: Ocean currents (NOAA RTOFS)
         if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
         continue-on-error: true
