@@ -44,4 +44,4 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [ ] Translate /windy-alternative/ and /features/ to es, de, fr, it, pt (own URLs, hreflang)
 - [x] Route weather: pick 2 points, show wind/rain along the route by hour (2026-12-26: covered by the Boat route tool)
 - [x] Weather alerts by email for a saved place (worker + Resend), 1 free place (2026-12-26: done by the Spot alerts system)
-- [ ] Wind/kite go / no-go score on spot pages
+- [x] Wind/kite go / no-go score on spot pages (2026-12-26: verdict box on all 301 spot pages x 6 languages)
