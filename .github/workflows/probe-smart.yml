@@ -1,0 +1,16 @@
+name: Probe Windrova Smart data sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/probe-smart.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          sleep 120
+          curl -s "https://windrova-api.thomaslipknot1.workers.dev/metarhist?ids=LGAV,EGLL" | head -c 1500; echo
+          curl -s -H 'Origin: https://windrova.com' -D - -o /dev/null "https://windrova-api.thomaslipknot1.workers.dev/metarhist?ids=LGAV" | grep -i access-control
+          curl -s "https://api.open-meteo.com/v1/forecast?latitude=37.936&longitude=23.944&hourly=temperature_2m,wind_speed_10m&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless,icon_eu&past_days=2&forecast_days=1&timezone=GMT&wind_speed_unit=kn" | head -c 1500

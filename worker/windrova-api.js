@@ -107,6 +107,32 @@ async function metars(req, ctx) {
   return cors(req, res);
 }
 
+/* last 48 h of METAR observations for up to 3 stations (NOAA AWC data API), used by Windrova Smart to score models; cached 30 min */
+async function metarHist(req, url, ctx) {
+  const ids = (url.searchParams.get('ids') || '').toUpperCase().split(',').filter(x => /^[A-Z0-9]{3,5}$/.test(x)).slice(0, 3);
+  if (!ids.length) return cors(req, new Response('{"error":"ids"}', { status: 400, headers: { 'Content-Type': 'application/json' } }));
+  const ck = new Request('https://cache.windrova/metarhist-v1/' + ids.sort().join(','));
+  let res = await caches.default.match(ck);
+  if (!res) {
+    try {
+      const r = await fetch(`https://aviationweather.gov/api/data/metar?ids=${ids.join(',')}&format=json&hours=48`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error('awc ' + r.status);
+      const j = await r.json(), out = {};
+      for (const o of Array.isArray(j) ? j : []) {
+        const id = o.icaoId || o.stationId; if (!id) continue;
+        const ts = o.obsTime ? o.obsTime * 1000 : Date.parse(o.reportTime || ''); if (!ts) continue;
+        const tc = o.temp == null ? null : +o.temp, wk = o.wspd == null || o.wspd === 'VRB' ? null : +o.wspd;
+        if (tc == null && wk == null) continue;
+        (out[id] = out[id] || []).push([Math.round(ts / 60000), tc, wk, o.elev == null ? null : +o.elev]);
+      }
+      for (const k in out) out[k].sort((a, b) => a[0] - b[0]);
+      res = new Response(JSON.stringify({ f: ['min', 't', 'wkt', 'elev'], s: out }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } });
+      ctx.waitUntil(caches.default.put(ck, res.clone()));
+    } catch (e) { return cors(req, new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json' } })); }
+  }
+  return cors(req, res);
+}
+
 async function warnings(req, ctx) {
   const ck = new Request('https://cache.windrova/warnings-v1');
   let res = await caches.default.match(ck);
@@ -881,6 +907,7 @@ export default {
 
     if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/metar') return metars(req, ctx);
+    if (url.pathname === '/metarhist') return metarHist(req, url, ctx);
     if (url.pathname === '/s') return shareCard(url);
     if (url.pathname === '/buoys') return buoys(req, ctx);
     if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
