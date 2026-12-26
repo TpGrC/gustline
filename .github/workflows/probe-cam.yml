@@ -26,8 +26,8 @@ jobs:
           console.log('models:',await p.evaluate(()=>[...document.querySelectorAll('#models button')].map(b=>b.textContent).join('|')));
           for(const m of ['gfs','ecmwf']){await p.evaluate(m=>{const w=window.__wr;w.closePanel();w.switchModel(m);},m).catch(e=>console.log('sw err',e));await p.waitForTimeout(5000);
             console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
-          const ls=await p.$$('[data-layer]');console.log('layers:',ls.length);
-          for(const k of ['temp','rain','wind']){const el=await p.$(`[data-layer="${k}"]`);if(el){await el.click().catch(()=>{});await p.waitForTimeout(2500);console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer));}}
+          const ls=await p.$$('[data-l]');console.log('layers:',ls.length);
+          for(const k of ['temp','rain','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click().catch(()=>{});await p.waitForTimeout(2500);console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer));}}
           await p.screenshot({path:'shot.png'});
           console.log('errors:',errs.join(' | ')||'none');await b.close();})();
           JS
