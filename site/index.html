@@ -1866,6 +1866,7 @@ function openSettings(){
   <div class="row"><span>${t('tempUnit')}</span><select id="sTemp">${opt(UNITS.temp.map(u=>u[0]),S.unit.temp||0)}</select></div>
   <div class="row"><span>${t('particles')}</span><button class="sw ${S.flow?'on':''}" id="sFlow" aria-pressed="${S.flow}"></button></div>
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
+  <div class="row"><span>${LANG==='el'?'Όλες οι δυνατότητες':'All features'}</span><a class="btn" style="width:auto;padding:8px 14px" href="/${LANG==='el'?'el/':''}features/" target="_blank">→</a></div>
   ${(installEvt||(IOS&&!STANDALONE))?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
   <div class="row"><span>🏢 Windrova Business</span><a class="btn" href="business/" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff;text-decoration:none">API &amp; alerts</a></div>
