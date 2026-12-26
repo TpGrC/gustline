@@ -32,7 +32,9 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              # helper for the UV index: total column ozone (Dobson units)
              'o3': ':TOZNE:',
              # helper for new snow: categorical snow (1 = the precipitation falls as snow)
-             'csn': ':CSNOW:surface:'}
+             'csn': ':CSNOW:surface:',
+             # cloud cover by height: low (below ~2 km), middle (~2-7 km), high (above ~7 km), %
+             'lc': ':LCDC:low cloud layer:', 'mc': ':MCDC:middle cloud layer:', 'hc': ':HCDC:high cloud layer:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
 WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
@@ -44,12 +46,13 @@ WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate
         'h': '2r', 'k': 'cape', 'n': 'sde'}
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
           'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35),
-          'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000), 'fl': (-60, 50), 'wc': (-60, 50), 'uv': (0, 16)}
+          'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000), 'fl': (-60, 50), 'wc': (-60, 50), 'uv': (0, 16),
+          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv']
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
