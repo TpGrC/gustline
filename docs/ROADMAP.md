@@ -41,7 +41,7 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [x] Apps: make the PWA installable everywhere (iOS "Add to Home Screen" guide), list the Android app once it is on Google Play; check the existing watch/widget work in the repo and expose it (2026-12-26: install banner from 2nd visit (dismissible), Android uses the install prompt, iPhone/iPad gets a 3-step Add to Home Screen guide, settings row on iOS too; Play listing still pending Google review)
 - [x] Hourly forecast table for any place (every hour, 15 days) for Premium (2026-12-26: point panel button opens a table, every hour for 16 days from Open-Meteo, temp/feels/rain/prob/wind/gusts/cloud/humidity in user units; free users see 2 days)
 - [x] Features page /features/ (English + Greek) listing every model, layer and tool with counts, kept in sync; link it from the map and from /windy-alternative/ (2026-12-26: tools/build_features.py writes /features/ + /el/features/, counts, JSON-LD featureList, hreflang, sitemap; linked from settings and /windy-alternative/. Rerun the script when features change)
-- [ ] Translate /windy-alternative/ and /features/ to es, de, fr, it, pt (own URLs, hreflang)
+- [x] Translate /windy-alternative/ and /features/ to es, de, fr, it, pt (own URLs, hreflang) (2026-12-26: tools/build_windy_alt_i18n.py + tools/features_i18n.py; es, pt, fr, de, it pages with hreflang + sitemap)
 - [x] Route weather: pick 2 points, show wind/rain along the route by hour (2026-12-26: covered by the Boat route tool)
 - [x] Weather alerts by email for a saved place (worker + Resend), 1 free place (2026-12-26: done by the Spot alerts system)
 - [x] Wind/kite go / no-go score on spot pages (2026-12-26: verdict box on all 301 spot pages x 6 languages)
