@@ -53,6 +53,41 @@ async function buoys(req, ctx) {
   return cors(req, res);
 }
 
+/* public webcams near a point, from OpenStreetMap (ODbL) via Overpass: features tagged contact:webcam / webcam (URL), or surveillance:type=webcam with a website; links only, no images; cached 3 days per 0.05 deg cell */
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function webcams(req, url, ctx) {
+  const la = +url.searchParams.get('lat'), lo = +url.searchParams.get('lon');
+  const j0 = (o, st) => cors(req, new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (st ? 60 : 86400) } }));
+  if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return j0({ error: 'lat/lon' }, 400);
+  const cl = Math.round(la * 20) / 20, co = Math.round(lo * 20) / 20, R = 30000;
+  const ck = new Request(`https://cache.windrova/webcams-v1/${cl},${co}`);
+  const hit = await caches.default.match(ck); if (hit) return cors(req, hit);
+  const q = `[out:json][timeout:25];(nwr["contact:webcam"~"^https?://"](around:${R},${cl},${co});nwr["webcam"~"^https?://"](around:${R},${cl},${co});nwr["surveillance:type"="webcam"](around:${R},${cl},${co}););out center tags 120;`;
+  let j = null;
+  for (const ep of OVERPASS) {
+    try {
+      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+      if (r.ok) { j = await r.json(); break; }
+    } catch (e) {}
+  }
+  if (!j) return j0({ error: 'unavailable' }, 502);
+  const ok = u => typeof u === 'string' && /^https?:\/\/[^\s"<>]+$/i.test(u.trim()) && u.length < 400 ? u.trim() : null;
+  const seen = new Set(), out = [];
+  for (const e of j.elements || []) {
+    const g = e.tags || {}, y = e.lat != null ? e.lat : e.center && e.center.lat, x = e.lon != null ? e.lon : e.center && e.center.lon;
+    if (y == null || x == null) continue;
+    const u = ok(g['contact:webcam']) || ok(g.webcam) || (g['surveillance:type'] === 'webcam' ? ok(g['contact:website']) || ok(g.website) || ok(g.url) : null);
+    if (!u || seen.has(u)) continue; seen.add(u);
+    const nm = String(g.name || g['name:en'] || g.description || g.operator || '').replace(/[<>"]/g, '').slice(0, 80);
+    const kind = g.tourism || g.natural || g.amenity || g.leisure || g.man_made || g.place || g.aeroway || g.harbour && 'harbour' || '';
+    out.push([+(+y).toFixed(5), +(+x).toFixed(5), nm, u, String(kind).slice(0, 24)]);
+  }
+  const res = new Response(JSON.stringify({ updated: new Date().toISOString(), source: 'OpenStreetMap contributors (ODbL)', r: R / 1000, f: ['lat', 'lon', 'name', 'url', 'kind'], s: out.slice(0, 60) }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } });
+  const sv = new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=259200' } });
+  ctx.waitUntil(caches.default.put(ck, sv));
+  return cors(req, res);
+}
+
 function cors(req, res) {
   const o = req.headers.get('Origin') || '';
   const h = new Headers(res.headers);
@@ -935,6 +970,7 @@ export default {
     if (url.pathname === '/metarhist') return metarHist(req, url, ctx);
     if (url.pathname === '/s') return shareCard(url);
     if (url.pathname === '/buoys') return buoys(req, ctx);
+    if (url.pathname === '/webcams') return webcams(req, url, ctx);
     if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
     if (url.pathname === '/reports') {
       if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));

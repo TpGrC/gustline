@@ -358,6 +358,9 @@ const I18N_SM={en:{d2Only:'ICON-D2 covers Germany, the Alps and nearby only (2.2
 el:{d2Only:'Το ICON-D2 καλύπτει μόνο Γερμανία, Άλπεις και γύρω περιοχές (μοντέλο 2,2 km, 2 ημέρες)',i2Only:'Το ICON-2I καλύπτει μόνο Ιταλία, Αδριατική και γύρω περιοχές (μοντέλο 2,2 km, 2 ημέρες)',smTitle:'Έξυπνη πρόγνωση Windrova',smAgree:'Τα μοντέλα συμφωνούν για τις επόμενες 24 ώρες',smDisagree:'Τα μοντέλα διαφωνούν για τις επόμενες 24 ώρες: μπορεί να αλλάξει',smBand:'γραμμή = έξυπνος συνδυασμός, σκιά = εύρος όλων των μοντέλων',smTuned:'Ρυθμισμένη με τον ζωντανό σταθμό {s}, τελευταίες 48 ώρες. Βάρος μοντέλων:',smEqual:'Δεν υπάρχει ζωντανός σταθμός σε 60 km, οπότε όλα τα μοντέλα μετράνε το ίδιο:',smErr:'Το {m} έπεσε έξω κατά περίπου {w} και {t} κατά μέσο όρο.'}};
 const I18N_CH={en:{chOpen:'Tell me if the forecast changes for my day',chTitle:'Forecast change alert for',chDate:'Day',chHours:'Hours',chSend:'Watch this day',chInfo:'Every 3 hours we compare the forecast for that day with the last one we checked. If rain chance moves by 30% or more, rain by 4 mm, wind by 8 knots, gusts by 10 knots or the top temperature by 4 °C, we email you old and new values. The alert ends after that day. Free.',chBadDate:'Pick a day in the next 14 days.'},
 el:{chOpen:'Ειδοποίησέ με αν αλλάξει η πρόγνωση για τη μέρα μου',chTitle:'Ειδοποίηση αλλαγής πρόγνωσης για',chDate:'Μέρα',chHours:'Ώρες',chSend:'Παρακολούθησε αυτή τη μέρα',chInfo:'Κάθε 3 ώρες συγκρίνουμε την πρόγνωση για εκείνη τη μέρα με την προηγούμενη. Αν η πιθανότητα βροχής αλλάξει 30% ή περισσότερο, η βροχή 4 mm, ο άνεμος 8 κόμβους, οι ριπές 10 κόμβους ή η μέγιστη θερμοκρασία 4 °C, σου στέλνουμε email με τις παλιές και τις νέες τιμές. Η ειδοποίηση λήγει μετά από εκείνη τη μέρα. Δωρεάν.',chBadDate:'Διάλεξε μια μέρα μέσα στις επόμενες 14.'}};
+const I18N_WC={en:{wcOpen:'Webcams near here',wcTitle:'Public webcams within 30 km',wcNone:'No public webcams are listed in OpenStreetMap within 30 km of this point.',wcErr:'Webcam list is not available right now. Try again later.',wcLoad:'Looking for webcams…',wcNote:'Links open the webcam owner\'s page. List from OpenStreetMap (ODbL); you can add missing webcams there.',wcCam:'Webcam',wcAway:'away'},
+el:{wcOpen:'Κάμερες κοντά εδώ',wcTitle:'Δημόσιες κάμερες σε ακτίνα 30 km',wcNone:'Δεν υπάρχουν δημόσιες κάμερες στο OpenStreetMap σε ακτίνα 30 km από αυτό το σημείο.',wcErr:'Η λίστα με τις κάμερες δεν είναι διαθέσιμη τώρα. Δοκίμασε αργότερα.',wcLoad:'Ψάχνουμε για κάμερες…',wcNote:'Οι σύνδεσμοι ανοίγουν τη σελίδα του κατόχου της κάμερας. Λίστα από το OpenStreetMap (ODbL)· μπορείς να προσθέσεις εκεί κάμερες που λείπουν.',wcCam:'Κάμερα',wcAway:'μακριά'}};
+for(const k in I18N_WC)if(I18N_X[k])Object.assign(I18N_X[k],I18N_WC[k]);
 for(const k in I18N_CH)if(I18N_X[k])Object.assign(I18N_X[k],I18N_CH[k]);
 for(const k in I18N_SM)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SM[k]);
 for(const k in I18N_X)if(I18N[k])Object.assign(I18N[k],I18N_X[k]);
@@ -1090,7 +1093,7 @@ const DESC=c=>t(c===0?'clear':c<=2?'partly':c===3?'overcast':c<=48?'fog':c<=57?'
 /* ---------- point forecast ---------- */
 let marker=null,fcCtl;
 async function openForecast(lat,lon,name){
-  lon=wrapLon(lon);S.rptOpen=false;S.alOpen=false;S.chOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
+  lon=wrapLon(lon);S.rptOpen=false;S.camOpen=false;camClear();S.alOpen=false;S.chOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
   marker=L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,fillColor:'#0d1117',fillOpacity:1}).addTo(map);
   const p=$('panel');p.classList.add('show');
   p.innerHTML=`<div class="ph"><div><h2>${name||t('loading')}</h2><small>${lat.toFixed(2)}°, ${lon.toFixed(2)}°</small></div><button class="x" data-close aria-label="${t('close')}">×</button></div><div style="display:flex;gap:10px;align-items:center;margin-top:16px"><div class="spin"></div>${t('loading')}</div>`;
@@ -1151,6 +1154,7 @@ function renderPanel(d){
   ${actHTML(d)}
   ${alertHTML(d)}
   ${reportHTML(d)}
+  ${camHTML(d)}
   ${toolsHTML(d)}
   <div class="sec">${t('next48')}</div><div class="hourly">${g}</div>
   <div class="sec">${S.premium?t('days7').replace('7',String(dy.time.length)):t('days7')}</div><div class="days">${days}</div>${S.premium?'':`<div class="lockrow" data-prem>${t('moreDays')}<span>PREMIUM</span></div>`}
@@ -1159,6 +1163,7 @@ function renderPanel(d){
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
 $('panel').addEventListener('click',e=>{if(e.target.closest('[data-hourly]')&&S.last){hourlyTable(S.last);return;}if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-embedpt]')&&S.last){embedModal(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
+  if(e.target.closest('[data-camopen]')&&S.last){S.camOpen=!S.camOpen;if(S.camOpen)loadCams(S.last);else camClear();renderPanel(S.last);return;}
   if(e.target.closest('[data-chopen]')&&S.last){S.chOpen=true;renderPanel(S.last);return;}
   if(e.target.closest('[data-chsend]')&&S.last){sendChg(S.last);return;}
   if(e.target.closest('[data-alopen]')&&S.last){S.alOpen=true;renderPanel(S.last);return;}
@@ -1442,6 +1447,30 @@ async function drawReports(){
 }
 map.on('moveend',()=>{if(S.rpt){clearTimeout(RPT.timer);RPT.timer=setTimeout(drawReports,500);}});
 setInterval(()=>{if(S.rpt)drawReports();},3*60e3);
+/* ---------- nearby public webcams (OpenStreetMap via worker /webcams; links only) ---------- */
+const CAM={k:'',st:'',s:[],L:null};
+const escH=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kmTo=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y);};
+function camClear(){if(CAM.L){CAM.L.remove();CAM.L=null;}}
+async function loadCams(d){
+  const k=d._lat.toFixed(2)+','+d._lon.toFixed(2);if(CAM.k===k&&CAM.st==='ok'){camMarks(d);return;}
+  CAM.k=k;CAM.st='load';CAM.s=[];
+  try{const r=await fetch(`${RELAY}/webcams?lat=${d._lat.toFixed(3)}&lon=${d._lon.toFixed(3)}`);const j=await r.json();if(!r.ok||!Array.isArray(j.s))throw 0;
+    CAM.s=j.s.filter(c=>/^https?:\/\//i.test(c[3])).map(c=>[...c,kmTo(d._lat,d._lon,c[0],c[1])]).sort((a,b)=>a[5]-b[5]).slice(0,12);CAM.st='ok';}
+  catch(e){CAM.st='err';}
+  const l=S.last;if(CAM.k!==k||!S.camOpen||!l||l._lat.toFixed(2)+','+l._lon.toFixed(2)!==k)return;renderPanel(l);camMarks(l);
+}
+function camMarks(d){camClear();if(!S.camOpen||!CAM.s.length)return;CAM.L=L.layerGroup().addTo(map);
+  for(const c of CAM.s)L.marker([c[0],c[1]],{icon:L.divIcon({className:'rptI',html:'<span>📷</span>',iconSize:[28,28],iconAnchor:[14,14]})}).bindPopup(`<b>${escH(c[2]||t('wcCam'))}</b><br><a href="${escH(c[3])}" target="_blank" rel="noopener nofollow">${escH(c[3].replace(/^https?:\/\/(www\.)?/i,'').slice(0,40))}</a>`).addTo(CAM.L);}
+function camHTML(d){
+  if(!S.camOpen)return`<div class="achips"><button data-camopen>📷 ${t('wcOpen')}</button></div>`;
+  let b;
+  if(CAM.st==='load'||CAM.st==='')b=`<small style="color:var(--dim)">${t('wcLoad')}</small>`;
+  else if(CAM.st==='err')b=`<small style="color:var(--dim)">${t('wcErr')}</small>`;
+  else if(!CAM.s.length)b=`<small style="color:var(--dim)">${t('wcNone')}</small>`;
+  else b=`<div class="arows">${CAM.s.map(c=>`<div class="arow" style="grid-template-columns:52px minmax(0,1fr) auto"><span class="ad">${c[5]<1?Math.round(c[5]*1000)+' m':c[5].toFixed(c[5]<10?1:0)+' km'}</span><span class="at" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📷 ${escH(c[2]||t('wcCam'))}</span><a href="${escH(c[3])}" target="_blank" rel="noopener nofollow" style="color:var(--acc);font-weight:600">${LANG==='el'?'Άνοιγμα':'Open'} ↗</a></div>`).join('')}</div>`;
+  return`<div class="sec">📷 ${t('wcTitle')} <button data-camopen style="float:right;background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px">×</button></div>${b}<small style="color:var(--dim);display:block;margin-top:4px">${t('wcNote')}</small>`;
+}
 function reportHTML(d){
   const el=LANG==='el';
   if(!S.rptOpen)return`<div class="achips"><button data-rptopen>📣 ${el?'Τι καιρό κάνει εδώ τώρα; Στείλε αναφορά':'What is the weather here now? Send a report'}</button></div>`;
