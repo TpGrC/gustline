@@ -66,7 +66,7 @@ def extremes(cs):
     for c in cs:
         if c['snow'] >= 8: ev.append((3, 'snow', f'{round(c["snow"])} cm of snow in {c["name"]}', c))
         if c['gust'] >= 85: ev.append((3, 'wind', f'gusts to {round(c["gust"])} km/h ({mph(c["gust"])} mph) in {c["name"]}', c))
-        if c['rain'] >= 50: ev.append((3, 'rain', f'{round(c["rain"])} mm of rain in {c["name"]}', c))
+        if c['rain'] >= 50 and c['snow'] < 8: ev.append((3, 'rain', f'{round(c["rain"])} mm of rain in {c["name"]}', c))
         if c['tmax'] >= 42: ev.append((2, 'heat', f'{round(c["tmax"])}°C ({F(c["tmax"])}°F) heat in {c["name"]}', c))
         if c['tmin'] <= -25: ev.append((2, 'cold', f'{round(c["tmin"])}°C ({F(c["tmin"])}°F) cold in {c["name"]}', c))
         if c['k'] == 'storm': ev.append((1, 'storm', f'thunderstorms in {c["name"]}', c))
@@ -75,7 +75,11 @@ def extremes(cs):
 def headline(cs, scope):
     ev = extremes(cs)
     if ev:
-        top = [e[2] for e in ev[:2]]
+        seen, top = set(), []
+        for e in ev:
+            if e[3]['name'] in seen: continue
+            seen.add(e[3]['name']); top.append(e[2])
+            if len(top) == 2: break
         return top[0][0].upper() + top[0][1:] + (', ' + top[1] if len(top) > 1 else '')
     hot = max(cs, key=lambda c: c['tmax']); cold = min(cs, key=lambda c: c['tmin'])
     rainy = [c['name'] for c in cs if c['k'] in ('rain', 'heavy')]
