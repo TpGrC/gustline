@@ -1866,14 +1866,14 @@ function openSettings(){
   <div class="row"><span>${t('tempUnit')}</span><select id="sTemp">${opt(UNITS.temp.map(u=>u[0]),S.unit.temp||0)}</select></div>
   <div class="row"><span>${t('particles')}</span><button class="sw ${S.flow?'on':''}" id="sFlow" aria-pressed="${S.flow}"></button></div>
   ${SALES?'':'<!--'}<div class="row"><span>${t('premium')}${S.premium?'<span class="badge">ON</span>':''}</span><button class="btn gold" style="width:auto;padding:8px 14px" id="sPrem">${S.premium?t('active'):t('upgrade')}</button></div>${SALES?'':'-->'}
-  ${installEvt?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
+  ${(installEvt||(IOS&&!STANDALONE))?`<div class="row"><span>${t('install')}</span><button class="btn" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff" id="sInstall">${t('install')}</button></div>`:''}
   <div class="row donRow"><span>❤️ ${t('donate')}</span><a class="btn" href="https://buy.stripe.com/14AcMY4rr24U6Pqec0dUY02" target="_blank" rel="noopener" style="width:auto;padding:8px 14px;background:#e0446a;color:#fff;text-decoration:none">${t('donate')}</a></div>
   <div class="row"><span>🏢 Windrova Business</span><a class="btn" href="business/" style="width:auto;padding:8px 14px;background:var(--acc);color:#fff;text-decoration:none">API &amp; alerts</a></div>
   <div class="row"><a href="privacy.html" style="color:var(--acc)">${t('privacy')}</a><span style="color:var(--dim);font-size:11px">Windrova 2.9 · Halewood Systems</span></div>`;
   $('settings').classList.add('show');enhanceSelects($('setcard'));
 }
 $('gear').onclick=openSettings;
-$('settings').addEventListener('click',e=>{if(e.target===$('settings')||e.target.closest('[data-x]'))$('settings').classList.remove('show');if(e.target.id==='sPrem'){$('settings').classList.remove('show');openPremium();}if(e.target.id==='sInstall'&&installEvt){installEvt.prompt();installEvt=null;$('settings').classList.remove('show');}if(e.target.id==='sFlow'){S.flow=!S.flow;store.set('flow',S.flow);drawRail();openSettings();}});
+$('settings').addEventListener('click',e=>{if(e.target===$('settings')||e.target.closest('[data-x]'))$('settings').classList.remove('show');if(e.target.id==='sPrem'){$('settings').classList.remove('show');openPremium();}if(e.target.id==='sInstall'){$('settings').classList.remove('show');installApp();}if(e.target.id==='sFlow'){S.flow=!S.flow;store.set('flow',S.flow);drawRail();openSettings();}});
 $('settings').addEventListener('change',e=>{
   if(e.target.id==='sLang'){LANG=e.target.value;store.set('lang',LANG);applyLang();}
   if(e.target.id==='sWind'){S.unit.wind=+e.target.value;store.set('unit',S.unit);}
@@ -2034,6 +2034,16 @@ function quickSpots(){const gr=QS.filter(x=>x[0]==='🇬🇷'),w=QS.filter(x=>x[
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function iosGuide(){const el=LANG==='el',m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px';
+  m.innerHTML=`<div style="background:#0d1117;border:1px solid #30363d;border-radius:16px;max-width:420px;width:100%;padding:18px"><b style="font-size:17px">📲 ${el?'Βάλε το Windrova στην αρχική οθόνη':'Add Windrova to your Home Screen'}</b><ol style="margin:12px 0;padding-left:20px;line-height:1.8;color:#c9d4df"><li>${el?'Πάτα το κουμπί <b>Κοινοποίηση</b> ⬆️ κάτω στο Safari':'Tap the <b>Share</b> button ⬆️ in Safari'}</li><li>${el?'Διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>':'Choose <b>“Add to Home Screen”</b>'}</li><li>${el?'Πάτα <b>Προσθήκη</b>. Ανοίγει σαν εφαρμογή, σε πλήρη οθόνη.':'Tap <b>Add</b>. It opens like an app, full screen.'}</li></ol><button class="glass" style="width:100%;padding:10px;border-radius:12px" data-ok>OK</button></div>`;
+  m.onclick=e=>{if(e.target===m||e.target.closest('[data-ok]'))m.remove();};document.body.appendChild(m);}
+function installApp(){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;});}else if(IOS)iosGuide();else toast(LANG==='el'?'Από το μενού του browser: «Εγκατάσταση εφαρμογής»':'Use your browser menu: “Install app”');}
+setTimeout(()=>{try{if(STANDALONE||/[?&]embed=1/.test(location.search)||window.WindrovaApp)return;const v=+(localStorage.getItem('wv_visits')||0)+1;localStorage.setItem('wv_visits',v);
+  if(v<2||localStorage.getItem('wv_inst_no'))return;if(!IOS&&!installEvt)return;const el=LANG==='el',b=document.createElement('div');
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:2500;background:#0d1117;border:1px solid #30363d;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw';
+  b.innerHTML=`<img src="icon-192.png" width="32" height="32" style="border-radius:8px" alt=""><span>${el?'Βάλε το Windrova σαν εφαρμογή. Δωρεάν, χωρίς λογαριασμό.':'Get Windrova as an app. Free, no account.'}</span><button class="glass" data-i style="padding:6px 12px;font-weight:700;white-space:nowrap">${el?'Εγκατάσταση':'Install'}</button><button data-n style="background:none;border:0;color:#93a0ad;font-size:18px">×</button>`;
+  b.onclick=e=>{if(e.target.closest('[data-i]')){b.remove();installApp();}if(e.target.closest('[data-n]')){b.remove();localStorage.setItem('wv_inst_no','1');}};document.body.appendChild(b);}catch(e){}},9000);
 
 function applyLang(){
   document.documentElement.lang=LANG;if($('donBtn'))$('donBtn').title=t('donate');document.documentElement.dir=LANG==='ar'?'rtl':'ltr';$('q').placeholder=t('search');loadCityNames();$('premBtn').classList.toggle('on',S.premium);loginLabel();
