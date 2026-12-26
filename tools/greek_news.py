@@ -35,6 +35,8 @@ REGIONS = [
 ]
 SEAS = [('Θερμαϊκός', 40.30, 22.90), ('Βόρειο Αιγαίο', 39.90, 25.00), ('Κεντρικό Αιγαίο', 37.60, 25.20), ('Νότιο Αιγαίο', 36.20, 25.00),
         ('Καρπάθιο', 35.60, 27.50), ('Σαρωνικός', 37.70, 23.50), ('Κορινθιακός', 38.20, 22.60), ('Ιόνιο', 38.60, 20.20)]
+SEA_IN = {'Θερμαϊκός': 'στον Θερμαϊκό', 'Βόρειο Αιγαίο': 'στο Βόρειο Αιγαίο', 'Κεντρικό Αιγαίο': 'στο Κεντρικό Αιγαίο', 'Νότιο Αιγαίο': 'στο Νότιο Αιγαίο',
+          'Καρπάθιο': 'στο Καρπάθιο', 'Σαρωνικός': 'στον Σαρωνικό', 'Κορινθιακός': 'στον Κορινθιακό', 'Ιόνιο': 'στο Ιόνιο'}
 CITIES = [(r, c, la, lo) for r, cs in REGIONS for c, la, lo in cs]
 
 DAYS = ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή']
@@ -94,7 +96,7 @@ def headline(cities, seas):
     if storm: parts.append(('Καταιγίδες' if any(c['k'] == 'storm' for c in storm) else 'Ισχυρές βροχές') + ' (' + ', '.join(c['name'] for c in storm[:3]) + ')')
     elif rain and len(parts) < 2: parts.append('Βροχές (' + ', '.join(c['name'] for c in rain[:3]) + ')' if len(rain) < len(cities) * .6 else 'Βροχές στις περισσότερες περιοχές')
     if maxb >= 6 and len(parts) < 2:
-        top = max(seas, key=lambda s: s['b']); parts.append(f'{top["b"]} μποφόρ στο {top["name"]}')
+        top = max(seas, key=lambda s: s['b']); parts.append(f'{top["b"]} μποφόρ {SEA_IN[top["name"]]}')
     if not parts:
         sunny = sum(c['k'] in ('sun', 'cloud') for c in cities)
         parts.append('Καλός καιρός σχεδόν παντού' if sunny > len(cities) * .7 else 'Άστατος καιρός')
@@ -129,7 +131,7 @@ def lead(cities, seas, when):
         regs = list(dict.fromkeys(c['reg'] for c in rainy))
         s = f'Βροχές {when} κυρίως στις περιοχές: ' + ', '.join(regs[:3]) + '. Αλλού ο καιρός θα είναι σχετικά καλός.'
     s += f' Η υψηλότερη θερμοκρασία θα φτάσει τους {round(hot["tmax"])} βαθμούς ({hot["name"]}) και η χαμηλότερη θα πέσει στους {round(cold["tmin"])} ({cold["name"]}).'
-    s += f' Στα πελάγη οι άνεμοι θα πνέουν έως {maxs["b"]} μποφόρ' + (f', κυρίως στο {maxs["name"]}.' if maxs['b'] >= 5 else '.')
+    s += f' Στα πελάγη οι άνεμοι θα πνέουν έως {maxs["b"]} μποφόρ' + (f', κυρίως {SEA_IN[maxs["name"]]}.' if maxs['b'] >= 5 else '.')
     return s
 
 def alerts(cities, seas):
