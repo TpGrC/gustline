@@ -33,6 +33,7 @@ jobs:
           mkdir -p /tmp/lastsite
           git --work-tree=/tmp/lastsite checkout origin/gh-pages -- data 2>/dev/null || true
           git --work-tree=/tmp/lastsite checkout origin/gh-pages -- el/kairos/articles.json 2>/dev/null || true
+          git --work-tree=/tmp/lastsite checkout origin/gh-pages -- news/articles.json 2>/dev/null || true
           ls /tmp/lastsite/data 2>/dev/null | head -3 || true
       - name: Anything new? (hourly runs stop here when the newest GFS run is already published)
         id: fresh
@@ -134,10 +135,10 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes'
         continue-on-error: true
         run: pip install -q numpy pillow 2>/dev/null; python tools/city_forecast.py
-      - name: Greek weather news articles (windrova.com/el/kairos/)
+      - name: Weather news articles (windrova.com/el/kairos/ + /news/)
         if: steps.fresh.outputs.skip != 'yes'
         continue-on-error: true
-        run: python tools/greek_news.py
+        run: python tools/greek_news.py && python tools/world_news.py
       - name: Publish to the gh-pages branch
         if: steps.fresh.outputs.skip != 'yes'
         env:

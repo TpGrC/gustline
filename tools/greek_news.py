@@ -250,6 +250,7 @@ def main():
            '<a class="cta" href="/">Ζωντανός χάρτης καιρού →</a><div class="list">' + items + '</div>' + NOTE)
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(page('Καιρός: ειδήσεις και πρόγνωση για όλη την Ελλάδα', 'Ο καιρός σήμερα και αύριο σε όλη την Ελλάδα, μποφόρ, έκτακτα φαινόμενα και ζωντανός χάρτης. Δωρεάν, από τη Windrova.', BASE, idx, stamp, stamp, 'index'))
     json.dump(lst, open(os.path.join(OUT, 'articles.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    json.dump([{'t': a['title'], 'u': '/el/kairos/' + a['slug'] + '/'} for a in lst[:12]], open(os.path.join(OUT, 'latest.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     e = html.escape
     rss = ''.join(f'<item><title>{e(a["title"])}</title><link>{BASE}{a["slug"]}/</link><guid>{BASE}{a["slug"]}/</guid><description>{e(a["desc"])}</description><pubDate>{dt.datetime.fromisoformat(a["published"]).strftime("%a, %d %b %Y %H:%M:%S %z")}</pubDate></item>' for a in lst[:50])
     open(os.path.join(OUT, 'feed.xml'), 'w', encoding='utf-8').write(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Windrova · Ειδήσεις καιρού</title><link>{BASE}</link><description>Καιρός σήμερα και αύριο για όλη την Ελλάδα</description><language>el</language>{rss}</channel></rss>')
