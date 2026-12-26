@@ -16,7 +16,7 @@ T = {
   open='Open the map', prem='Premium', back='windrova.com',
   secs=[('Weather models',[('ECMWF','Europe\'s global model, the reference worldwide',0),('GFS','US global model, up to 16 days',0),('ICON','German global model',0),('ICON-EU','7 km high resolution for all of Europe',0),('AROME','1.3 km very high resolution for France and nearby',0),('GEM','Canadian global model',0),('Compare models','All models side by side for any place',1)]),
    ('Map layers',[('Wind & gusts','Animated particles, surface and altitude levels',0),('Temperature, feels like, wind chill','',0),('Rain, rain total, live radar','',0),('Clouds, cloud base, visibility','',0),('Pressure & isobars, humidity, dew point','',0),('Thunderstorms, snow depth, new snow, freezing level','',0),('Thermals','Climb strength for paragliding and gliding',0),('UV index','',0),('Satellite','',1),('Waves, wave period','',1),('Ocean currents','NOAA RTOFS',1),('Sea temperature & anomaly','',0),('Smoke, dust & air quality','',0)]),
-   ('Live overlays',[('Live stations','5,000+ airports: real wind, temp, gusts',0),('User reports','Thermals, hail, fog… reported by people on the spot',0),('Weather warnings','',0),('Lightning','',0),('Earthquakes','',0),('Wildfires','',0),('Volcanoes','',0),('Aurora','',0)]),
+   ('Live overlays',[('Live stations','5,000+ airports and 800 ocean buoys: real wind, waves, temp',0),('User reports','Thermals, hail, fog… reported by people on the spot',0),('Weather warnings','',0),('Lightning','',0),('Earthquakes','',0),('Wildfires','',0),('Volcanoes','',0),('Aurora','',0)]),
    ('For any place on the map',[('Smart summary','One plain sentence: what the day will be like',0),('Windrova Smart confidence','How much the models agree, in %',0),('Hourly table','Every hour, 2 days free, 16 days with Premium',0),('Best time for your activity','Kite, windsurf, sailing, fishing, cycling, hiking, paragliding…',0),('Tides, sea temperature and currents','',0),('Last 7 days','',0),('Weather on any past date','Back to 1940',1),('Spraying window & frost','For farmers',1),('Solar PV output','Expected kWh for your panels',1),('Share with a live preview','Looks great on WhatsApp, Viber, Telegram, X',0)]),
    ('Tools',[('Spot alerts by email','“Tell me when wind at my spot is above 18 kt on the weekend”',0),('Boat route weather','Wind and waves at every point, at the hour you pass',1),('AI answers','Ask about the weather in plain words',0),('Free embed widget','Put a live Windrova map or spot widget on your site',0),('Spot pages','300+ kite, windsurf, surf and sailing spots with GO / NO GO',0),('Install as an app','Android, iPhone, computer',0),('Units & 10+ languages','kt, m/s, km/h, mph, Beaufort, °C/°F',0)])]),
  'el': dict(title='Windrova: όλα τα μοντέλα, layers και εργαλεία', desc='Όλα όσα έχει το Windrova: 6 μοντέλα καιρού (ECMWF, GFS, ICON, ICON-EU, AROME, GEM), 30 layers, ζωντανοί σταθμοί, ραντάρ, κεραυνοί, έξυπνη πρόγνωση, ειδοποιήσεις και άλλα. Δωρεάν, χωρίς λογαριασμό, χωρίς διαφημίσεις.',
@@ -25,14 +25,19 @@ T = {
   open='Άνοιξε τον χάρτη', prem='Premium', back='windrova.com',
   secs=[('Μοντέλα καιρού',[('ECMWF','Το ευρωπαϊκό μοντέλο, σημείο αναφοράς',0),('GFS','Αμερικανικό, έως 16 ημέρες',0),('ICON','Γερμανικό παγκόσμιο',0),('ICON-EU','7 χλμ. ανάλυση για όλη την Ευρώπη',0),('AROME','1,3 χλμ. για Γαλλία και γύρω',0),('GEM','Καναδικό παγκόσμιο',0),('Σύγκριση μοντέλων','Όλα μαζί για κάθε σημείο',1)]),
    ('Layers χάρτη',[('Άνεμος & ριπές','Κινούμενα σωματίδια, επιφάνεια και ύψος',0),('Θερμοκρασία, αισθητή, ψύχρα ανέμου','',0),('Βροχή, σύνολο βροχής, ζωντανό ραντάρ','',0),('Σύννεφα, βάση νεφών, ορατότητα','',0),('Πίεση & ισοβαρείς, υγρασία, σημείο δρόσου','',0),('Καταιγίδες, χιόνι, νέο χιόνι, ισόθερμη 0°','',0),('Θερμικά','Για αλεξίπτωτο πλαγιάς',0),('Δείκτης UV','',0),('Δορυφόρος','',1),('Κύμα, περίοδος κύματος','',1),('Θαλάσσια ρεύματα','NOAA RTOFS',1),('Θερμοκρασία θάλασσας & απόκλιση','',0),('Καπνός, σκόνη, ποιότητα αέρα','',0)]),
-   ('Ζωντανά επίπεδα',[('Ζωντανοί σταθμοί','5.000+ αεροδρόμια: πραγματικός αέρας και θερμοκρασία',0),('Αναφορές χρηστών','Θερμικά, χαλάζι, ομίχλη… από ανθρώπους εκεί',0),('Προειδοποιήσεις','',0),('Κεραυνοί','',0),('Σεισμοί','',0),('Φωτιές','',0),('Ηφαίστεια','',0),('Σέλας','',0)]),
+   ('Ζωντανά επίπεδα',[('Ζωντανοί σταθμοί','5.000+ αεροδρόμια και 800 σημαδούρες: πραγματικός αέρας, κύμα, θερμοκρασία',0),('Αναφορές χρηστών','Θερμικά, χαλάζι, ομίχλη… από ανθρώπους εκεί',0),('Προειδοποιήσεις','',0),('Κεραυνοί','',0),('Σεισμοί','',0),('Φωτιές','',0),('Ηφαίστεια','',0),('Σέλας','',0)]),
    ('Για κάθε σημείο του χάρτη',[('Έξυπνη σύνοψη','Μία απλή πρόταση για το πώς θα είναι η μέρα',0),('Windrova Smart σιγουριά','Πόσο συμφωνούν τα μοντέλα, σε %',0),('Ωριαίος πίνακας','Κάθε ώρα, 2 ημέρες δωρεάν, 16 με Premium',0),('Καλύτερη ώρα για τη δραστηριότητά σου','Kite, windsurf, ιστιοπλοΐα, ψάρεμα, ποδήλατο, πεζοπορία…',0),('Παλίρροια, θερμοκρασία θάλασσας, ρεύματα','',0),('Τελευταίες 7 ημέρες','',0),('Καιρός σε οποιαδήποτε παλιά ημερομηνία','Από το 1940',1),('Παράθυρο ψεκασμού & παγετός','Για αγρότες',1),('Παραγωγή φωτοβολταϊκών','kWh για τα πάνελ σου',1),('Κοινοποίηση με προεπισκόπηση','Ωραία εμφάνιση σε Viber, WhatsApp, Messenger',0)]),
    ('Εργαλεία',[('Ειδοποιήσεις για σημείο με email','«Πες μου όταν ο αέρας περάσει τους 18 κόμβους το Σαββατοκύριακο»',0),('Καιρός διαδρομής σκάφους','Άνεμος και κύμα σε κάθε σημείο, την ώρα που περνάς',1),('Απαντήσεις AI','Ρώτα για τον καιρό με απλά λόγια',0),('Δωρεάν widget','Βάλε ζωντανό χάρτη Windrova στο site σου',0),('Σελίδες spots','300+ spots με GO / NO GO',0),('Εγκατάσταση σαν εφαρμογή','Android, iPhone, υπολογιστής',0),('Μονάδες & 10+ γλώσσες','kt, m/s, km/h, mph, μποφόρ, °C/°F',0)])]),
 }
+from features_i18n import T as X
+for L, x in X.items():
+    x['secs'] = [(h, [(n, d, T['en']['secs'][si][1][ii][2]) for ii, (n, d) in enumerate(items)]) for si, (h, items) in enumerate(x['secs'])]
+    T[L] = x
+LANGS = list(T.keys())
 for L, t in T.items():
     pre = '' if L == 'en' else L + '/'
     url = f'https://windrova.com/{pre}features/'
-    alt = '<link rel="alternate" hreflang="en" href="https://windrova.com/features/"><link rel="alternate" hreflang="el" href="https://windrova.com/el/features/"><link rel="alternate" hreflang="x-default" href="https://windrova.com/features/">'
+    alt = ''.join(f'<link rel="alternate" hreflang="{l}" href="https://windrova.com/{"" if l == "en" else l + "/"}features/">' for l in LANGS) + '<link rel="alternate" hreflang="x-default" href="https://windrova.com/features/">'
     secs = ''.join(f'<h2>{h}</h2><ul>' + ''.join(f'<li><b>{n}{"<span class=p>" + t["prem"] + "</span>" if p else ""}</b>{d}</li>' for n, d, p in items) + '</ul>' for h, items in t['secs'])
     nums = ''.join(f'<div><b>{a}</b>{b}</div>' for a, b in t['nums'])
     ld = json.dumps({'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'Windrova', 'applicationCategory': 'WeatherApplication', 'operatingSystem': 'Web, Android, iOS', 'url': 'https://windrova.com/', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR'}, 'featureList': [n for _, items in t['secs'] for n, _, _ in items]}, ensure_ascii=False)
@@ -44,7 +49,7 @@ for L, t in T.items():
     open(os.path.join(d, 'index.html'), 'w').write(html)
 # sitemap
 sm = os.path.join(SITE, 'sitemap.xml'); s = open(sm).read()
-for u in ['https://windrova.com/features/', 'https://windrova.com/el/features/']:
+for u in [f'https://windrova.com/{"" if l == "en" else l + "/"}features/' for l in LANGS]:
     if u not in s: s = s.replace('</urlset>', f'<url><loc>{u}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url></urlset>')
 open(sm, 'w').write(s)
 print('ok')
