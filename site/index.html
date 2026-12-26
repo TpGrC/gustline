@@ -1802,7 +1802,7 @@ function smartHTML(s,fromT){
     g+=`<polygon fill="${col}" opacity=".22" points="${h.map((x,i)=>`${i*cw},${y(x[hi]).toFixed(1)}`).join(' ')} ${h.map((x,i)=>`${i*cw},${y(x[lo]).toFixed(1)}`).reverse().join(' ')}"/>`;
     g+=`<polyline fill="none" stroke="${col}" stroke-width="2" points="${h.map((x,i)=>`${i*cw},${y(x[mid]).toFixed(1)}`).join(' ')}"/>`;
     g+=`<text x="2" y="10" fill="#c9d4df">${Math.round(b)} ${un}</text><text x="2" y="${hgt-2}" fill="#c9d4df">${Math.round(a)}</text></svg>`;return g;};
-  const d24=h.slice(0,24),wsp=Math.max(...d24.map(x=>x.wh-x.wl)),tsp=Math.max(...d24.map(x=>x.th-x.tl)),agree=wsp<10&&tsp<3;
+  const d24=h.slice(0,24),av=a=>a.reduce((x,y)=>x+y,0)/a.length,wsp=av(d24.map(x=>x.wh-x.wl)),tsp=av(d24.map(x=>x.th-x.tl)),wm=av(d24.map(x=>x.W)),agree=wsp<Math.max(10,wm*0.4)&&tsp<3;
   const wt=s.w.map(([n,p])=>`${n} ${p}%`).join(' · ');
   const err=s.tuned&&s.w[0][2]&&s.w[0][2].mw!=null?` ${t('smErr').replace('{m}',s.w[0][0]).replace('{w}',fmt('wind',s.w[0][2].mw)).replace('{t}',Math.round(s.w[0][2].mt*10)/10+'°')}`:'';
   return`<div class="sec">✨ ${t('smTitle')}</div>
