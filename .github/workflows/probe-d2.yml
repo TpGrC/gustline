@@ -1,4 +1,4 @@
-name: Probe ICON-D2 open data
+name: Probe ICON-D2 and ICON-2I builders
 on:
   workflow_dispatch:
   push:
@@ -7,24 +7,17 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - run: pip install -q omfiles numpy
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow scipy eccodes omfiles
+      - run: python -u icon2i_build.py --test 2>&1 | tail -15; cat site/data/icon2i/latest.json | head -c 600; echo
+      - run: python -u icond2_build.py --test 2>&1 | tail -15; cat site/data/icond2/latest.json | head -c 600; echo; du -sh site/data/icond2 site/data/icon2i
       - run: |
-          for p in dwd_icon_d2 italia_meteo_arpae_icon_2i dmi_harmonie_arome_europe knmi_harmonie_arome_europe metno_nordic_pp; do
-            echo "== $p"; curl -s "https://openmeteo.s3.amazonaws.com/data_spatial/$p/latest.json" | head -c 700; echo; done
-          cat > p.py <<'PY'
-          import json,urllib.request,omfiles,numpy as np,datetime as dt
-          for p in ['dwd_icon_d2','italia_meteo_arpae_icon_2i']:
-              try:
-                  j=json.load(urllib.request.urlopen(f'https://openmeteo.s3.amazonaws.com/data_spatial/{p}/latest.json'))
-                  rt=dt.datetime.strptime(j['reference_time'][:16],'%Y-%m-%dT%H:%M');vt=rt+dt.timedelta(hours=3)
-                  u=f'https://openmeteo.s3.amazonaws.com/data_spatial/{p}/'+rt.strftime('%Y/%m/%d/%H%MZ/')+vt.strftime('%Y-%m-%dT%H%M')+'.om'
-                  raw=urllib.request.urlopen(u).read();open('/tmp/x.om','wb').write(raw);print(p,u,len(raw))
-                  r=omfiles.OmFileReader('/tmp/x.om')
-                  for i in range(r.num_children):
-                      c=r.get_child_by_index(i);a=np.asarray(c[:]) if c.name in ('temperature_2m','latitude','longitude') else None
-                      print(' ',c.name,getattr(c,'shape',None),'' if a is None else (np.nanmin(a),np.nanmax(a),float(np.isnan(a).mean()), a[0,0], a[-1,-1]))
-              except Exception as e: print(p,'ERR',e)
+          python - <<'PY'
+          from PIL import Image;import numpy as np,glob
+          for f in sorted(glob.glob('site/data/icon*2*/*/[utgm]_0*.png'))+glob.glob('site/data/icon*2*/*/m.png'):
+              a=np.asarray(Image.open(f));print(f,a.shape,a.min(),a.max(),round(float(a.mean()),1))
           PY
-          python p.py
