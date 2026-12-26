@@ -1346,9 +1346,7 @@ function daySummary(d){
   else if(b0-bm>=2||bf(W[e-1])<=b0-2)out.push(el?`Ο άνεμος εξασθενεί αργότερα (${dn(D[s])} ${b0}→${bf(W[e-1])} μποφόρ).`:`Wind easing later (${dn(D[s])} ${b0}→${bf(W[e-1])} Bft).`);
   else out.push(el?`${dn(D[mk])} άνεμος ${bm} μποφόρ (${fmt('wind',W[mk])})${gm>W[mk]*1.4?', με ριπές':''}.`:`${dn(D[mk])} wind ${fmt('wind',W[mk])} (${bm} Bft)${gm>W[mk]*1.4?', gusty':''}.`);
   if(bm>=7)out.push(el?'Πολύ δυνατός άνεμος, προσοχή.':'Very strong wind, take care.');
-  let badge='';const cf=d._conf&&d._conf.find(x=>x&&x.t>=c.time.slice(0,10));
-  if(cf){const hi=cf.sc>=80,mid=cf.sc>=60,agree=hi?cf.n:mid?Math.max(2,cf.n-1):Math.max(1,Math.round(cf.n/2));
-    badge=`<div style="margin-top:6px;font-size:12px;font-weight:700;color:${hi?'#2fd27a':mid?'#f2c94c':'#f2994a'}">● ${el?(hi?'Υψηλή βεβαιότητα':mid?'Μέτρια βεβαιότητα':'Χαμηλή βεβαιότητα'):(hi?'High confidence':mid?'Medium confidence':'Low confidence')} (${hi||mid?`${agree}/${cf.n} ${el?'μοντέλα συμφωνούν':'models agree'}`:(el?'τα μοντέλα διαφωνούν':'models diverge')})</div>`;}
+  const badge='';
   return `<div class="dsum">✨ ${out.join(' ')}${badge}</div>`;
   }catch(e){return '';}
 }
