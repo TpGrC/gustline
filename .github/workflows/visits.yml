@@ -1,0 +1,27 @@
+name: Visits report (manual)
+on: workflow_dispatch
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, datetime as dt
+          A='e2e39f7d447e8d78abfea9d4b2d7ec83'; now=dt.datetime.utcnow().replace(microsecond=0)
+          q='query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){hosts:rumPageloadEventsAdaptiveGroups(limit:20,filter:{datetime_geq:$s,datetime_lt:$e},orderBy:[count_DESC]){count sum{visits} dimensions{requestHost}} countries:rumPageloadEventsAdaptiveGroups(limit:10,filter:{datetime_geq:$s,datetime_lt:$e},orderBy:[count_DESC]){count dimensions{countryName}} refs:rumPageloadEventsAdaptiveGroups(limit:10,filter:{datetime_geq:$s,datetime_lt:$e},orderBy:[count_DESC]){count dimensions{refererHost}} days:rumPageloadEventsAdaptiveGroups(limit:40,filter:{datetime_geq:$s,datetime_lt:$e},orderBy:[date_ASC]){count sum{visits} dimensions{date}}}}}'
+          for h in (24, 24*7, 24*30):
+            v={'a':A,'s':(now-dt.timedelta(hours=h)).isoformat()+'Z','e':now.isoformat()+'Z'}
+            r=urllib.request.Request('https://api.cloudflare.com/client/v4/graphql',data=json.dumps({'query':q,'variables':v}).encode(),headers={'Authorization':'Bearer '+os.environ['T'],'Content-Type':'application/json'})
+            try: j=json.load(urllib.request.urlopen(r))
+            except Exception as e: print('ERR',e); continue
+            if j.get('errors'): print('ERR', j['errors'][0].get('message')); continue
+            a=j['data']['viewer']['accounts'][0]
+            print(f'=== last {h} h ===')
+            for x in a['hosts']: print('HOST', x['dimensions']['requestHost'], 'views', x['count'], 'visits', x['sum']['visits'])
+            for x in a['countries']: print('COUNTRY', x['dimensions']['countryName'], x['count'])
+            for x in a['refs']: print('REF', x['dimensions']['refererHost'] or '(direct)', x['count'])
+            if h==720:
+              for x in a['days']: print('DAY', x['dimensions']['date'], x['count'], x['sum']['visits'])
+          PY
