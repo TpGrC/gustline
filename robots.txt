@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /family-
+Sitemap: https://windrova.com/sitemap.xml
+Sitemap: https://windrova.com/sitemap-places.xml
+Sitemap: https://windrova.com/sitemap-news.xml

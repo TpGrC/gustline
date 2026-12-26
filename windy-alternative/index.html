@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windy alternative — Windrova, the live weather map from €2.49</title>
+<meta name="description" content="Looking for a Windy alternative? Windrova is a fast live weather map with 8 forecast models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), 5,000 live airport stations, tides, radar, lightning, hurricanes, earthquakes and AI answers. Free to use, Premium from €2.49 a month.">
+<link rel="canonical" href="https://windrova.com/windy-alternative/"><link rel="alternate" hreflang="en" href="https://windrova.com/windy-alternative/"><link rel="alternate" hreflang="es" href="https://windrova.com/es/windy-alternative/"><link rel="alternate" hreflang="pt" href="https://windrova.com/pt/windy-alternative/"><link rel="alternate" hreflang="fr" href="https://windrova.com/fr/windy-alternative/"><link rel="alternate" hreflang="de" href="https://windrova.com/de/windy-alternative/"><link rel="alternate" hreflang="it" href="https://windrova.com/it/windy-alternative/"><link rel="alternate" hreflang="x-default" href="https://windrova.com/windy-alternative/">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<meta property="og:title" content="A Windy alternative: Windrova live weather map">
+<meta property="og:description" content="8 models incl. ICON-EU 7 km for Europe, AROME for France, ICON-D2 for the Alps and ICON-2I for Italy, live stations, tides, lightning, hurricanes and earthquakes on one fast map. Premium from €2.49 a month.">
+<meta property="og:image" content="https://windrova.com/og-image.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1016;--p:#111822;--p2:#16202c;--ln:#223042;--ink:#e9eef3;--dim:#93a0ad;--acc:#4da3ff;--gold:#f2b53c;--ok:#2fd17a;--er:#ff5a5f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
+a{color:var(--acc);text-decoration:none}.w{max-width:1120px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;gap:22px;height:64px;border-bottom:1px solid var(--ln)}nav .lg{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink)}nav .lg img{width:28px}nav .lg span{color:var(--dim);font-weight:600}
+nav .sp{flex:1}nav a.l{color:var(--dim);font-weight:600;font-size:14px}
+.btn{display:inline-block;background:var(--p2);border:1px solid var(--ln);color:var(--ink);padding:11px 18px;border-radius:8px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}.btn.pr{background:var(--acc);border-color:var(--acc);color:#04111f}.btn:hover{filter:brightness(1.1)}
+.hero{padding:80px 0 60px}.hero h1{font-size:clamp(34px,5vw,56px);line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}.hero p{font-size:19px;color:var(--dim);max-width:680px;margin:0 0 28px}
+.eye{color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:24px}.card h3{margin:6px 0 8px;font-size:20px}.card p{color:var(--dim);margin:0}
+.card .ic{font-size:26px}
+section{padding:56px 0;border-top:1px solid var(--ln)}h2{font-size:32px;margin:0 0 10px;letter-spacing:-.01em}.sub{color:var(--dim);margin:0 0 28px;max-width:720px}
+.uses{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.uses div{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:16px}.uses b{display:block;margin-bottom:4px}.uses span{color:var(--dim);font-size:14px}
+label{display:block;font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:12px 0 5px}
+input,select{width:100%;background:#0a0f15;border:1px solid var(--ln);color:var(--ink);border-radius:8px;padding:10px 12px;font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.demo{display:grid;grid-template-columns:320px 1fr;gap:20px}
+#chart{width:100%;height:280px;background:var(--p);border:1px solid var(--ln);border-radius:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.kpis div{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:12px}.kpis b{font-size:22px;display:block}.kpis span{color:var(--dim);font-size:12px}
+.ev{background:var(--p);border:1px solid var(--ln);border-left:3px solid var(--er);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px}
+pre{background:#070b10;border:1px solid var(--ln);border-radius:10px;padding:16px;overflow:auto;font-size:13px;color:#cfe3ff}code{font-family:ui-monospace,Consolas,monospace}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--ln);padding:10px 8px;text-align:left}th{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:820px}.price .card b.pp{font-size:36px}.price ul{padding-left:18px;color:var(--dim)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{background:none;border:1px solid var(--ln);color:var(--dim);border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.site{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:14px;margin:10px 0}.muted{color:var(--dim);font-size:13px}
+footer{padding:40px 0;color:var(--dim);font-size:13px;border-top:1px solid var(--ln)}
+@media(max-width:860px){.grid,.uses,.price,.demo{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr 1fr}nav a.l{display:none}}
+</style>
+<style>.f{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.f div{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:18px}.f b{display:block;margin-bottom:4px}.f span{color:var(--dim)}@media(max-width:760px){.f,.grid{grid-template-columns:1fr}}details{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:14px 18px;margin:10px 0}summary{font-weight:700;cursor:pointer}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is Windrova a good Windy alternative?","acceptedAnswer":{"@type":"Answer","text":"Windrova is a live weather map with 4 global forecast models (ECMWF, GFS, ICON and GEM) plus four regional high-resolution models for Europe: ICON-EU (7 km, Europe), AROME (Météo-France, France and nearby), ICON-D2 (DWD, 2.2 km, Germany and the Alps) and ICON-2I (ItaliaMeteo-ARPAE, 2.2 km, Italy and the Adriatic), wind animation, gusts, rain, temperature, waves, 5,000 live airport weather stations, tides, radar, live lightning, hurricane tracking, earthquakes, fires and weather warnings. It is free to use, with Premium from €2.49 a month."}},
+{"@type":"Question","name":"Is Windrova free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The live map, wind, rain, temperature, live stations, earthquakes, fires and warnings are free. Premium adds waves and swell, satellite, live lightning, hurricane tracking, the 15-day forecast on the map, model comparison, a weather archive for any past date since 1940 and more, from €2.49 a month."}},
+{"@type":"Question","name":"Which forecast models does Windrova use?","acceptedAnswer":{"@type":"Answer","text":"ECMWF, GFS (NOAA), ICON (DWD Germany), ICON-EU (DWD, 7 km over Europe), AROME (Météo-France 1.3 km model, shown on a 2.5 km grid over France and nearby, 48 hours), ICON-D2 (DWD 2.2 km, Germany, the Alps and nearby, 48 hours), ICON-2I (ItaliaMeteo-ARPAE 2.2 km, Italy, the Adriatic and nearby, 48 hours) and GEM (Canada), updated automatically as each new run is published."}}]}</script>
+</head>
+<body>
+<div class="w"><nav><a class="lg" href="/"><img src="/logo.svg" alt="">Windrova <span>by Halewood Systems</span></a><div class="sp"></div><a class="l" href="/">Open the map</a><a class="l" href="/business/">Business</a></nav></div>
+<header class="hero"><div class="w">
+<div class="eye">Windy alternative</div>
+<h1>The whole world's weather on one fast, live map.</h1>
+<p>Windrova shows wind, gusts, rain, temperature, waves and storms worldwide, with eight forecast models, live airport stations and tides. It is free to use, and Premium starts at €2.49 a month.</p>
+<a class="btn pr" href="/">Open Windrova, it's free</a>
+</div></header>
+<section class="w" style="padding-bottom:40px">
+<h2>What you get</h2>
+<div class="f">
+<div><b>8 forecast models</b><span>ECMWF, GFS, ICON and GEM worldwide, plus ICON-EU at 7 km for Europe, Météo-France's AROME (2.5 km grid) for France and nearby, DWD's ICON-D2 (2.2 km) for Germany and the Alps and ItaliaMeteo-ARPAE's ICON-2I (2.2 km) for Italy and the Adriatic, with a side-by-side comparison for any place.</span></div>
+<div><b>5,000 live stations</b><span>Real temperature, wind and gusts measured at airports worldwide, updated every 10 minutes.</span></div>
+<div><b>Wind animation & gusts</b><span>Smooth particle animation of the wind, at the surface and at altitude.</span></div>
+<div><b>Tides & sea</b><span>Tide curve with high and low times, sea currents, sea temperature, waves and swell.</span></div>
+<div><b>Rain, radar & lightning</b><span>Rain forecast, rain totals, live radar, satellite and live lightning.</span></div>
+<div><b>Hurricanes & earthquakes</b><span>Tropical cyclone tracking, live earthquakes, wildfires and official weather warnings.</span></div>
+<div><b>Low, medium and high clouds</b><span>Free map layers that split cloud cover by height (GFS low, middle and high cloud layers), next to total clouds and cloud base, with the full 16-day forecast timeline.</span></div>
+<div><b>Snow cover and sea ice from satellite</b><span>Free map layers: where the ground is snow-covered (NOAA-20 VIIRS, yesterday, cloud-free areas only) and how much of the sea is frozen (MUR sea ice concentration, daily), both from NASA GIBS.</span></div>
+<div><b>New snow</b><span>Free map layer: how much fresh snow is forecast to fall from now to the chosen forecast hour, in cm, from GFS snowfall (10:1 snow-to-water ratio).</span></div>
+<div><b>Feels-like, wind chill & UV index</b><span>Free map layers: feels-like temperature (wind chill when cold, heat index when hot and humid), wind chill on its own, and an estimated UV index from the sun angle, ozone and cloud cover from GFS.</span></div>
+<div><b>Thermals & cloud base</b><span>Free map layers for paragliding and gliding: estimated thermal strength (m/s, from the GFS boundary-layer height and surface heating) and cumulus cloud base height (from the temperature and dew-point spread).</span></div>
+<div><b>Weather archive since 1940</b><span>Pick any past date for any place and see that day's hourly temperature, wind, gusts and rain (ERA5 reanalysis, Premium).</span></div>
+<div><b>Air quality & pollen</b><span>Smoke and dust on the map, free NO₂ and SO₂ pollution map layers from the Sentinel-5P satellite (daily), and for any place you tap: European or US air quality index, PM2.5, PM10, ozone, NO₂ and dust now and for the next 5 days, plus today's pollen levels in Europe (alder, birch, grass, mugwort, olive, ragweed), free.</span></div>
+<div><b>Windrova Smart forecast</b><span>Tap any place: Windrova blends all its models into one forecast, giving more weight to the models that matched the nearest live airport station best over the last 48 hours, and shows the range of all models, whether they agree, and a confidence % per day. A plain sentence tells you how the day will go. Free for the next 3 days, 7 days with Premium.</span></div>
+<div><b>Webcams near any point</b><span>Tap any place and see the public webcams within 30 km, with distance and a link to each live picture, free. The list comes from OpenStreetMap.</span></div>
+<div><b>800 ocean buoys</b><span>Live wind, wave height, wave period and sea temperature from NOAA buoys and coastal stations, next to the airport stations.</span></div>
+<div><b>Hourly table, 16 days</b><span>Every hour for any place: temperature, feels-like, rain and chance, wind, gusts, cloud and humidity (2 days free).</span></div>
+<div><b>Spot alerts & activities</b><span>Email alerts like "wind above 18 kt at my spot on the weekend", an email when the forecast for your chosen day changes (rain, wind, gusts or temperature), and the best hours for kite, windsurf, sailing, fishing, cycling, hiking or paragliding.</span></div>
+<div><b>Pro tools</b><span>Boat route weather at the hour you pass each point, spraying window and frost for farmers, expected solar panel output (Premium).</span></div>
+<div><b>Share & embed</b><span>Share a place with a live weather preview on WhatsApp, Viber or Telegram, or put a free Windrova map on your own site.</span></div>
+<div><b>Ask Windrova (AI)</b><span>Ask about the weather or your plans in any language, e.g. "Can I kitesurf tomorrow?"</span></div>
+</div>
+<h2 style="margin-top:40px">Free vs Premium</h2>
+<div class="grid">
+<div class="card"><h3>Free</h3><p>Live map, wind, gusts, rain, temperature, new snow, feels-like, wind chill, UV index, clouds, pressure, thermals, cloud base, live stations, webcams near any point, earthquakes, fires, warnings, 7-day forecast for any place.</p></div>
+<div class="card"><h3>Premium · from €2.49/month</h3><p>Waves and swell, sea-current and rain-total map layers, satellite, live lightning, hurricane tracking, all eight models, 15-day forecast on the map and for any place, isobars, model comparison, weather archive for any past date since 1940, unlimited AI answers.</p></div>
+<div class="card"><h3>Business</h3><p>Forecast API, solar power forecasts and weather risk alerts for companies. <a href="/business/">See Business</a></p></div>
+</div>
+<h2 style="margin-top:40px">Questions</h2>
+<details><summary>Is Windrova a good Windy alternative?</summary><p>If you want a fast live map with the main global models, live stations, tides, storms and earthquakes in one place at a low price, yes. Try it free and compare for yourself.</p></details>
+<details><summary>Do I need an account?</summary><p>No. Open the map and use it, no sign-up needed.</p></details>
+<details><summary>Does it work on my phone?</summary><p>Yes. Windrova runs in any browser and can be installed as an app from the browser menu.</p></details>
+<p style="margin-top:30px"><a class="btn pr" href="/">Open the live map</a></p>
+<p style="color:var(--dim);font-size:13px;margin-top:40px">Windy is a trademark of its owner. Windrova is an independent product by Halewood Systems and is not affiliated with Windy.</p>
+</section>
+<p style="text-align:center"><a href="/features/">See the full list of Windrova features →</a></p></body></html>
