@@ -1,0 +1,32 @@
+name: Probe GIBS snow / sea ice
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -s 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml' -o cap.xml
+          grep -o '<ows:Identifier>[^<]*\(Snow\|Ice\)[^<]*</ows:Identifier>' cap.xml | sort -u
+          for id in VIIRS_NOAA20_NDSI_Snow_Cover VIIRS_SNPP_NDSI_Snow_Cover MODIS_Terra_NDSI_Snow_Cover GHRSST_L4_MUR_Sea_Ice_Concentration AMSRU2_Sea_Ice_Concentration_12km; do
+            echo "== $id"
+            python3 - "$id" <<'PY'
+          import re,sys,subprocess
+          x=open('cap.xml').read();i=sys.argv[1]
+          Ls=[l for l in re.findall(r'<Layer>(.*?)</Layer>',x,re.S) if f'<ows:Identifier>{i}</ows:Identifier>' in l]
+          if not Ls: print('NOT FOUND');sys.exit()
+          L=Ls[0];print(re.findall(r'<TileMatrixSet>([^<]*)',L),re.findall(r'<Format>([^<]*)',L),re.findall(r'<Dimension>.*?</Dimension>',L,re.S)[:1])
+          tms=re.findall(r'<TileMatrixSet>([^<]*)',L)[0];fmt='png' if 'png' in L else 'jpg'
+          for z,y,xx in [(2,1,2),(2,0,2),(3,2,4),(3,1,4)]:
+            r=subprocess.run(['curl','-s','-o','/dev/null','-w','%{http_code} %{size_download}',f'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/{i}/default/default/{tms}/{z}/{y}/{xx}.{fmt}'],capture_output=True,text=True).stdout;print(z,y,xx,r)
+          hs=re.findall(r'href=.([^"\']+)',L)
+          for h in hs:
+            if h.endswith('.xml') and 'olormap' in h:
+              c=subprocess.run(['curl','-sL',h],capture_output=True,text=True).stdout
+              e=re.findall(r'<ColorMapEntry ([^>]*)/>',c);print(len(e))
+              for s in e[::max(1,len(e)//12)]+e[-3:]:print(s)
+              le=re.findall(r'<LegendEntry ([^>]*)/>',c)
+              for s in le[::max(1,len(le)//8)]+le[-1:]:print('L',s)
+          PY
+          done
