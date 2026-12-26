@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 6 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France), live airport stations, a weather archive for any date since 1940, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 6 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France), a Smart forecast that blends all models tuned on live stations, live airport stations, a weather archive for any date since 1940, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -354,6 +354,9 @@ tr:{volcanoes:'Volkanlar',aurora:'Kutup ışıkları',moreMaps:'Halewood’dan d
 ru:{volcanoes:'Вулканы',aurora:'Полярное сияние',moreMaps:'Другие живые карты Halewood',chance:'вероятность',active:'Активен',hotspots:'очагов',power:'Мощность огня',openIn:'Открыть в'},
 nl:{volcanoes:'Vulkanen',aurora:'Noorderlicht',moreMaps:'Meer live kaarten van Halewood',chance:'kans',active:'Actief',hotspots:'brandhaarden',power:'Vuurkracht',openIn:'Openen in'},
 pl:{volcanoes:'Wulkany',aurora:'Zorza polarna',moreMaps:'Więcej map na żywo od Halewood',chance:'szansa',active:'Aktywny',hotspots:'ognisk',power:'Moc ognia',openIn:'Otwórz w'}};
+const I18N_SM={en:{smTitle:'Windrova Smart forecast',smAgree:'Models agree for the next 24 h',smDisagree:'Models disagree for the next 24 h: expect changes',smBand:'line = Smart blend, shaded = range of all models',smTuned:'Tuned on live station {s}, last 48 h. Model weights:',smEqual:'No live station within 60 km, so all models count the same:',smErr:'{m} was off by about {w} and {t} on average.'},
+el:{smTitle:'Έξυπνη πρόγνωση Windrova',smAgree:'Τα μοντέλα συμφωνούν για τις επόμενες 24 ώρες',smDisagree:'Τα μοντέλα διαφωνούν για τις επόμενες 24 ώρες: μπορεί να αλλάξει',smBand:'γραμμή = έξυπνος συνδυασμός, σκιά = εύρος όλων των μοντέλων',smTuned:'Ρυθμισμένη με τον ζωντανό σταθμό {s}, τελευταίες 48 ώρες. Βάρος μοντέλων:',smEqual:'Δεν υπάρχει ζωντανός σταθμός σε 60 km, οπότε όλα τα μοντέλα μετράνε το ίδιο:',smErr:'Το {m} έπεσε έξω κατά περίπου {w} και {t} κατά μέσο όρο.'}};
+for(const k in I18N_SM)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SM[k]);
 for(const k in I18N_X)if(I18N[k])Object.assign(I18N[k],I18N_X[k]);
 
 let CITIES=[],CITY_N={},CITY_LANG=null,CITY2=false;const TOWNS={};let townT=0;   // [lat,lon,name] sorted by importance (GeoNames, CC BY 4.0)
@@ -1098,6 +1101,7 @@ async function openForecast(lat,lon,name){
     tideAt(lat,lon).then(x=>{if(x&&S.last===d){d._tide=x;renderPanel(d);}});
     pastAt(lat,lon).then(x=>{if(x&&S.last===d){d._past=x;renderPanel(d);}});
     confAt(lat,lon).then(x=>{if(x&&S.last===d){d._conf=x;renderPanel(d);}});
+    smartAt(lat,lon).then(x=>{if(x&&S.last===d){d._smart=x;renderPanel(d);}});
     if(S.premium)longAt(lat,lon).then(x=>{if(x&&S.last===d&&extendDays(d,x))renderPanel(d);});
   }catch(err){if(err.name==='AbortError')return;p.innerHTML=`<div class="ph"><div><h2>${t('forecastErr')}</h2></div><button class="x" data-close>×</button></div>`;}
 }
@@ -1124,7 +1128,7 @@ function renderPanel(d){
   const isFav=S.favs.some(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01),sea=d._sea,hm=x=>x?x.slice(11,16):'–';
   p.innerHTML=`<div class="ph"><div><h2>${d._name}</h2><small>${d._lat.toFixed(2)}°, ${d._lon.toFixed(2)}° · ${t('locTime')} ${c.time.slice(11)}</small></div><div style="display:flex;gap:2px"><button class="fav" data-embedpt title="Embed" aria-label="Embed">&lt;/&gt;</button><button class="fav" data-sharept title="Share" aria-label="Share">⤴</button><button class="fav ${isFav?'on':''}" data-fav title="${t('addFav')}" aria-label="${t('addFav')}">${isFav?'★':'☆'}</button><button class="x" data-close aria-label="${t('close')}">×</button></div></div>
   <div class="now">${icon(c.weather_code,c.is_day)}<div><div class="big">${fmt('temp',c.temperature_2m,false)}°</div><div>${DESC(c.weather_code)} · ${t('feels')} ${fmt('temp',c.apparent_temperature,false)}°</div></div></div>
-  ${daySummary(d)}${d._conf?confHTML(d._conf.filter(x=>x&&x.t>=c.time.slice(0,10))):''}${nowcast(d)}
+  ${daySummary(d)}${d._smart?smartHTML(d._smart,c.time.slice(0,13)):''}${d._conf?confHTML(d._conf.filter(x=>x&&x.t>=c.time.slice(0,10))):''}${nowcast(d)}
   <div class="stats">
     <div><span>${t('wind')}</span><b>${arrow(c.wind_direction_10m)} ${fmt('wind',c.wind_speed_10m)}</b></div>
     <div><span>${t('gusts')}</span><b>${fmt('wind',c.wind_gusts_10m)}</b></div>
@@ -1749,8 +1753,66 @@ function confHTML(c){
     return`<div class="arow"><span class="ad">${lab}</span><span style="min-width:44px;font-weight:700;color:${col(x.sc)}">${x.sc}%</span><span class="at" style="flex:1">${fmt('temp',x.tx,false)}° · ${fmt('wind',x.w)} · ${x.r>=0.2?x.r.toFixed(1)+' mm':(el?'ξηρό':'dry')}${x.why&&x.sc<75?`<br><small style="color:var(--dim)">${el?'Διαφωνούν':'Models disagree'}: ${x.why}</small>`:''}</span></div>`;}).join('');
   return`<div class="sec">✨ Windrova Smart · ${el?'σιγουριά πρόγνωσης':'forecast confidence'}</div><div class="arows">${rows}</div><small style="color:var(--dim);display:block;margin:2px 0 8px">${el?`Μέσος όρος ${days.find(Boolean).n} μοντέλων. Όσο πιο πολύ συμφωνούν, τόσο πιο σίγουρο.`:`Average of ${days.find(Boolean).n} models. The more they agree, the surer it is.`}</small>${S.premium?'':`<div class="lockrow" data-prem>Windrova Smart · ${t('days7')}<span>PREMIUM</span></div>`}`;
 }
+/* ---------- Windrova Smart: model blend tuned on nearby live stations (METAR, last 48 h) ---------- */
+const kmBetween=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x));};
+async function smartAt(lat,lon){
+  try{
+    const ms=CMP.filter(m=>cmpIn(m,lat,wrapLon(lon)));
+    try{if(!STN.data||Date.now()-STN.t>10*60e3){STN.data=await fetch(RELAY+'/metar').then(r=>r.json());STN.t=Date.now();}}catch(e){}
+    const st=((STN.data&&STN.data.s)||[]).map(r=>[r[0],r[1],r[2],kmBetween(lat,lon,r[1],r[2])]).filter(x=>x[3]<=60).sort((a,b)=>a[3]-b[3]).slice(0,2);
+    const la=[lat,...st.map(x=>x[1])].map(x=>x.toFixed(3)).join(','),lo=[lon,...st.map(x=>x[2])].map(x=>x.toFixed(3)).join(',');
+    const [om,hist]=await Promise.all([
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation&models=${ms.map(m=>m[0]).join(',')}&timezone=auto&past_days=2&forecast_days=7`).then(r=>r.json()),
+      st.length?fetch(`${RELAY}/metarhist?ids=${st.map(x=>x[0]).join(',')}`).then(r=>r.ok?r.json():null).catch(()=>null):null]);
+    const L=Array.isArray(om)?om:[om],P=L[0];if(!P||!P.hourly)return null;
+    const ep=(loc,i)=>Date.parse(loc.hourly.time[i]+'Z')-(loc.utc_offset_seconds||0)*1000;
+    // score every model on each station: error over the last 48 h
+    const sc={};for(const m of ms)sc[m[1]]={n:0,et:0,ew:0,at:0,aw:0};let used=[];
+    st.forEach((s,si)=>{const loc=L[si+1],ob=hist&&hist.s&&hist.s[s[0]];if(!loc||!loc.hourly||!ob||!ob.length)return;
+      const idx={};loc.hourly.time.forEach((x,i)=>idx[Math.round(ep(loc,i)/3600e3)]=i);let k=0;
+      for(const [mn,tc,wk] of ob){const i=idx[Math.round(mn/60)];if(i==null||mn*60000>Date.now())continue;
+        for(const m of ms){const T=(loc.hourly[`temperature_2m_${m[0]}`]||[])[i],W=(loc.hourly[`wind_speed_10m_${m[0]}`]||[])[i],q=sc[m[1]];
+          if(T==null||W==null||tc==null||wk==null)continue;const ow=wk*1.852;q.n++;q.et+=T-tc;q.ew+=W-ow;q.at+=Math.abs(T-tc);q.aw+=Math.abs(W-ow);k++;}}
+      if(k)used.push([s[0],Math.round(s[3])]);});
+    const H=P.hourly,now=Date.now(),w={},bias={};let tuned=false;
+    for(const m of ms){const q=sc[m[1]],ok=(H[`temperature_2m_${m[0]}`]||[]).some(v=>v!=null);if(!ok)continue;
+      if(q.n>=12){tuned=true;const mt=q.at/q.n,mw=q.aw/q.n;w[m[1]]=1/Math.pow(mw/6+mt/2+0.3,2);
+        const f=0.7*Math.max(0,1-(used.length?used[0][1]:60)/60);bias[m[1]]={t:q.et/q.n*f,w:q.ew/q.n*f,mt,mw};}
+      else{w[m[1]]=1;bias[m[1]]={t:0,w:0};}}
+    if(tuned)for(const m of ms)if(w[m[1]]&&sc[m[1]].n<12)delete w[m[1]];
+    const names=Object.keys(w);if(names.length<2)return null;const ws=names.reduce((a,n)=>a+w[n],0);for(const n of names)w[n]/=ws;
+    const key=n=>ms.find(m=>m[1]===n)[0],out=[];
+    for(let i=0;i<H.time.length;i++){const e=ep(P,i);if(e<now-3600e3)continue;
+      let T=0,Wd=0,G=0,R=0,sw=0,tl=1e9,th=-1e9,wl=1e9,wh=-1e9;
+      for(const n of names){const k=key(n),t0=H[`temperature_2m_${k}`][i],w0=H[`wind_speed_10m_${k}`][i];if(t0==null||w0==null)continue;
+        const tc=t0-bias[n].t,wc=Math.max(0,w0-bias[n].w),g0=(H[`wind_gusts_10m_${k}`]||[])[i],r0=(H[`precipitation_${k}`]||[])[i]||0;
+        T+=tc*w[n];Wd+=wc*w[n];G+=(g0==null?wc*1.4:Math.max(wc,g0-bias[n].w))*w[n];R+=r0*w[n];sw+=w[n];
+        tl=Math.min(tl,tc);th=Math.max(th,tc);wl=Math.min(wl,wc);wh=Math.max(wh,wc);}
+      if(sw<0.5)continue;out.push({t:H.time[i],T:T/sw,W:Wd/sw,G:G/sw,R:R/sw,tl,th,wl,wh});}
+    if(!out.length)return null;
+    return{h:out,w:names.map(n=>[n,Math.round(w[n]*100),bias[n]]).sort((a,b)=>b[1]-a[1]),tuned,st:used};
+  }catch(e){return null;}
+}
+function smartHTML(s,fromT){
+  if(!s)return'';const h=s.h.filter(x=>x.t>=fromT).slice(0,S.premium?168:72);if(h.length<6)return'';
+  const N=h.length,cw=S.premium?6:10,Wd=N*cw,[tn,tf]=unitOf('temp'),[wn,wf]=unitOf('wind');
+  const chart=(lo,hi,mid,col,hgt,cv,un)=>{const all=h.flatMap(x=>[cv(x[lo]),cv(x[hi])]),a=Math.min(...all),b=Math.max(...all),sp=Math.max(1,b-a),y=v=>6+(1-(cv(v)-a)/sp)*(hgt-12);
+    let g=`<svg width="${Wd}" height="${hgt+12}" font-size="9" font-family="Inter">`;
+    h.forEach((x,i)=>{if(x.t.slice(11,13)==='00')g+=`<line x1="${i*cw}" x2="${i*cw}" y1="0" y2="${hgt}" stroke="rgba(255,255,255,.12)"/><text x="${i*cw+3}" y="${hgt+10}" fill="#7d8894">${new Date(x.t).toLocaleDateString(LOC(),{weekday:'short'})}</text>`;});
+    g+=`<polygon fill="${col}" opacity=".22" points="${h.map((x,i)=>`${i*cw},${y(x[hi]).toFixed(1)}`).join(' ')} ${h.map((x,i)=>`${i*cw},${y(x[lo]).toFixed(1)}`).reverse().join(' ')}"/>`;
+    g+=`<polyline fill="none" stroke="${col}" stroke-width="2" points="${h.map((x,i)=>`${i*cw},${y(x[mid]).toFixed(1)}`).join(' ')}"/>`;
+    g+=`<text x="2" y="10" fill="#c9d4df">${Math.round(b)} ${un}</text><text x="2" y="${hgt-2}" fill="#c9d4df">${Math.round(a)}</text></svg>`;return g;};
+  const d24=h.slice(0,24),wsp=Math.max(...d24.map(x=>x.wh-x.wl)),tsp=Math.max(...d24.map(x=>x.th-x.tl)),agree=wsp<10&&tsp<3;
+  const wt=s.w.map(([n,p])=>`${n} ${p}%`).join(' · ');
+  const err=s.tuned&&s.w[0][2]&&s.w[0][2].mw!=null?` ${t('smErr').replace('{m}',s.w[0][0]).replace('{w}',fmt('wind',s.w[0][2].mw)).replace('{t}',Math.round(s.w[0][2].mt*10)/10+'°')}`:'';
+  return`<div class="sec">✨ ${t('smTitle')}</div>
+  <div style="margin:2px 0 6px;font-weight:600;color:${agree?'#2fd27a':'#f2c94c'}">${agree?t('smAgree'):t('smDisagree')}</div>
+  <div class="sec" style="margin-top:2px">${t('wind')} (${wn}) · ${t('smBand')}</div><div class="hourly">${chart('wl','wh','W','#4cc9ff',70,v=>wf(v),wn)}</div>
+  <div class="sec">${t('temp')} (${tn})</div><div class="hourly">${chart('tl','th','T','#ffb35c',60,v=>tf(v),tn)}</div>
+  <small style="color:var(--dim);display:block;margin:2px 0 8px">${s.tuned?t('smTuned').replace('{s}',s.st.map(x=>`${x[0]} (${x[1]} km)`).join(', ')):t('smEqual')} ${wt}.${err}</small>${S.premium?'':`<div class="lockrow" data-prem>${t('smTitle')} · ${t('days7')}<span>PREMIUM</span></div>`}`;
+}
 /* ---------- compare models at a point (Premium) ---------- */
-const CMP=[['ecmwf_ifs025','ECMWF','#f2b53c'],['gfs_seamless','GFS','#4da3ff'],['icon_seamless','ICON','#5fd38d'],['icon_eu','ICON-EU','#c78bff',[-23.5,29.5,62.5,70.5]],['meteofrance_arome_france_hd','AROME','#ff7f6e',[-12,37.5,16,55.4]]];
+const CMP=[['ecmwf_ifs025','ECMWF','#f2b53c'],['gfs_seamless','GFS','#4da3ff'],['icon_seamless','ICON','#5fd38d'],['icon_eu','ICON-EU','#c78bff',[-23.5,29.5,62.5,70.5]],['meteofrance_arome_france_hd','AROME','#ff7f6e',[-12,37.5,16,55.4]],['gem_seamless','GEM','#ff9fd0']];
 const cmpIn=(m,la,lo)=>!m[3]||(lo>=m[3][0]&&la>=m[3][1]&&lo<=m[3][2]&&la<=m[3][3]);
 async function loadCompare(d){
   $('cmpBox').innerHTML='<div class="spin"></div>';
