@@ -1337,10 +1337,10 @@ function daySummary(d){
   const b0=bf(W[s]),bm=bf(W[mk]),gm=Math.max(...G.slice(s,e).filter(x=>x!=null),0);
   if(bm<=2)out.push(el?'Σχεδόν άπνοια, ήρεμη μέρα.':'Almost calm all day.');
   else if(bm-b0>=2){let rk=s;while(rk<mk&&bf(W[rk])<bm-1)rk++;
-    out.push(el?`Από τις ${hr(rk)} δυναμώνει ${dn(D[mk])} άνεμος ${bm} μποφόρ${gm>W[mk]*1.4?' με ριπές':''}.`:`From ${hr(rk)} a ${dn(D[mk])} wind picks up to ${bm} Bft${gm>W[mk]*1.4?' with gusts':''}.`);
+    out.push(el?`Από τις ${hr(rk)} δυναμώνει ${dn(D[mk])} άνεμος ${bm} μποφόρ (${fmt('wind',W[mk])})${gm>W[mk]*1.4?' με ριπές':''}.`:`From ${hr(rk)} a ${dn(D[mk])} wind picks up to ${fmt('wind',W[mk])} (${bm} Bft)${gm>W[mk]*1.4?' with gusts':''}.`);
     if(bm>=4)out.push(el?'Θαλάσσιες δραστηριότητες καλύτερα νωρίς.':'Do sea activities early.');}
   else if(b0-bm>=2||bf(W[e-1])<=b0-2)out.push(el?`Ο άνεμος εξασθενεί αργότερα (${dn(D[s])} ${b0}→${bf(W[e-1])} μποφόρ).`:`Wind easing later (${dn(D[s])} ${b0}→${bf(W[e-1])} Bft).`);
-  else out.push(el?`${dn(D[mk])} άνεμος ${bm} μποφόρ${gm>W[mk]*1.4?', με ριπές':''}.`:`${dn(D[mk])} wind ${bm} Bft${gm>W[mk]*1.4?', gusty':''}.`);
+  else out.push(el?`${dn(D[mk])} άνεμος ${bm} μποφόρ (${fmt('wind',W[mk])})${gm>W[mk]*1.4?', με ριπές':''}.`:`${dn(D[mk])} wind ${fmt('wind',W[mk])} (${bm} Bft)${gm>W[mk]*1.4?', gusty':''}.`);
   if(bm>=7)out.push(el?'Πολύ δυνατός άνεμος, προσοχή.':'Very strong wind, take care.');
   let badge='';const cf=d._conf&&d._conf.find(x=>x&&x.t>=c.time.slice(0,10));
   if(cf){const hi=cf.sc>=80,mid=cf.sc>=60,agree=hi?cf.n:mid?Math.max(2,cf.n-1):Math.max(1,Math.round(cf.n/2));
