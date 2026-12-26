@@ -7,14 +7,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          for id in TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column TROPOMI_L2_Sulfur_Dioxide_Total_Vertical_Column AIRS_L2_Carbon_Monoxide_500hPa_Volume_Mixing_Ratio_Day; do
-            echo "== $id tile:" $(curl -s -o t.png -w '%{http_code} %{size_download}' "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/$id/default/default/GoogleMapsCompatible_Level6/3/3/4.png")
-            curl -s "https://gibs.earthdata.nasa.gov/colormaps/v1.3/$id.xml" -o c.xml; ls -la c.xml
-            python3 -c "
-          import re;x=open('c.xml').read()
-          print(re.findall(r'<ColorMap [^>]*>',x)[:3]); print(re.findall(r'<Legend [^>]*>',x)[:2])
-          e=re.findall(r'<ColorMapEntry ([^>]*)/>',x); print(len(e))
-          for s in e[::max(1,len(e)//12)]+e[-2:]: print(s)
-          for s in re.findall(r'<LegendEntry ([^>]*)/>',x)[::max(1,len(re.findall(r'<LegendEntry',x))//10)]: print('L',s)
-          "
+          curl -s 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml' -o cap.xml
+          for id in TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column TROPOMI_L2_Sulfur_Dioxide_Total_Vertical_Column AIRS_L2_Carbon_Monoxide_500hPa_Volume_Mixing_Ratio_Day OMI_Nitrogen_Dioxide_Tropo_Column; do
+            echo "== $id"; for y in 0 1 2 3; do for x in 0 1 2 3; do printf '%s ' $(curl -s -o /dev/null -w '%{size_download}' "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/$id/default/default/GoogleMapsCompatible_Level6/2/$y/$x.png"); done; done; echo
+            python3 - "$id" <<'PY'
+          import re,sys,subprocess
+          x=open('cap.xml').read();i=sys.argv[1]
+          L=[l for l in re.findall(r'<Layer>(.*?)</Layer>',x,re.S) if f'<ows:Identifier>{i}</ows:Identifier>' in l][0]
+          hs=re.findall(r'xlink:href="([^"]+)"',L);print(hs)
+          for h in hs:
+            if h.endswith('.xml') and 'olormap' in h:
+              c=subprocess.run(['curl','-sL',h],capture_output=True,text=True).stdout
+              print(re.findall(r'<ColorMap [^>]*>',c)[:3]);print(re.findall(r'<Legend [^>]*>',c)[:2])
+              e=re.findall(r'<ColorMapEntry ([^>]*)/>',c);print(len(e))
+              for s in e[::max(1,len(e)//10)]+e[-2:]:print(s)
+              le=re.findall(r'<LegendEntry ([^>]*)/>',c)
+              for s in le[::max(1,len(le)//8)]+le[-1:]:print('L',s)
+          PY
           done
