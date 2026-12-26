@@ -1,27 +1,29 @@
-name: Probe NASA GIBS layers
+name: Live check NO2 / SO2 layers
 on:
   workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
       - run: |
-          curl -s 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml' -o cap.xml
-          for id in TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column TROPOMI_L2_Sulfur_Dioxide_Total_Vertical_Column AIRS_L2_Carbon_Monoxide_500hPa_Volume_Mixing_Ratio_Day OMI_Nitrogen_Dioxide_Tropo_Column; do
-            echo "== $id"; for y in 0 1 2 3; do for x in 0 1 2 3; do printf '%s ' $(curl -s -o /dev/null -w '%{size_download}' "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/$id/default/default/GoogleMapsCompatible_Level6/2/$y/$x.png"); done; done; echo
-            python3 - "$id" <<'PY'
-          import re,sys,subprocess
-          x=open('cap.xml').read();i=sys.argv[1]
-          L=[l for l in re.findall(r'<Layer>(.*?)</Layer>',x,re.S) if f'<ows:Identifier>{i}</ows:Identifier>' in l][0]
-          print(L[:3000]);hs=re.findall(r'href=.([^"\']+)',L);print(hs)
-          for h in hs:
-            if h.endswith('.xml') and 'olormap' in h:
-              c=subprocess.run(['curl','-sL',h],capture_output=True,text=True).stdout
-              print(re.findall(r'<ColorMap [^>]*>',c)[:3]);print(re.findall(r'<Legend [^>]*>',c)[:2])
-              e=re.findall(r'<ColorMapEntry ([^>]*)/>',c);print(len(e))
-              for s in e[::max(1,len(e)//10)]+e[-2:]:print(s)
-              le=re.findall(r'<LegendEntry ([^>]*)/>',c)
-              for s in le[::max(1,len(le)//8)]+le[-1:]:print('L',s)
-          PY
-          done
+          cat > c.js <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:900}});const errs=[],tiles={};
+          p.on('pageerror',e=>errs.push(String(e)));
+          p.on('response',r=>{const u=r.url();const m=u.match(/best\/(TROPOMI[^/]+)/);if(m){const k=m[1]+' '+r.status();tiles[k]=(tiles[k]||0)+1;}});
+          await p.goto('https://windrova.com/?noxmas=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
+          await p.waitForTimeout(5000);
+          const ls=await p.$$eval('[data-l]',e=>e.map(x=>x.dataset.l));console.log('layers:',ls.join(','));
+          for(const k of ['no2','so2','temp','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click().catch(e=>console.log('click err',k));await p.waitForTimeout(6000);
+            console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer),'|',await p.evaluate(()=>document.getElementById('legend').innerText.replace(/\n/g,' ')),'|',await p.evaluate(()=>document.getElementById('tlabel').innerText));
+            await p.screenshot({path:`shot_${k}.png`});}else console.log('no button',k);}
+          console.log('tiles:',JSON.stringify(tiles));
+          for(const m of ['gfs','ecmwf']){await p.evaluate(m=>{const w=window.__wr;w.switchModel(m);},m).catch(e=>console.log('sw err',e));await p.waitForTimeout(5000);
+            console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
+          console.log('errors:',errs.join(' | ')||'none');await b.close();})();
+          JS
+          node c.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shot, path: 'shot*.png' }
