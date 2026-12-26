@@ -32,6 +32,27 @@ async function shareCard(url) {
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
 }
 
+// NOAA NDBC ocean buoys + coastal stations (public domain), latest observation of each
+async function buoys(req, ctx) {
+  const key = new Request('https://cache.windrova/ndbc-v1'), c = caches.default;
+  const hit = await c.match(key); if (hit) return cors(req, hit);
+  let out = { updated: new Date().toISOString(), source: 'NOAA NDBC', s: [] };
+  try {
+    const txt = await (await fetch('https://www.ndbc.noaa.gov/data/latest_obs/latest_obs.txt', { headers: { 'User-Agent': 'windrova.com contact halewoodsystems@gmail.com' } })).text();
+    const lines = txt.split('\n'), hdr = lines[0].replace(/^#/, '').trim().split(/\s+/), ix = n => hdr.indexOf(n), now = Date.now();
+    const v = (a, n) => { const i = ix(n); if (i < 0) return null; const x = a[i]; return x === undefined || x === 'MM' ? null : +x; };
+    for (const ln of lines.slice(2)) {
+      const a = ln.trim().split(/\s+/); if (a.length < 10) continue;
+      const t = Date.UTC(+a[ix('YYYY')], +a[ix('MM')] - 1, +a[ix('DD')], +a[ix('hh')], +a[ix('mm')]); if (!(now - t < 6 * 3600e3)) continue;
+      const ws = v(a, 'WSPD'), gs = v(a, 'GST');
+      out.s.push([a[0], +a[1], +a[2], v(a, 'WDIR'), ws == null ? null : Math.round(ws * 19.4384) / 10, gs == null ? null : Math.round(gs * 19.4384) / 10, v(a, 'WVHT'), v(a, 'DPD'), v(a, 'ATMP'), v(a, 'WTMP'), Math.round(t / 60000)]);
+    }
+  } catch (e) { out.error = 'unavailable'; }
+  const res = new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' } });
+  if (out.s.length) ctx.waitUntil(c.put(key, res.clone()));
+  return cors(req, res);
+}
+
 function cors(req, res) {
   const o = req.headers.get('Origin') || '';
   const h = new Headers(res.headers);
@@ -861,6 +882,7 @@ export default {
     if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/metar') return metars(req, ctx);
     if (url.pathname === '/s') return shareCard(url);
+    if (url.pathname === '/buoys') return buoys(req, ctx);
     if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
     if (url.pathname === '/reports') {
       if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
