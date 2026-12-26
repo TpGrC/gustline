@@ -1005,7 +1005,7 @@ function satLayer(){
   LIVE.sat=L.layerGroup([gibs('GOES-West_ABI_Band13_Clean_Infrared',B(-180,-105)),gibs('Himawari_AHI_Band13_Clean_Infrared',B(95,180)),gibs('GOES-East_ABI_Band13_Clean_Infrared',B(-110,-35)),eum('msg_iodc:ir108',B(55,100)),eum('msg_fes:ir108',B(-40,60))]);
   return LIVE.sat;
 }
-function liveLabel(ts){if(LAYERS[S.layer].kind==='gibs'){$('tlabel').innerHTML=`<span class="livedot"></span>${t(LAYERS[S.layer].k)} · ${t('nasaDaily')}`;return;}$('tlabel').innerHTML=`<span class="livedot"></span>${t('live')} · ${LAYERS[S.layer].kind==='radar'?t('rainLive'):t('satellite')}${ts?` · ${new Date(ts*1000).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})}`:''}`;}
+function liveLabel(ts){if(LAYERS[S.layer].kind==='gibs'){$('tlabel').innerHTML=`<span class="livedot"></span>${t(LAYERS[S.layer].k)} · ${t('nasaDaily')}`;return;}$('tlabel').innerHTML=`<span class="livedot"></span>${t('live')} · ${LAYERS[S.layer].kind==='radar'?t('rainLive'):t('satellite')}${ts?` · ${new Date(ts*1000).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}`:''}`;}
 async function updateLive(){
   const k=LAYERS[S.layer].kind,live=k==='radar'||k==='sat'||k==='gibs';
   $('track').style.display=$('days').style.display=live?'none':'';
@@ -1025,7 +1025,7 @@ $('play').innerHTML=PLAY;
 const stepTime=i=>S.meta.runTime+S.meta.steps[i]*3600;
 const allowed=i=>S.premium||S.meta.steps[i]<=FREE_HOURS;
 const lastFree=()=>{let k=0;S.meta.steps.forEach((s,i)=>{if(s<=FREE_HOURS)k=i;});return k;};
-const tfmt=ts=>new Date(ts*1000).toLocaleString(LOC(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const tfmt=ts=>new Date(ts*1000).toLocaleString(LOC(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function setIdx(x){
   const m=S.meta;if(!m)return;const n=m.steps.length;x=Math.max(0,Math.min(n-1,x));
   let i=Math.floor(x+1e-6),f=x-i;if(i>=n-1){i=n-1;f=0;}
@@ -1322,7 +1322,7 @@ async function tideAt(lat,lon){
 function tideHTML(x){
   const W=320,Hh=70,v=x.lv.filter(a=>a!=null),mn=Math.min(...v),mx=Math.max(...v),rg=Math.max(.05,mx-mn),X=k=>k/(x.lv.length-1)*W,Y=a=>8+(1-(a-mn)/rg)*(Hh-22);
   const pts=x.lv.map((a,k)=>a==null?null:`${X(k).toFixed(1)},${Y(a).toFixed(1)}`).filter(Boolean).join(' ');
-  const hm=ms=>new Date(ms).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
+  const hm=ms=>new Date(ms).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const lab=x.ex.slice(0,6).map(e=>{const k=x.tt.indexOf(e[0]);return `<circle cx="${X(k)}" cy="${Y(e[1])}" r="2.5" fill="${e[2]?'#5ec8ff':'#93a0ad'}"/><text x="${Math.min(W-30,Math.max(2,X(k)-14))}" y="${e[2]?Y(e[1])-4:Y(e[1])+11}" fill="#cfd8e3" font-size="9">${hm(e[0])}</text>`;}).join('');
   const [wn,wf]=unitOf('wind');
   const nx=x.ex.slice(0,4).map(e=>`<span>${e[2]?'▲ '+t('tHigh'):'▼ '+t('tLow')} ${hm(e[0])} <small>(${e[1].toFixed(2)} m)</small></span>`).join(' · ');
@@ -1414,7 +1414,7 @@ function routeHTML(){
   if(!S.routeTo)return inp+`<div class="dsum">📍 ${el?'Αφετηρία: αυτό το σημείο. Τώρα πάτα στον χάρτη τον προορισμό.':'Start: this point. Now tap your destination on the map.'}</div>`;
   if(!S.routeRes)return inp+'<div class="spin"></div>';
   const R=S.routeRes,col=w=>w>=46?'#ff6b6b':w>=29?'#f2994a':w>=20?'#f2c94c':'#2fd27a';
-  const rows=R.pts.map((q,i)=>`<div class="arow"><span class="ad">${i===0?'🏁':i===R.pts.length-1?'⚓':'#'+i}</span><span style="min-width:80px;white-space:nowrap">${new Date(q.eta).toLocaleString(LOC(),{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="at" style="flex:1">${q.w!=null?`<b style="color:${col(q.w)}">${arrow(q.wd)} ${fmt('wind',q.w)}</b> · ${t('gusts')} ${fmt('wind',q.g)}`:'–'}${q.wh!=null?` · 🌊 ${fmt('wave',q.wh)}`:''}</span></div>`).join('');
+  const rows=R.pts.map((q,i)=>`<div class="arow"><span class="ad">${i===0?'🏁':i===R.pts.length-1?'⚓':'#'+i}</span><span style="min-width:80px;white-space:nowrap">${new Date(q.eta).toLocaleString(LOC(),{weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</span><span class="at" style="flex:1">${q.w!=null?`<b style="color:${col(q.w)}">${arrow(q.wd)} ${fmt('wind',q.w)}</b> · ${t('gusts')} ${fmt('wind',q.g)}`:'–'}${q.wh!=null?` · 🌊 ${fmt('wave',q.wh)}`:''}</span></div>`).join('');
   const mw=Math.max(...R.pts.map(q=>q.w||0)),mwh=Math.max(...R.pts.map(q=>q.wh||0));
   const verdict=mw>=46||mwh>=3?(el?'⚠️ Δύσκολες συνθήκες στη διαδρομή. Σκέψου άλλη ώρα.':'⚠️ Rough conditions on the way. Consider another time.'):mw>=29||mwh>=1.8?(el?'Προσοχή: δυνατός άνεμος ή κύμα σε μέρος της διαδρομής.':'Take care: strong wind or waves on part of the route.'):(el?'✅ Καλές συνθήκες σε όλη τη διαδρομή.':'✅ Good conditions along the whole route.');
   return inp+`<div class="dsum">${R.nm.toFixed(0)} nm · ${el?'διάρκεια':'time'} ${Math.floor(R.hrs)}h ${String(Math.round(R.hrs%1*60)).padStart(2,'0')}m · ${verdict}</div><div class="arows">${rows}</div><small style="color:var(--dim)">${el?'Ο καιρός σε κάθε σημείο την ώρα που θα περάσεις. Ευθεία διαδρομή, δεν ελέγχει στεριά ή ρηχά. Μόνο για σχεδιασμό.':'Weather at each point at the time you pass it. Straight line, does not check land or shallows. For planning only.'}</small><div class="achips"><button data-rtnew>${el?'Νέος προορισμός':'New destination'}</button></div>`;
@@ -1593,7 +1593,7 @@ async function drawQuakes(){
   for(const f of EQ.list){const p=f.properties,[lo,la]=f.geometry.coordinates,age=now-Date.parse(p.time),m=p.mag||0;
     const col=age<3600e3?'#ff3b3b':age<864e5?'#ff9f1a':'#ffd76a';
     L.circleMarker([la,lo],{pane:'storms',radius:3+Math.max(0,m-2)*2.6,color:'#000',weight:1,fillColor:col,fillOpacity:.85})
-      .bindPopup(`<b>M${m.toFixed(1)}</b> · ${p.flynn_region||''}<br><small>${new Date(p.time).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${agoTxt(age)}</small><br><small>${t('depth')}: ${Math.round(p.depth||0)} km</small><br><a href="https://www.seismicportal.eu/eventdetails.html?unid=${p.unid}" target="_blank" rel="noopener">EMSC ↗</a>`).addTo(g);}
+      .bindPopup(`<b>M${m.toFixed(1)}</b> · ${p.flynn_region||''}<br><small>${new Date(p.time).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})} · ${agoTxt(age)}</small><br><small>${t('depth')}: ${Math.round(p.depth||0)} km</small><br><a href="https://www.seismicportal.eu/eventdetails.html?unid=${p.unid}" target="_blank" rel="noopener">EMSC ↗</a>`).addTo(g);}
 }
 setInterval(()=>{if(S.eq){EQ.t=0;drawQuakes();}},10*60*1000);
 
@@ -1641,7 +1641,7 @@ async function drawWarnings(){
   }catch(e){toast(t('netErr'));return;}
   if(!S.warn)return;
   const g=L.layerGroup().addTo(map);WARN.group=g;const C=WARN.data.countries||{};
-  const tm=x=>new Date(x).toLocaleString(LOC(),{weekday:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const tm=x=>new Date(x).toLocaleString(LOC(),{weekday:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   L.geoJSON({type:'FeatureCollection',features:WARN.geo.features.filter(f=>C[f.id])},{pane:'storms',style:f=>({color:WCOL[C[f.id].level],weight:1.5,fillColor:WCOL[C[f.id].level],fillOpacity:.28}),
     onEachFeature:(f,l)=>{const c=C[f.id];l.bindPopup(`<b>${f.properties.name}</b> · ${t('warnings')}<div style="max-height:260px;overflow:auto;margin-top:6px">${c.items.map(i=>`<div style="border-left:4px solid ${WCOL[i.level]};padding:3px 8px;margin:5px 0"><b>${i.type}</b>${i.active?'':` <small>(${t('upcoming')})</small>`}<br><small>${i.area}</small><br><small>${tm(i.onset)} → ${tm(i.expires)}</small></div>`).join('')}</div><small style="color:#93a0ad">Source: MeteoAlarm / EUMETNET</small>`,{maxWidth:320});}}).addTo(g);
   if(WARN.us&&WARN.us.features){const sev={Extreme:4,Severe:3};L.geoJSON({type:'FeatureCollection',features:WARN.us.features.filter(f=>f.geometry)},{pane:'storms',style:f=>({color:WCOL[sev[f.properties.severity]||3],weight:1.2,fillColor:WCOL[sev[f.properties.severity]||3],fillOpacity:.3}),
