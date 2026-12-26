@@ -49,7 +49,7 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 
 ## Next (batch 2, added 2026-12-26) — remaining Windy layer gaps
 Already on the map before this batch (do not redo): fires, earthquakes, lightning, volcanoes, aurora, warnings, smoke/dust AOD, sea temp + anomaly, radar, satellite.
-- [ ] Air pollution satellite layers: NO2 and SO2 (Sentinel-5P TROPOMI via NASA GIBS, daily), free
+- [x] Air pollution satellite layers: NO2 and SO2 (Sentinel-5P TROPOMI via NASA GIBS, daily), free (2026-12-26: LAYERS no2/so2 (kind gibs, TROPOMI L2 tropospheric NO2 / total SO2, Level6, latest day GIBS serves, ~3 days behind), legends from the GIBS colormaps, Copernicus attribution, en+el; features 32 layers in 7 langs, windy-alternative, meta. Verified live on windrova.com via .github/workflows/probe-gibs.yml: both buttons, legends, 24 tiles HTTP 200 each, models + layers switch, no JS errors. CO skipped: AIRS CO is 500 hPa and swath-patchy)
 - [ ] Snow cover and sea ice satellite layers (NASA GIBS VIIRS NOAA-20 NDSI snow cover, GHRSST MUR sea ice), free
 - [ ] Low / medium / high cloud layers (GFS LCDC/MCDC/HCDC), free
 - [ ] Precipitation type layer (rain / snow / freezing rain / ice pellets from GFS CRAIN/CSNOW/CFRZR/CICEP), free
