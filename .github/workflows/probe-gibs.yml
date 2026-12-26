@@ -14,7 +14,7 @@ jobs:
           import re,sys,subprocess
           x=open('cap.xml').read();i=sys.argv[1]
           L=[l for l in re.findall(r'<Layer>(.*?)</Layer>',x,re.S) if f'<ows:Identifier>{i}</ows:Identifier>' in l][0]
-          hs=re.findall(r'xlink:href="([^"]+)"',L);print(hs)
+          print(L[:3000]);hs=re.findall(r'href=.([^"\']+)',L);print(hs)
           for h in hs:
             if h.endswith('.xml') and 'olormap' in h:
               c=subprocess.run(['curl','-sL',h],capture_output=True,text=True).stdout
