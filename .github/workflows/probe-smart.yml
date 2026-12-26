@@ -12,13 +12,18 @@ jobs:
           const {chromium}=require('playwright');
           (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];
           p.on('pageerror',e=>errs.push(String(e)));
-          await p.goto('https://windrova.com/?noxmas=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
+          await p.goto('https://windrova.com/?noxmas=1&capture=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
           await p.waitForTimeout(5000);
           console.log('has smart code:',(await p.content()).includes('I18N_SM'));
           for(const [la,lo,lang] of [[37.94,23.94,'en'],[51.47,-0.45,'en'],[-30,-140,'en']]){
             await p.evaluate(([a,b])=>window.wvFc(a,b,'Test'),[la,lo]);await p.waitForTimeout(9000);
             const tx=await p.evaluate(()=>document.getElementById('panel').innerText);
             const i=tx.indexOf('Smart');console.log('--',la,lo,'\n',i>=0?tx.slice(Math.max(0,i-20),i+700):'NO SMART BLOCK\n'+tx.slice(0,400));}
+          console.log('models:',await p.evaluate(()=>Object.keys(window.__wr.S.metas).join(',')),await p.evaluate(()=>[...document.querySelectorAll('#models button')].map(b=>b.textContent).join('|')));
+          for(const [m,la,lo] of [['icond2',47.5,10.5],['icon2i',42,13],['gfs',47.5,10.5]]){
+            await p.evaluate(([m,la,lo])=>{const w=window.__wr;w.closePanel();w.map.setView([la,lo],6);w.switchModel(m);},[m,la,lo]);await p.waitForTimeout(6000);
+            console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,w.S.meta&&w.S.meta.model,c&&c.u&&c.u.a?c.u.a.length:'no-u',c&&c.x&&c.x.a?c.x.a.length:''].join(' ');}));
+            await p.screenshot({path:'shot_'+m+'.png'});}
           await p.screenshot({path:'shot.png'});
           // layers still switch
           console.log('layers:',await p.evaluate(()=>document.querySelectorAll('[data-layer]').length));
@@ -26,4 +31,4 @@ jobs:
           JS
           node c.js
       - uses: actions/upload-artifact@v4
-        with: { name: shot, path: shot.png }
+        with: { name: shot, path: 'shot*.png' }
