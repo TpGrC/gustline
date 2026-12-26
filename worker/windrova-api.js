@@ -748,11 +748,36 @@ function alertMatch(c, h, i) {
   if (c.norain && h.precipitation[i] >= 0.2) return false; if (c.tmin != null && h.temperature_2m[i] < c.tmin) return false;
   return true;
 }
+// "forecast changed" alerts: c = {type:'chg', date:'YYYY-MM-DD', h1, h2}; lastk holds the last snapshot (JSON)
+const CHG_TXT = {
+  en: { s: 'Forecast changed', h: 'The forecast for your day has changed at', p: 'Rain chance', r: 'Rain', w: 'Wind up to', g: 'Gusts up to', t: 'Max temperature', was: 'was' },
+  el: { s: 'Άλλαξε η πρόγνωση', h: 'Η πρόγνωση για τη μέρα σου άλλαξε στο', p: 'Πιθανότητα βροχής', r: 'Βροχή', w: 'Άνεμος έως', g: 'Ριπές έως', t: 'Μέγιστη θερμοκρασία', was: 'ήταν' } };
+async function chgAlert(env, al, c) {
+  const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${al.lat}&longitude=${al.lon}&hourly=wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,temperature_2m&wind_speed_unit=kn&timezone=auto&forecast_days=16`).then(r => r.json());
+  const h = j.hourly; if (!h) return; const today = new Date(Date.now() + (j.utc_offset_seconds || 0) * 1000).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '') || c.date < today) { await alertDO(env, 'off', { tok: al.tok }); return; }
+  const h1 = c.h1 ?? 9, h2 = c.h2 ?? 19, ix = [];
+  h.time.forEach((t, i) => { if (t.slice(0, 10) === c.date && +t.slice(11, 13) >= h1 && +t.slice(11, 13) <= h2) ix.push(i); });
+  if (!ix.length) return;
+  const mx = k => Math.max(...ix.map(i => +h[k][i] || 0));
+  const now = { p: Math.round(mx('precipitation_probability')), r: +ix.reduce((a, i) => a + (+h.precipitation[i] || 0), 0).toFixed(1), w: Math.round(mx('wind_speed_10m')), g: Math.round(mx('wind_gusts_10m')), t: Math.round(Math.max(...ix.map(i => h.temperature_2m[i]))) };
+  let old = null; try { old = JSON.parse(al.lastk || 'null'); } catch (e) {}
+  if (!old || typeof old !== 'object') { await alertDO(env, 'mark', { id: al.id, k: JSON.stringify(now) }); return; }
+  const big = Math.abs(now.p - old.p) >= 30 || Math.abs(now.r - old.r) >= 4 || Math.abs(now.w - old.w) >= 8 || Math.abs(now.g - old.g) >= 10 || Math.abs(now.t - old.t) >= 4;
+  if (!big) return;
+  const T = AL_TXT[al.lang] || AL_TXT.en, C = CHG_TXT[al.lang] || CHG_TXT.en, el = al.lang === 'el';
+  const day = new Date(c.date + 'T12:00Z').toLocaleDateString(el ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const ln = (lab, k, u) => `${lab}: ${now[k]}${u} (${C.was} ${old[k]}${u})${now[k] !== old[k] ? (now[k] > old[k] ? ' ↑' : ' ↓') : ''}`;
+  const ok = await alertMail(env, al.email, `🗓 ${C.s}: ${al.name || ''} · ${day}`,
+    `${C.h} ${al.name || (al.lat + ', ' + al.lon)}\n${day}, ${String(h1).padStart(2, '0')}:00–${String(h2).padStart(2, '0')}:00\n\n${ln(C.p, 'p', '%')}\n${ln(C.r, 'r', ' mm')}\n${ln(C.w, 'w', ' kt')}\n${ln(C.g, 'g', ' kt')}\n${ln(C.t, 't', ' °C')}\n\nhttps://windrova.com/#${al.lat},${al.lon},10\n\n${T.off}: ${API_BASE}/alerts/off?t=${al.tok}&l=${al.lang}\n\nWindrova · Halewood Systems`);
+  if (ok) await alertDO(env, 'mark', { id: al.id, k: JSON.stringify(now) });
+}
 async function alertsCron(env) {
   const { a } = await alertDO(env, 'list'); if (!a || !a.length) return;
   for (const al of a.slice(0, 300)) {
     try {
       const c = JSON.parse(al.c || '{}');
+      if (c.type === 'chg') { await chgAlert(env, al, c); continue; }
       const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${al.lat}&longitude=${al.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,temperature_2m&wind_speed_unit=kn&timezone=auto&forecast_days=4`).then(r => r.json());
       const h = j.hourly; if (!h) continue; const now = Date.now() + (j.utc_offset_seconds || 0) * 1000, nowS = new Date(now).toISOString().slice(0, 13);
       let found = null;

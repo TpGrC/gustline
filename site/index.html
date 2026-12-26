@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations, a weather archive for any date since 1940, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations, a weather archive for any date since 1940, email alerts when the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -356,6 +356,9 @@ nl:{volcanoes:'Vulkanen',aurora:'Noorderlicht',moreMaps:'Meer live kaarten van H
 pl:{volcanoes:'Wulkany',aurora:'Zorza polarna',moreMaps:'Więcej map na żywo od Halewood',chance:'szansa',active:'Aktywny',hotspots:'ognisk',power:'Moc ognia',openIn:'Otwórz w'}};
 const I18N_SM={en:{d2Only:'ICON-D2 covers Germany, the Alps and nearby only (2.2 km model, 2 days)',i2Only:'ICON-2I covers Italy, the Adriatic and nearby only (2.2 km model, 2 days)',smTitle:'Windrova Smart forecast',smAgree:'Models agree for the next 24 h',smDisagree:'Models disagree for the next 24 h: expect changes',smBand:'line = Smart blend, shaded = range of all models',smTuned:'Tuned on live station {s}, last 48 h. Model weights:',smEqual:'No live station within 60 km, so all models count the same:',smErr:'{m} was off by about {w} and {t} on average.'},
 el:{d2Only:'Το ICON-D2 καλύπτει μόνο Γερμανία, Άλπεις και γύρω περιοχές (μοντέλο 2,2 km, 2 ημέρες)',i2Only:'Το ICON-2I καλύπτει μόνο Ιταλία, Αδριατική και γύρω περιοχές (μοντέλο 2,2 km, 2 ημέρες)',smTitle:'Έξυπνη πρόγνωση Windrova',smAgree:'Τα μοντέλα συμφωνούν για τις επόμενες 24 ώρες',smDisagree:'Τα μοντέλα διαφωνούν για τις επόμενες 24 ώρες: μπορεί να αλλάξει',smBand:'γραμμή = έξυπνος συνδυασμός, σκιά = εύρος όλων των μοντέλων',smTuned:'Ρυθμισμένη με τον ζωντανό σταθμό {s}, τελευταίες 48 ώρες. Βάρος μοντέλων:',smEqual:'Δεν υπάρχει ζωντανός σταθμός σε 60 km, οπότε όλα τα μοντέλα μετράνε το ίδιο:',smErr:'Το {m} έπεσε έξω κατά περίπου {w} και {t} κατά μέσο όρο.'}};
+const I18N_CH={en:{chOpen:'Tell me if the forecast changes for my day',chTitle:'Forecast change alert for',chDate:'Day',chHours:'Hours',chSend:'Watch this day',chInfo:'Every 3 hours we compare the forecast for that day with the last one we checked. If rain chance moves by 30% or more, rain by 4 mm, wind by 8 knots, gusts by 10 knots or the top temperature by 4 °C, we email you old and new values. The alert ends after that day. Free.',chBadDate:'Pick a day in the next 14 days.'},
+el:{chOpen:'Ειδοποίησέ με αν αλλάξει η πρόγνωση για τη μέρα μου',chTitle:'Ειδοποίηση αλλαγής πρόγνωσης για',chDate:'Μέρα',chHours:'Ώρες',chSend:'Παρακολούθησε αυτή τη μέρα',chInfo:'Κάθε 3 ώρες συγκρίνουμε την πρόγνωση για εκείνη τη μέρα με την προηγούμενη. Αν η πιθανότητα βροχής αλλάξει 30% ή περισσότερο, η βροχή 4 mm, ο άνεμος 8 κόμβους, οι ριπές 10 κόμβους ή η μέγιστη θερμοκρασία 4 °C, σου στέλνουμε email με τις παλιές και τις νέες τιμές. Η ειδοποίηση λήγει μετά από εκείνη τη μέρα. Δωρεάν.',chBadDate:'Διάλεξε μια μέρα μέσα στις επόμενες 14.'}};
+for(const k in I18N_CH)if(I18N_X[k])Object.assign(I18N_X[k],I18N_CH[k]);
 for(const k in I18N_SM)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SM[k]);
 for(const k in I18N_X)if(I18N[k])Object.assign(I18N[k],I18N_X[k]);
 
@@ -1087,7 +1090,7 @@ const DESC=c=>t(c===0?'clear':c<=2?'partly':c===3?'overcast':c<=48?'fog':c<=57?'
 /* ---------- point forecast ---------- */
 let marker=null,fcCtl;
 async function openForecast(lat,lon,name){
-  lon=wrapLon(lon);S.rptOpen=false;S.alOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
+  lon=wrapLon(lon);S.rptOpen=false;S.alOpen=false;S.chOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
   marker=L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,fillColor:'#0d1117',fillOpacity:1}).addTo(map);
   const p=$('panel');p.classList.add('show');
   p.innerHTML=`<div class="ph"><div><h2>${name||t('loading')}</h2><small>${lat.toFixed(2)}°, ${lon.toFixed(2)}°</small></div><button class="x" data-close aria-label="${t('close')}">×</button></div><div style="display:flex;gap:10px;align-items:center;margin-top:16px"><div class="spin"></div>${t('loading')}</div>`;
@@ -1156,6 +1159,8 @@ function renderPanel(d){
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
 $('panel').addEventListener('click',e=>{if(e.target.closest('[data-hourly]')&&S.last){hourlyTable(S.last);return;}if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-embedpt]')&&S.last){embedModal(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
+  if(e.target.closest('[data-chopen]')&&S.last){S.chOpen=true;renderPanel(S.last);return;}
+  if(e.target.closest('[data-chsend]')&&S.last){sendChg(S.last);return;}
   if(e.target.closest('[data-alopen]')&&S.last){S.alOpen=true;renderPanel(S.last);return;}
   const adb=e.target.closest('[data-aldir]');if(adb){adb.classList.toggle('on');return;}
   if(e.target.closest('[data-alsend]')&&S.last){sendAlert(S.last);return;}
@@ -1453,7 +1458,7 @@ async function sendReport(d,ty){
 /* ---------- spot alerts (email, double opt-in) ---------- */
 function alertHTML(d){
   const el=LANG==='el';
-  if(!S.alOpen)return`<div class="achips"><button data-alopen>🔔 ${el?'Ειδοποίησέ με όταν έχει τον καιρό που θέλω εδώ':'Alert me when this place gets the weather I want'}</button></div>`;
+  if(!S.alOpen)return`<div class="achips"><button data-alopen>🔔 ${el?'Ειδοποίησέ με όταν έχει τον καιρό που θέλω εδώ':'Alert me when this place gets the weather I want'}</button></div>${chgHTML(d)}`;
   const a=store.get('alert',{email:'',wmin:15,wmax:30,dirs:[],norain:true,tmin:'',days:'all',h1:9,h2:19}),D=el?['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']:['N','NE','E','SE','S','SW','W','NW'];
   return`<div class="sec">🔔 ${el?'Ειδοποίηση για':'Alert for'} ${d._name}</div>
   <div class="pvin"><label>${el?'Άνεμος από':'Wind from'} <input id="alWmin" type="number" min="0" max="80" value="${a.wmin}"></label><label>${el?'έως':'to'} <input id="alWmax" type="number" min="0" max="100" value="${a.wmax}"></label><span style="align-self:center">${el?'κόμβους':'knots'}</span></div>
@@ -1463,6 +1468,26 @@ function alertHTML(d){
   <div class="pvin"><label style="flex:1">Email <input id="alEmail" type="email" style="width:100%" value="${a.email}" placeholder="you@example.com"></label></div>
   <div class="achips"><button data-alsend class="on">${el?'Ενεργοποίηση ειδοποίησης':'Turn on alert'}</button></div>
   <small style="color:var(--dim)">${el?'Ελέγχουμε την πρόγνωση κάθε 3 ώρες για τις επόμενες 3 μέρες και σου στέλνουμε email μία φορά ανά μέρα που ταιριάζει. Έως 3 ειδοποιήσεις ανά email, δωρεάν.':'We check the forecast every 3 hours for the next 3 days and email you once per matching day. Up to 3 alerts per email, free.'}</small>`;
+}
+function chgHTML(d){
+  if(!S.chOpen)return`<div class="achips"><button data-chopen>🗓 ${t('chOpen')}</button></div>`;
+  const a=store.get('alert',{email:''}),c=store.get('chg',{h1:9,h2:19}),dd=n=>{const x=new Date(Date.now()+n*864e5);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+  return`<div class="sec">🗓 ${t('chTitle')} ${d._name}</div>
+  <div class="pvin"><label>${t('chDate')} <input id="chDate" type="date" style="width:auto" min="${dd(0)}" max="${dd(14)}" value="${c.date&&c.date>=dd(0)&&c.date<=dd(14)?c.date:dd(2)}"></label><label>${t('chHours')} <input id="chH1" type="number" min="0" max="23" value="${c.h1}"></label><label>– <input id="chH2" type="number" min="0" max="23" value="${c.h2}"></label></div>
+  <div class="pvin"><label style="flex:1">Email <input id="chEmail" type="email" style="width:100%" value="${a.email||''}" placeholder="you@example.com"></label></div>
+  <div class="achips"><button data-chsend class="on">${t('chSend')}</button></div>
+  <small style="color:var(--dim)">${t('chInfo')}</small>`;
+}
+async function sendChg(d){
+  const el=LANG==='el',email=$('chEmail').value.trim(),date=$('chDate').value,h1=Math.max(0,Math.min(23,+$('chH1').value||0)),h2v=$('chH2').value,h2=h2v===''?23:Math.max(h1,Math.min(23,+h2v));
+  if(!/^\S+@\S+\.\S+$/.test(email))return toast(el?'Γράψε ένα σωστό email.':'Enter a valid email.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<$('chDate').min||date>$('chDate').max)return toast(t('chBadDate'));
+  store.set('chg',{date,h1,h2});const a=store.get('alert',{});a.email=email;store.set('alert',a);
+  try{const r=await fetch(RELAY+'/alerts/new',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({email,lat:d._lat,lon:wrapLon(d._lon),name:d._name,lang:el?'el':'en',c:{type:'chg',date,h1,h2}})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok){S.chOpen=false;renderPanel(d);toast(el?`Σου στείλαμε email στο ${email}. Πάτα τον σύνδεσμο για να ενεργοποιηθεί.`:`We emailed ${email}. Tap the link to switch the alert on.`);}
+    else toast(j.error==='max'?(el?'Έχεις ήδη 3 ειδοποιήσεις σε αυτό το email.':'You already have 3 alerts on this email.'):j.error==='slow'?(el?'Πολλές προσπάθειες σήμερα. Δοκίμασε αύριο.':'Too many tries today. Try tomorrow.'):t('netErr'));
+  }catch(e){toast(t('netErr'));}
 }
 function alertDraft(){const v=id=>$(id).value;return{email:v('alEmail').trim(),wmin:v('alWmin')===''?null:+v('alWmin'),wmax:v('alWmax')===''?null:+v('alWmax'),dirs:[...document.querySelectorAll('[data-aldir].on')].map(b=>+b.dataset.aldir),norain:$('alNorain').checked,tmin:v('alTmin')===''?'':+v('alTmin'),days:v('alDays'),h1:+v('alH1')||0,h2:v('alH2')===''?23:+v('alH2')};}
 async function sendAlert(d){
