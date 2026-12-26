@@ -13,7 +13,7 @@ jobs:
           (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:900}});const errs=[],tiles={};
           p.on('pageerror',e=>errs.push(String(e)));
           p.on('response',r=>{const u=r.url();const m=u.match(/best\/(TROPOMI[^/]+)/);if(m){const k=m[1]+' '+r.status();tiles[k]=(tiles[k]||0)+1;}});
-          await p.goto('https://windrova.com/?noxmas=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
+          await p.goto('https://windrova.com/?noxmas=1&capture=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
           await p.waitForTimeout(5000);
           const ls=await p.$$eval('[data-l]',e=>e.map(x=>x.dataset.l));console.log('layers:',ls.join(','));
           for(const k of ['no2','so2','temp','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click().catch(e=>console.log('click err',k));await p.waitForTimeout(6000);
