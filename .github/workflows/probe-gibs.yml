@@ -1,0 +1,23 @@
+name: Probe NASA GIBS layers
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -s 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml' -o cap.xml; ls -la cap.xml
+          python3 - <<'PY'
+          import re
+          x=open('cap.xml').read()
+          for L in re.findall(r'<Layer>(.*?)</Layer>',x,re.S):
+            i=re.search(r'<ows:Identifier>(.*?)</ows:Identifier>',L).group(1)
+            if re.search(r'Thermal_Anomal|Fire|Nitrogen|Carbon_Monoxide|Sulfur|Snow_Cover|Sea_Ice|NO2',i,re.I):
+              tm=re.findall(r'<TileMatrixSet>(.*?)</TileMatrixSet>',L); d=re.findall(r'<Default>(.*?)</Default>',L); v=re.findall(r'<Value>(.*?)</Value>',L)
+              fm=re.findall(r'<Format>(.*?)</Format>',L)
+              print(i,tm,d[:2],(v[-1][-60:] if v else ''),fm)
+          PY
+      - run: |
+          for id in VIIRS_NOAA20_Thermal_Anomalies_375m_All VIIRS_SNPP_Thermal_Anomalies_375m_All MODIS_Terra_Thermal_Anomalies_All; do for lv in 6 7 8 9; do
+          echo $id $lv $(curl -s -o t.png -w '%{http_code} %{size_download} %{content_type}' "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/$id/default/default/GoogleMapsCompatible_Level$lv/3/4/2.png"); done; done
