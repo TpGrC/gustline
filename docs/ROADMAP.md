@@ -39,7 +39,7 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [ ] Point forecasts for every airport (5,000+ METAR stations clickable with their own forecast + observation history)
 - [ ] Webcams: nearest public webcams if a free, licence-friendly source exists (otherwise note why skipped)
 - [ ] Apps: make the PWA installable everywhere (iOS "Add to Home Screen" guide), list the Android app once it is on Google Play; check the existing watch/widget work in the repo and expose it
-- [ ] Hourly forecast table for any place (every hour, 15 days) for Premium
+- [x] Hourly forecast table for any place (every hour, 15 days) for Premium (2026-12-26: point panel button opens a table, every hour for 16 days from Open-Meteo, temp/feels/rain/prob/wind/gusts/cloud/humidity in user units; free users see 2 days)
 - [ ] Features page /features/ (English + Greek) listing every model, layer and tool with counts, kept in sync; link it from the map and from /windy-alternative/
 - [ ] Translate /windy-alternative/ and /features/ to es, de, fr, it, pt (own URLs, hreflang)
 - [x] Route weather: pick 2 points, show wind/rain along the route by hour (2026-12-26: covered by the Boat route tool)

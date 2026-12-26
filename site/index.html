@@ -1140,6 +1140,7 @@ function renderPanel(d){
   ${d._tide?tideHTML(d._tide):''}
   ${d._past?pastHTML(d._past):''}
   ${archHTML(d)}
+  <button class="glass" data-hourly style="width:100%;padding:10px;margin:8px 0;border-radius:12px;font-weight:600">🕒 ${LANG==='el'?'Ωριαίος πίνακας (15 ημέρες)':'Hourly table (15 days)'}</button>
   ${actHTML(d)}
   ${alertHTML(d)}
   ${reportHTML(d)}
@@ -1149,7 +1150,7 @@ function renderPanel(d){
   <div class="src">MET Norway · <a href="https://www.met.no/en" target="_blank" rel="noopener">met.no</a> (CC BY 4.0)${d._long?` · ${t('days1115')} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)`:''}</div>`;
 }
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
-$('panel').addEventListener('click',e=>{if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-embedpt]')&&S.last){embedModal(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
+$('panel').addEventListener('click',e=>{if(e.target.closest('[data-hourly]')&&S.last){hourlyTable(S.last);return;}if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-embedpt]')&&S.last){embedModal(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
   if(e.target.closest('[data-alopen]')&&S.last){S.alOpen=true;renderPanel(S.last);return;}
   const adb=e.target.closest('[data-aldir]');if(adb){adb.classList.toggle('on');return;}
@@ -2009,6 +2010,21 @@ function embedModal(d){const el=LANG==='el',src=`https://windrova.com/?embed=1#$
   const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px';
   m.innerHTML=`<div class="glass" style="max-width:560px;width:100%;padding:18px;border-radius:16px;background:#0d1117"><h3 style="margin:0 0 6px">${el?'Βάλε αυτόν τον χάρτη στο site σου':'Put this map on your site'}</h3><p style="margin:0 0 10px;color:#93a0ad;font-size:13px">${el?'Δωρεάν. Αντέγραψε τον κώδικα και επικόλλησέ τον στη σελίδα σου.':'Free. Copy the code and paste it into your page.'}</p><textarea readonly style="width:100%;height:96px;background:#161b22;color:#e9eef3;border:1px solid #30363d;border-radius:10px;padding:8px;font:12px monospace">${code.replace(/</g,'&lt;')}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="cp glass" style="padding:8px 14px">${el?'Αντιγραφή':'Copy code'}</button><a class="glass" style="padding:8px 14px" href="/embed/" target="_blank">${el?'Περισσότερα widgets':'More widgets'}</a><button class="cl glass" style="padding:8px 14px;margin-left:auto">×</button></div></div>`;
   m.onclick=e=>{if(e.target===m||e.target.closest('.cl'))m.remove();if(e.target.closest('.cp')){navigator.clipboard.writeText(code).then(()=>toast(t('copied'))).catch(()=>{});}};document.body.appendChild(m);}
+async function hourlyTable(d){const el=LANG==='el',m=document.createElement('div');
+  m.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:10px';
+  m.innerHTML=`<div style="background:#0d1117;border:1px solid #30363d;border-radius:16px;max-width:720px;width:100%;max-height:90vh;display:flex;flex-direction:column"><div style="display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #30363d"><b>🕒 ${String(d._name).split(',')[0]}</b><button class="cl glass" style="margin-left:auto;padding:4px 10px">×</button></div><div class="hb" style="overflow:auto;padding:0 8px 10px"><div class="spin" style="margin:20px auto"></div></div></div>`;
+  m.onclick=e=>{if(e.target===m||e.target.closest('.cl'))m.remove();if(e.target.closest('[data-prem]')){m.remove();openPremium();}};document.body.appendChild(m);
+  try{const j=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${d._lat.toFixed(3)}&longitude=${wrapLon(d._lon).toFixed(3)}&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m&forecast_days=16&timezone=auto&wind_speed_unit=ms`).then(r=>r.json());
+    const H=j.hourly,now=new Date().toISOString().slice(0,13);let s0=0;const tz=j.utc_offset_seconds||0,loc=new Date(Date.now()+tz*1000).toISOString().slice(0,13);s0=Math.max(0,H.time.findIndex(x=>x>=loc));
+    const maxDays=S.premium?16:2;let html='',day='',nd=0;
+    html+=`<table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center"><thead style="position:sticky;top:0;background:#0d1117"><tr style="color:#93a0ad"><th style="padding:6px 2px">${el?'Ώρα':'Time'}</th><th></th><th>°</th><th>${el?'Αισθ.':'Feels'}</th><th>${el?'Βροχή':'Rain'}</th><th>%</th><th>${t('wind')}</th><th>${t('gusts')}</th><th>☁</th><th>💧</th></tr></thead><tbody>`;
+    for(let i=s0;i<H.time.length;i++){const dk=H.time[i].slice(0,10);if(dk!==day){day=dk;nd++;if(nd>maxDays)break;html+=`<tr><td colspan="10" style="text-align:left;padding:10px 4px 4px;font-weight:700;color:#4da3ff">${new Date(dk+'T12:00').toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'short'})}</td></tr>`;}
+      const r=H.precipitation[i]||0,w=H.wind_speed_10m[i]*3.6,g=H.wind_gusts_10m[i]*3.6;
+      html+=`<tr style="border-top:1px solid rgba(255,255,255,.05)${r>=0.2?';background:rgba(76,157,255,.08)':''}"><td style="padding:4px 2px">${H.time[i].slice(11,16)}</td><td><span style="display:inline-block;width:20px;height:20px">${icon(H.weather_code[i],+H.time[i].slice(11,13)>6&&+H.time[i].slice(11,13)<19)}</span></td><td><b>${fmt('temp',H.temperature_2m[i],false)}</b></td><td>${fmt('temp',H.apparent_temperature[i],false)}</td><td>${r>=0.1?r.toFixed(1):''}</td><td>${H.precipitation_probability&&H.precipitation_probability[i]!=null?H.precipitation_probability[i]:''}</td><td>${arrow(H.wind_direction_10m[i])} ${fmt('wind',w,false)}</td><td>${fmt('wind',g,false)}</td><td>${H.cloud_cover[i]}%</td><td>${H.relative_humidity_2m[i]}%</td></tr>`;}
+    html+='</tbody></table>';
+    if(!S.premium)html+=`<div class="lockrow" data-prem style="margin:10px 4px;cursor:pointer">🔒 ${el?'Δες όλες τις 15 ημέρες ώρα-ώρα με το Premium':'See all 15 days hour by hour with Premium'}</div>`;
+    html+=`<small style="color:#7d8894;display:block;padding:6px 4px">Open-Meteo (CC BY 4.0) · ${el?'ώρες τοπικές':'local time'} · ${t('wind')}: ${unitOf('wind')[0]}</small>`;
+    m.querySelector('.hb').innerHTML=html;}catch(e){m.querySelector('.hb').textContent=t('forecastErr');}}
 /* ---------- quick spots ---------- */
 const QS=[['🇬🇷','Κορινθιακός κόλπος','Corinthian Gulf',38.10,22.70],['🇬🇷','Λούτσα','Loutsa',37.97,24.01],['🇬🇷','Πούντα, Πάρος','Pounda, Paros',37.03,25.11],['🇬🇷','Βασιλική, Λευκάδα','Vasiliki, Lefkada',38.62,20.60],['🇬🇷','Μικρή Βίγλα, Νάξος','Mikri Vigla, Naxos',37.01,25.38],['🇬🇷','Πρασονήσι, Ρόδος','Prasonisi, Rhodes',35.88,27.77],
  ['🇪🇸','Tarifa','Tarifa',36.01,-5.60],['🇺🇸','Maui (Kanaha)','Maui (Kanaha)',20.90,-156.43],['🇿🇦','Cape Town (Blouberg)','Cape Town (Blouberg)',-33.80,18.46],['🇺🇸','Hood River','Hood River',45.71,-121.51],['🇫🇷','Leucate','Leucate',42.91,3.05],['🇪🇸','Fuerteventura (Sotavento)','Fuerteventura (Sotavento)',28.14,-14.23],['🇩🇪','Sylt','Sylt',54.90,8.30],['🇧🇷','Jericoacoara','Jericoacoara',-2.80,-40.51]];
