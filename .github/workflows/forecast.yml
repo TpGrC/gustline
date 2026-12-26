@@ -104,6 +104,26 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.arome.outcome == 'failure' || steps.arome.outcome == 'skipped')
         run: |
           if [ -d /tmp/lastsite/data/arome ]; then rm -rf site/data/arome && cp -r /tmp/lastsite/data/arome site/data/arome; echo "Reused last AROME"; fi
+      - name: Download ICON-D2 2.2 km (DWD open data, Germany and the Alps, Premium model)
+        id: icond2
+        if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python -u icond2_build.py
+      - name: ICON-D2 unavailable - reuse the last ICON-D2 forecast
+        if: steps.fresh.outputs.skip != 'yes' && (steps.icond2.outcome == 'failure' || steps.icond2.outcome == 'skipped')
+        run: |
+          if [ -d /tmp/lastsite/data/icond2 ]; then rm -rf site/data/icond2 && cp -r /tmp/lastsite/data/icond2 site/data/icond2; echo "Reused last ICON-D2"; fi
+      - name: Download ICON-2I 2.2 km (ItaliaMeteo-ARPAE via Open-Meteo open data, Italy and the Adriatic, Premium model)
+        id: icon2i
+        if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: pip install -q omfiles && python -u icon2i_build.py
+      - name: ICON-2I unavailable - reuse the last ICON-2I forecast
+        if: steps.fresh.outputs.skip != 'yes' && (steps.icon2i.outcome == 'failure' || steps.icon2i.outcome == 'skipped')
+        run: |
+          if [ -d /tmp/lastsite/data/icon2i ]; then rm -rf site/data/icon2i && cp -r /tmp/lastsite/data/icon2i site/data/icon2i; echo "Reused last ICON-2I"; fi
       - name: Ocean currents (NOAA RTOFS)
         if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
         continue-on-error: true

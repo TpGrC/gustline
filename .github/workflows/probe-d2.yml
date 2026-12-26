@@ -1,4 +1,4 @@
-name: Probe ICON-D2 and ICON-2I builders
+name: Probe Open-Meteo model names
 on:
   workflow_dispatch:
   push:
@@ -7,17 +7,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -q numpy pillow scipy eccodes omfiles
-      - run: python -u icon2i_build.py --test 2>&1 | tail -15; cat site/data/icon2i/latest.json | head -c 600; echo
-      - run: echo skip d2
       - run: |
-          python - <<'PY'
-          from PIL import Image;import numpy as np,glob
-          for f in sorted(glob.glob('site/data/icon*2*/*/[utgm]_0*.png'))+glob.glob('site/data/icon*2*/*/m.png'):
-              a=np.asarray(Image.open(f));print(f,a.shape,a.min(),a.max(),round(float(a.mean()),1))
-          PY
+          curl -s "https://api.open-meteo.com/v1/forecast?latitude=48.14&longitude=11.58&daily=temperature_2m_max,wind_speed_10m_max&models=icon_d2,italia_meteo_arpae_icon_2i,ecmwf_ifs025&forecast_days=3" | head -c 900; echo
+          curl -s "https://api.open-meteo.com/v1/forecast?latitude=41.9,45.46&longitude=12.5,9.19&hourly=temperature_2m&models=italia_meteo_arpae_icon_2i,icon_d2&past_days=2&forecast_days=2" | head -c 600; echo
