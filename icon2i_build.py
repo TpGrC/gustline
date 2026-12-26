@@ -76,7 +76,7 @@ def build(rt, steps):
 
     def get(s):
         fields[s] = read_fields(g.http_get(file_url(rt, s), tries=3))
-        g.LOG(f'  icon2i +{s:03d}h read ({len(fields[s])} fields)')
+        g.LOG(f'  icon2i +{s:03d}h read ({len(fields[s])} fields)', {k: (round(float(np.nanmin(v)), 1), round(float(np.nanmax(v)), 1)) for k, v in fields[s].items()})
 
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(get, steps))
@@ -131,10 +131,10 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     rt, hours = latest()
     steps = [s for s in STEPS if s in hours]
-    if len(sys.argv) > 1 and sys.argv[1] == '--test':
-        steps = steps[:3]
     if len(steps) < 6:
         sys.exit(f'ICON-2I run has too few steps: {hours[:5]}')
+    if len(sys.argv) > 1 and sys.argv[1] == '--test':
+        steps = steps[:3]
     run = rt.strftime('%Y%m%d%H')
     last = '/tmp/lastsite/data/icon2i'
     try:

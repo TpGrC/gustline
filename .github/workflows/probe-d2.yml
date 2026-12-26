@@ -14,7 +14,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy pillow scipy eccodes omfiles
       - run: python -u icon2i_build.py --test 2>&1 | tail -15; cat site/data/icon2i/latest.json | head -c 600; echo
-      - run: python -u icond2_build.py --test 2>&1 | tail -15; cat site/data/icond2/latest.json | head -c 600; echo; du -sh site/data/icond2 site/data/icon2i
+      - run: echo skip d2
       - run: |
           python - <<'PY'
           from PIL import Image;import numpy as np,glob
