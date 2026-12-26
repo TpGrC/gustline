@@ -17,8 +17,8 @@
 <link rel="manifest" href="manifest.webmanifest"><script>if(/[?&]premium=1/.test(location.search))document.querySelector('link[rel=manifest]').href='manifest-premium.webmanifest';</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Windrova">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Windrova","url":"https://windrova.com/","applicationCategory":"WeatherApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Halewood Systems"}}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://windrova-api.thomaslipknot1.workers.dev" crossorigin><link rel="dns-prefetch" href="https://api.met.no"><link rel="dns-prefetch" href="https://api.open-meteo.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 html{color-scheme:dark}
 :root{--panel:rgba(18,22,28,.86);--panel2:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--ink:#e9eef3;--dim:#93a0ad;--acc:#4da3ff;--gold:#f2b53c;
@@ -267,7 +267,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 <li><a href="/weather/">Weather for 5,000 cities</a></li><li><a href="/widget/">Free wind forecast widget for your website</a></li>
 <li><a href="/es/spots/">Previsión de viento (español)</a> · <a href="/pt/spots/">Previsão de vento (português)</a> · <a href="/fr/spots/">Prévisions de vent (français)</a> · <a href="/de/spots/">Windvorhersage (Deutsch)</a></li></ul>
 <p>Windrova Premium adds waves and swell, satellite, live lightning and hurricane tracking, from €2.49 a month.</p></main></noscript>
-<div id="map"></div><script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script><a id="embLogo" href="https://windrova.com/" target="_blank" rel="noopener">Windrova ↗</a>
+<div id="map"></div><script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script><a id="embLogo" href="https://windrova.com/" target="_blank" rel="noopener">Powered by Windrova ↗</a><script>if(/[?&]embed=1/.test(location.search)){var e=document.getElementById("embLogo");e.href="https://windrova.com/"+location.hash;}</script>
 
 <div id="top">
   <div id="sb" class="glass">
