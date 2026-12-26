@@ -90,9 +90,9 @@ def headline(cities, seas):
     storm = [c for c in cities if c['k'] in ('storm', 'heavy')]
     rain = [c for c in cities if c['k'] == 'rain']
     maxb = max(s['b'] for s in seas)
-    if snow: parts.append('Χιόνια σε ' + ', '.join(c['name'] for c in snow[:3]))
-    if storm: parts.append(('Καταιγίδες' if any(c['k'] == 'storm' for c in storm) else 'Ισχυρές βροχές') + ' σε ' + ', '.join(c['name'] for c in storm[:3]))
-    elif rain and len(parts) < 2: parts.append('Βροχές σε ' + ', '.join(c['name'] for c in rain[:3]) if len(rain) < len(cities) * .6 else 'Βροχές στις περισσότερες περιοχές')
+    if snow: parts.append('Χιόνια (' + ', '.join(c['name'] for c in snow[:3]) + ')')
+    if storm: parts.append(('Καταιγίδες' if any(c['k'] == 'storm' for c in storm) else 'Ισχυρές βροχές') + ' (' + ', '.join(c['name'] for c in storm[:3]) + ')')
+    elif rain and len(parts) < 2: parts.append('Βροχές (' + ', '.join(c['name'] for c in rain[:3]) + ')' if len(rain) < len(cities) * .6 else 'Βροχές στις περισσότερες περιοχές')
     if maxb >= 6 and len(parts) < 2:
         top = max(seas, key=lambda s: s['b']); parts.append(f'{top["b"]} μποφόρ στο {top["name"]}')
     if not parts:
@@ -127,7 +127,7 @@ def lead(cities, seas, when):
     elif len(rainy) > len(cities) * .6: s = f'Βροχερός καιρός {when} στις περισσότερες περιοχές της χώρας.'
     else:
         regs = list(dict.fromkeys(c['reg'] for c in rainy))
-        s = f'Βροχές {when} κυρίως σε ' + ', '.join(regs[:3]) + ', ενώ στις υπόλοιπες περιοχές ο καιρός θα είναι σχετικά καλός.'
+        s = f'Βροχές {when} κυρίως στις περιοχές: ' + ', '.join(regs[:3]) + '. Αλλού ο καιρός θα είναι σχετικά καλός.'
     s += f' Η υψηλότερη θερμοκρασία θα φτάσει τους {round(hot["tmax"])} βαθμούς ({hot["name"]}) και η χαμηλότερη θα πέσει στους {round(cold["tmin"])} ({cold["name"]}).'
     s += f' Στα πελάγη οι άνεμοι θα πνέουν έως {maxs["b"]} μποφόρ' + (f', κυρίως στο {maxs["name"]}.' if maxs['b'] >= 5 else '.')
     return s
@@ -135,15 +135,15 @@ def lead(cities, seas, when):
 def alerts(cities, seas):
     a = []
     sb = [s for s in seas if s['b'] >= 8]
-    if sb: a.append(('wind', f'Θυελλώδεις άνεμοι έως {max(s["b"] for s in sb)} μποφόρ σε ' + ', '.join(s['name'] for s in sb[:3])))
+    if sb: a.append(('wind', f'Θυελλώδεις άνεμοι έως {max(s["b"] for s in sb)} μποφόρ (' + ', '.join(s['name'] for s in sb[:3]) + ')'))
     hr = [c for c in cities if c['rain'] >= 40]
-    if hr: a.append(('rain', 'Ισχυρές βροχές (πάνω από 40 χιλιοστά) σε ' + ', '.join(c['name'] for c in hr[:3])))
+    if hr: a.append(('rain', 'Ισχυρές βροχές, πάνω από 40 χιλιοστά (' + ', '.join(c['name'] for c in hr[:3]) + ')'))
     sn = [c for c in cities if c['snow'] >= 3]
-    if sn: a.append(('snow', 'Χιόνια σε ' + ', '.join(c['name'] for c in sn[:3])))
+    if sn: a.append(('snow', 'Χιόνια (' + ', '.join(c['name'] for c in sn[:3]) + ')'))
     ht = [c for c in cities if c['tmax'] >= 40]
-    if ht: a.append(('heat', f'Καύσωνας με έως {round(max(c["tmax"] for c in ht))}°C σε ' + ', '.join(c['name'] for c in ht[:3])))
+    if ht: a.append(('heat', f'Καύσωνας με έως {round(max(c["tmax"] for c in ht))}°C (' + ', '.join(c['name'] for c in ht[:3]) + ')'))
     fr = [c for c in cities if c['tmin'] <= -6]
-    if fr: a.append(('frost', f'Παγετός με έως {round(min(c["tmin"] for c in fr))}°C σε ' + ', '.join(c['name'] for c in fr[:3])))
+    if fr: a.append(('frost', f'Παγετός με έως {round(min(c["tmin"] for c in fr))}°C (' + ', '.join(c['name'] for c in fr[:3]) + ')'))
     return a
 
 def table_cities(cities):
