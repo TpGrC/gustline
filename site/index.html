@@ -1501,6 +1501,7 @@ setInterval(()=>{if(S.eq){EQ.t=0;drawQuakes();}},10*60*1000);
 
 /* ---------- live airport weather stations (METAR, NOAA AWC, through our relay) ---------- */
 const STN={group:null,data:null,t:0,timer:0,hinted:false};
+window.wvFc=(a,b,n)=>{map.closePopup();openForecast(a,b,n);};
 async function drawStations(){
   if(STN.group){map.removeLayer(STN.group);STN.group=null;}
   if(!S.stn)return;
@@ -1515,7 +1516,7 @@ async function drawStations(){
     const arr=wd!=null&&wd>=0&&wk>0?`<i style="display:inline-block;transform:rotate(${wd+180}deg);margin-right:2px">↑</i>`:'';
     const ic=L.divIcon({className:'stn',html:`<span style="background:rgba(14,20,28,.86);border:1px solid ${col};color:#fff;border-radius:9px;padding:1px 5px;font:600 11px/15px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0008">${arr}<b style="color:${col}">${T}°</b>${wk?` <small style="opacity:.85">${Math.round(wf(kmh))}</small>`:''}</span>`,iconSize:null,iconAnchor:[14,8]});
     const ago=Math.max(0,Math.round(now-mn));
-    L.marker([la,lo],{icon:ic,pane:'storms',keyboard:false}).bindPopup(`<b>${id}</b> · ${t('stations')}<br>${t('temp')}: <b>${T}°${tn.replace('°','')}</b>${dp!=null?` · ${t('dew')}: ${Math.round(tf(dp))}°`:''}<br>${t('wind')}: ${wk?Math.round(wf(kmh))+' '+wn+(wd>=0?' · '+wd+'°':' · VRB'):'0'}${gk?` · ${t('gusts')}: ${Math.round(wf(gk*1.852))} ${wn}`:''}${vis!=null?`<br>${t('vis')}: ${Math.round(vis*1.609)} km`:''}${slp?`<br>${t('pressure')}: ${Math.round(slp)} hPa`:''}${wx?`<br>${wx}`:''}<br><small>${t('observed')}: ${ago} min ${t('ago')} · NOAA AWC</small>`).addTo(g);}
+    L.marker([la,lo],{icon:ic,pane:'storms',keyboard:false}).bindPopup(`<b>${id}</b> · ${t('stations')} <a href="#" onclick="wvFc(${la},${lo},'${id}');return false">📈 ${LANG==='el'?'Πρόγνωση':'Forecast'}</a><br>${t('temp')}: <b>${T}°${tn.replace('°','')}</b>${dp!=null?` · ${t('dew')}: ${Math.round(tf(dp))}°`:''}<br>${t('wind')}: ${wk?Math.round(wf(kmh))+' '+wn+(wd>=0?' · '+wd+'°':' · VRB'):'0'}${gk?` · ${t('gusts')}: ${Math.round(wf(gk*1.852))} ${wn}`:''}${vis!=null?`<br>${t('vis')}: ${Math.round(vis*1.609)} km`:''}${slp?`<br>${t('pressure')}: ${Math.round(slp)} hPa`:''}${wx?`<br>${wx}`:''}<br><small>${t('observed')}: ${ago} min ${t('ago')} · NOAA AWC</small>`).addTo(g);}
   try{if(!STN.buoy||Date.now()-STN.bt>10*60e3){STN.buoy=await fetch(RELAY+'/buoys').then(r=>r.json());STN.bt=Date.now();}}catch(e){}
   if(S.stn&&STN.group===g&&STN.buoy&&STN.buoy.s){const el=LANG==='el';
     for(const r of STN.buoy.s){const [id,la,lo,wd,wk,gk,wv,dpd,at,wt,mn]=r;if(!b.contains([la,lo])||(wk==null&&wv==null))continue;
