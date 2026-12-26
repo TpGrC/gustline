@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 6 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France), a Smart forecast that blends all models tuned on live stations, live airport stations, a weather archive for any date since 1940, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations, a weather archive for any date since 1940, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -71,8 +71,8 @@ body:not(.sales) #donBtn{margin-left:auto}
 #bottom{position:fixed;z-index:1000;left:10px;right:10px;bottom:calc(10px + var(--sb));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
 #bottom>*{pointer-events:auto}
 #brow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}#brow>*{pointer-events:auto}
-#models{display:none;gap:3px;padding:3px;border-radius:999px}
-#models button{border:0;background:none;color:var(--ink);font:600 12px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:5px}
+#models{display:none;gap:3px;padding:3px;border-radius:999px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}#models::-webkit-scrollbar{display:none}
+#models button{flex-shrink:0;white-space:nowrap;border:0;background:none;color:var(--ink);font:600 12px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:5px}
 #models button small{font-size:9px;color:var(--dim);font-weight:500}
 #models button.on{background:linear-gradient(135deg,#f2b53c,#d98a1f);color:#1a1408}#models button.on small{color:#3b2a0a}
 #models .cr{width:12px;height:12px;fill:var(--gold)}
@@ -261,7 +261,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 <body>
 <noscript><main style="max-width:760px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#e9eef3;background:#0d1117">
 <h1>Windrova — live wind, weather &amp; waves map</h1>
-<p>Windrova is a free live weather map for the whole world: animated wind and gusts, rain, temperature, clouds, pressure and sea waves, with forecasts up to 15 days from the ECMWF, GFS, ICON, ICON-EU (Europe, 7 km), AROME (France, high resolution) and GEM models. Turn on JavaScript to use the live map.</p>
+<p>Windrova is a free live weather map for the whole world: animated wind and gusts, rain, temperature, clouds, pressure and sea waves, with forecasts up to 15 days from the ECMWF, GFS, ICON, ICON-EU (Europe, 7 km), AROME (France, high resolution), ICON-D2 (Germany and the Alps, 2.2 km), ICON-2I (Italy and the Adriatic, 2.2 km) and GEM models. Turn on JavaScript to use the live map.</p>
 <ul><li><a href="/spots/">Wind forecasts for 299 kitesurf, windsurf, surf and sailing spots</a></li>
 <li><a href="/place/">Live weather for 12,000 beaches, ports, mountains and villages</a></li>
 <li><a href="/weather/">Weather for 5,000 cities</a></li><li><a href="/widget/">Free wind forecast widget for your website</a></li>
@@ -354,8 +354,8 @@ tr:{volcanoes:'Volkanlar',aurora:'Kutup ışıkları',moreMaps:'Halewood’dan d
 ru:{volcanoes:'Вулканы',aurora:'Полярное сияние',moreMaps:'Другие живые карты Halewood',chance:'вероятность',active:'Активен',hotspots:'очагов',power:'Мощность огня',openIn:'Открыть в'},
 nl:{volcanoes:'Vulkanen',aurora:'Noorderlicht',moreMaps:'Meer live kaarten van Halewood',chance:'kans',active:'Actief',hotspots:'brandhaarden',power:'Vuurkracht',openIn:'Openen in'},
 pl:{volcanoes:'Wulkany',aurora:'Zorza polarna',moreMaps:'Więcej map na żywo od Halewood',chance:'szansa',active:'Aktywny',hotspots:'ognisk',power:'Moc ognia',openIn:'Otwórz w'}};
-const I18N_SM={en:{smTitle:'Windrova Smart forecast',smAgree:'Models agree for the next 24 h',smDisagree:'Models disagree for the next 24 h: expect changes',smBand:'line = Smart blend, shaded = range of all models',smTuned:'Tuned on live station {s}, last 48 h. Model weights:',smEqual:'No live station within 60 km, so all models count the same:',smErr:'{m} was off by about {w} and {t} on average.'},
-el:{smTitle:'Έξυπνη πρόγνωση Windrova',smAgree:'Τα μοντέλα συμφωνούν για τις επόμενες 24 ώρες',smDisagree:'Τα μοντέλα διαφωνούν για τις επόμενες 24 ώρες: μπορεί να αλλάξει',smBand:'γραμμή = έξυπνος συνδυασμός, σκιά = εύρος όλων των μοντέλων',smTuned:'Ρυθμισμένη με τον ζωντανό σταθμό {s}, τελευταίες 48 ώρες. Βάρος μοντέλων:',smEqual:'Δεν υπάρχει ζωντανός σταθμός σε 60 km, οπότε όλα τα μοντέλα μετράνε το ίδιο:',smErr:'Το {m} έπεσε έξω κατά περίπου {w} και {t} κατά μέσο όρο.'}};
+const I18N_SM={en:{d2Only:'ICON-D2 covers Germany, the Alps and nearby only (2.2 km model, 2 days)',i2Only:'ICON-2I covers Italy, the Adriatic and nearby only (2.2 km model, 2 days)',smTitle:'Windrova Smart forecast',smAgree:'Models agree for the next 24 h',smDisagree:'Models disagree for the next 24 h: expect changes',smBand:'line = Smart blend, shaded = range of all models',smTuned:'Tuned on live station {s}, last 48 h. Model weights:',smEqual:'No live station within 60 km, so all models count the same:',smErr:'{m} was off by about {w} and {t} on average.'},
+el:{d2Only:'Το ICON-D2 καλύπτει μόνο Γερμανία, Άλπεις και γύρω περιοχές (μοντέλο 2,2 km, 2 ημέρες)',i2Only:'Το ICON-2I καλύπτει μόνο Ιταλία, Αδριατική και γύρω περιοχές (μοντέλο 2,2 km, 2 ημέρες)',smTitle:'Έξυπνη πρόγνωση Windrova',smAgree:'Τα μοντέλα συμφωνούν για τις επόμενες 24 ώρες',smDisagree:'Τα μοντέλα διαφωνούν για τις επόμενες 24 ώρες: μπορεί να αλλάξει',smBand:'γραμμή = έξυπνος συνδυασμός, σκιά = εύρος όλων των μοντέλων',smTuned:'Ρυθμισμένη με τον ζωντανό σταθμό {s}, τελευταίες 48 ώρες. Βάρος μοντέλων:',smEqual:'Δεν υπάρχει ζωντανός σταθμός σε 60 km, οπότε όλα τα μοντέλα μετράνε το ίδιο:',smErr:'Το {m} έπεσε έξω κατά περίπου {w} και {t} κατά μέσο όρο.'}};
 for(const k in I18N_SM)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SM[k]);
 for(const k in I18N_X)if(I18N[k])Object.assign(I18N[k],I18N_X[k]);
 
@@ -521,7 +521,7 @@ const map=L.map('map',{zoomControl:false,zoomSnap:0.25,minZoom:fitZoom(),maxZoom
   .setView(...(()=>{const h=location.hash.slice(1).split(',').map(Number);return h.length>=3&&h.slice(0,3).every(isFinite)?[[h[0],h[1]],h[2]]:[store.get('view',[38,22])||[38,22],store.get('zoom',mobile()?3:4)];})());
 map.getContainer().style.background='#1d232b';   // sea
 addEventListener('resize',()=>{map.setMinZoom(fitZoom());if(map.getZoom()<fitZoom())map.setZoom(fitZoom());});
-map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('<b>Windrova</b> by <a href="https://www.youtube.com/@HalewoodSystems" target="_blank" rel="noopener">Halewood Systems</a> · Models: NOAA GFS, ECMWF (CC BY 4.0), DWD ICON, Météo-France AROME via Open-Meteo (CC BY 4.0) · Sea currents: NOAA RTOFS · Forecast: MET Norway (CC BY 4.0) · Places: GeoNames, © OpenStreetMap · Map: Natural Earth · <a href="/weather/">Cities</a>');
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('<b>Windrova</b> by <a href="https://www.youtube.com/@HalewoodSystems" target="_blank" rel="noopener">Halewood Systems</a> · Models: NOAA GFS, ECMWF (CC BY 4.0), DWD ICON / ICON-EU / ICON-D2, Météo-France AROME and ItaliaMeteo-ARPAE ICON-2I via Open-Meteo (CC BY 4.0) · Sea currents: NOAA RTOFS · Forecast: MET Norway (CC BY 4.0) · Places: GeoNames, © OpenStreetMap · Map: Natural Earth · <a href="/weather/">Cities</a>');
 const pane=(n,z,blend)=>{const p=map.createPane(n);p.style.zIndex=z;p.style.pointerEvents='none';if(blend&&!TABLET)p.style.mixBlendMode=blend;return p;};
 pane('land',200);pane('photo',210);pane('wx',350);pane('sea',360);pane('relief',380,'multiply');pane('lines',420);pane('flow',430);pane('labels',450);pane('storms',460).style.pointerEvents='auto';
 const lineRenderer=L.canvas({pane:'lines',padding:0.15});
@@ -1810,7 +1810,7 @@ function smartHTML(s,fromT){
   <small style="color:var(--dim);display:block;margin:2px 0 8px">${s.tuned?t('smTuned').replace('{s}',s.st.map(x=>`${x[0]} (${x[1]} km)`).join(', ')):t('smEqual')} ${wt}.${err}</small>${S.premium?'':`<div class="lockrow" data-prem>${t('smTitle')} · ${t('days7')}<span>PREMIUM</span></div>`}`;
 }
 /* ---------- compare models at a point (Premium) ---------- */
-const CMP=[['ecmwf_ifs025','ECMWF','#f2b53c'],['gfs_seamless','GFS','#4da3ff'],['icon_seamless','ICON','#5fd38d'],['icon_eu','ICON-EU','#c78bff',[-23.5,29.5,62.5,70.5]],['meteofrance_arome_france_hd','AROME','#ff7f6e',[-12,37.5,16,55.4]],['gem_seamless','GEM','#ff9fd0']];
+const CMP=[['ecmwf_ifs025','ECMWF','#f2b53c'],['gfs_seamless','GFS','#4da3ff'],['icon_seamless','ICON','#5fd38d'],['icon_eu','ICON-EU','#c78bff',[-23.5,29.5,62.5,70.5]],['meteofrance_arome_france_hd','AROME','#ff7f6e',[-12,37.5,16,55.4]],['gem_seamless','GEM','#ff9fd0'],['icon_d2','ICON-D2','#7ee0c3',[-3.9,43.2,20.3,58.1]],['italia_meteo_arpae_icon_2i','ICON-2I','#e6d36b',[3,33.7,22,48.9]]];
 const cmpIn=(m,la,lo)=>!m[3]||(lo>=m[3][0]&&la>=m[3][1]&&lo<=m[3][2]&&la<=m[3][3]);
 async function loadCompare(d){
   $('cmpBox').innerHTML='<div class="spin"></div>';
@@ -2133,7 +2133,9 @@ async function loadMeta(){
     const ic=await fetch(DATA_BASE+'data/icon/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
     const ie=await fetch(DATA_BASE+'data/iconeu/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
     const ar=await fetch(DATA_BASE+'data/arome/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-    const old=S.metas;S.metas={gfs:g};if(e)S.metas.ecmwf=e;if(ic)S.metas.icon=ic;if(ie&&ie.grid)S.metas.iconeu=ie;if(ar&&ar.grid)S.metas.arome=ar;if(gm)S.metas.gem=gm;
+    const d2=await fetch(DATA_BASE+'data/icond2/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const i2=await fetch(DATA_BASE+'data/icon2i/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const old=S.metas;S.metas={gfs:g};if(e)S.metas.ecmwf=e;if(ic)S.metas.icon=ic;if(ie&&ie.grid)S.metas.iconeu=ie;if(ar&&ar.grid)S.metas.arome=ar;if(d2&&d2.grid)S.metas.icond2=d2;if(i2&&i2.grid)S.metas.icon2i=i2;if(gm)S.metas.gem=gm;
     if(!S.metas[S.model]||(S.model!=='gfs'&&!S.premium))S.model='gfs';
     const m=S.metas[S.model];drawModels();
     if(!S.meta||m.path!==S.meta.path||m.steps.length!==S.meta.steps.length){
@@ -2143,7 +2145,7 @@ async function loadMeta(){
     setTimeout(loadMeta,15*60*1000);
   }catch(e){if(!S.meta)toast(t('preparing'),{spin:true});setTimeout(loadMeta,S.meta?15*60*1000:15000);}
 }
-const MODELS={ecmwf:['ECMWF'],gfs:['GFS'],icon:['ICON'],iconeu:['ICON-EU','euOnly'],arome:['AROME','frOnly'],gem:['GEM']};
+const MODELS={ecmwf:['ECMWF'],gfs:['GFS'],icon:['ICON'],iconeu:['ICON-EU','euOnly'],arome:['AROME','frOnly'],icond2:['ICON-D2','d2Only'],icon2i:['ICON-2I','i2Only'],gem:['GEM']};
 function drawModels(){
   const ks=Object.keys(MODELS).filter(k=>S.metas[k]);const box=$('models');
   if(ks.length<2){box.style.display='none';return;}
