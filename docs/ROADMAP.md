@@ -46,3 +46,13 @@ That table said Windy has: 20+ models incl. ICON-EU, AROME, NEMS; 60+ layers (ra
 - [x] Weather alerts by email for a saved place (worker + Resend), 1 free place (2026-12-26: done by the Spot alerts system)
 - [x] Wind/kite go / no-go score on spot pages (2026-12-26: verdict box on all 301 spot pages x 6 languages)
 - [x] Air quality & pollen for any point (Windy's "air quality" row; the map already had smoke/dust AOD) (2026-12-26: point panel "Air quality & pollen" button, free: current European AQI (Europe box 30-72N, 30W-45E) or US AQI elsewhere with band name + colour, PM2.5, PM10, ozone, NO2, dust, worst hour per day for 5 days, today's max pollen for alder/birch/grass/mugwort/olive/ragweed (CAMS Europe only; "Europe only" note elsewhere), thresholds shown (low <10, moderate 10-50, high 50+ grains/m3); Open-Meteo air-quality API (CAMS, CC BY 4.0) straight from the browser, cached per 0.01 deg; en+el; features (all 7 langs), windy-alternative, meta updated. Verified live on windrova.com via .github/workflows/probe-aq.yml: Athens shows EAQI 29 Fair, 5 days, pollen rows; models + layers switch, no JS errors. Idea for later: a gridded AQI map layer)
+
+## Next (batch 2, added 2026-12-26) — remaining Windy layer gaps
+Already on the map before this batch (do not redo): fires, earthquakes, lightning, volcanoes, aurora, warnings, smoke/dust AOD, sea temp + anomaly, radar, satellite.
+- [ ] Air pollution satellite layers: NO2 and SO2 (Sentinel-5P TROPOMI via NASA GIBS, daily), free
+- [ ] Snow cover and sea ice satellite layers (NASA GIBS VIIRS NOAA-20 NDSI snow cover, GHRSST MUR sea ice), free
+- [ ] Low / medium / high cloud layers (GFS LCDC/MCDC/HCDC), free
+- [ ] Precipitation type layer (rain / snow / freezing rain / ice pellets from GFS CRAIN/CSNOW/CFRZR/CICEP), free
+- [ ] Swell layers: check what the waves data already has; add swell height/period/direction and wind waves if missing (Premium like waves)
+- [ ] Soil moisture layer for farmers (GFS SOILW 0-10 cm), free
+- [ ] Browser push notifications for spot alerts (Web Push from the worker, VAPID keys as worker secrets)
