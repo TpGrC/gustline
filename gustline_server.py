@@ -33,6 +33,8 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              'o3': ':TOZNE:',
              # helper for new snow: categorical snow (1 = the precipitation falls as snow)
              'csn': ':CSNOW:surface:',
+             # helpers for the precipitation type layer: categorical rain, freezing rain, ice pellets (1 = yes)
+             'crn': ':CRAIN:surface:', 'cfz': ':CFRZR:surface:', 'cip': ':CICEP:surface:',
              # cloud cover by height: low (below ~2 km), middle (~2-7 km), high (above ~7 km), %
              'lc': ':LCDC:low cloud layer:', 'mc': ':MCDC:middle cloud layer:', 'hc': ':HCDC:high cloud layer:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
@@ -47,12 +49,12 @@ WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
           'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35),
           'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000), 'fl': (-60, 50), 'wc': (-60, 50), 'uv': (0, 16),
-          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100)}
+          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100), 'pt': (0, 5)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc']
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc', 'pt']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
@@ -243,6 +245,20 @@ def derive(f, valid=None):
             hot = tc >= 26.7
             fl = np.where(hot, np.maximum((hi - 32) * 5 / 9, tc), fl)
         f['fl'] = fl
+    # precipitation type from the GFS categorical flags where it precipitates (>= 0.1 mm/h):
+    # 0 none, 1 rain, 2 snow, 3 freezing rain, 4 ice pellets, 5 rain and snow; freezing rain wins, then ice pellets
+    cr, cs, cz, ci, pr = f.get('crn'), f.get('csn'), f.get('cfz'), f.get('cip'), f.get('r')
+    if any(x is not None for x in (cr, cs, cz, ci)):
+        z = np.zeros((NY, NX), bool)
+        flag = lambda a: (np.nan_to_num(a) > 0.5) if a is not None and a.shape == (NY, NX) else z
+        R, Sn, Z, I = flag(cr), flag(cs), flag(cz), flag(ci)
+        wet = (np.nan_to_num(pr) * 3600.0 >= 0.1) if pr is not None and pr.shape == (NY, NX) else (R | Sn | Z | I)
+        pt = np.where(R, 1, 0)
+        pt = np.where(Sn, 2, pt)
+        pt = np.where(R & Sn, 5, pt)
+        pt = np.where(I, 4, pt)
+        pt = np.where(Z, 3, pt)
+        f['pt'] = np.where(wet, pt, 0).astype(np.float64)
     # UV index estimate: clear-sky UVI = 12.5 * mu0^2.42 * (ozone/300 DU)^-1.23 (Madronich 2007 parametrisation),
     # mu0 = cosine of the solar zenith angle at the step's valid time, times a cloud factor 1 - 0.56 * cloud fraction
     if valid is not None:
