@@ -1112,6 +1112,7 @@ async function openForecast(lat,lon,name){
     const d=metToForecast(await r.json(),lat,lon,S.premium?10:7);d._name=await np;d._lat=lat;d._lon=lon;S.last=d;renderPanel(d);
     seaAt(lat,lon).then(sea=>{if(sea&&S.last===d){d._sea=sea;renderPanel(d);}});
     tideAt(lat,lon).then(x=>{if(x&&S.last===d){d._tide=x;renderPanel(d);}});
+    fishAt(lat,lon).then(x=>{if(x&&S.last===d){d._fish=x;renderPanel(d);}});
     pastAt(lat,lon).then(x=>{if(x&&S.last===d){d._past=x;renderPanel(d);}});
     confAt(lat,lon).then(x=>{if(x&&S.last===d){d._conf=x;renderPanel(d);}});
     smartAt(lat,lon).then(x=>{if(x&&S.last===d){d._smart=x;renderPanel(d);}});
@@ -1154,6 +1155,7 @@ function renderPanel(d){
     <div><span>${t('uv')}</span><b>${dy.uv_index_max&&dy.uv_index_max[0]!=null?Math.round(dy.uv_index_max[0]):'–'}</b></div>
 
   </div>${sea?`<div class="stats marine"><div><span>${t('waveH')}</span><b>${arrow(sea.wave_direction)} ${fmt('wave',sea.wave_height)} · ${Math.round(sea.wave_period||0)} s</b></div></div>`:''}
+  ${d._fish?fishHTML(d._fish):''}
   ${d._tide?tideHTML(d._tide):''}
   ${d._past?pastHTML(d._past):''}
   ${archHTML(d)}
@@ -1314,6 +1316,46 @@ function pastHTML(D){
   return `<div class="sec">${t('past7')}</div><div class="days">${D.time.map((d,i)=>`<div><span>${new Date(d+'T12:00').toLocaleDateString(LOC(),{weekday:'short'})}</span><div class="mx">${fmt('temp',D.temperature_2m_max[i])}</div><div class="mn">${fmt('temp',D.temperature_2m_min[i])}</div><small style="color:#5ec8ff">${D.precipitation_sum[i]>0.05?D.precipitation_sum[i].toFixed(1)+'mm':'–'}</small></div>`).join('')}</div>`;
 }
 /* tide (sea level incl. tides) + ocean currents + sea temperature at a point, Open-Meteo Marine */
+/* ---------- fishing forecast: moon (solunar), pressure trend, wind, waves ---------- */
+const MOON={rad:Math.PI/180,
+  pos(date,lat,lon){const r=this.rad,d=date/864e5-0.5+2440588-2451545,L=r*(218.316+13.176396*d),M=r*(134.963+13.064993*d),F=r*(93.272+13.229350*d),
+    l=L+r*6.289*Math.sin(M),b=r*5.128*Math.sin(F),e=r*23.4397,ra=Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l)),dec=Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l)),
+    th=r*(280.16+360.9856235*d)+r*lon,H=th-ra,phi=r*lat;return{alt:Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H)),H:Math.atan2(Math.sin(H),Math.cos(H))};},
+  phase(date){const d=date/864e5-0.5+2440588-2451545,r=this.rad,M=r*(357.5291+0.98560028*d),C=r*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)),Ls=M+C+r*102.9372+Math.PI,
+    L=r*(218.316+13.176396*d),Mm=r*(134.963+13.064993*d),lm=L+r*6.289*Math.sin(Mm);let a=((lm-Ls)/(2*Math.PI))%1;if(a<0)a+=1;return a;}};
+function solunar(lat,lon,day){const out=[];let prevAlt=null,prevH=null;const t0=new Date(day);t0.setHours(0,0,0,0);
+  for(let m=0;m<=1440;m+=10){const t=new Date(t0.getTime()+m*6e4),p=MOON.pos(t,lat,lon);
+    if(prevAlt!==null){if(prevAlt<0.0023&&p.alt>=0.0023)out.push({t,k:'minor',n:'rise'});if(prevAlt>=0.0023&&p.alt<0.0023)out.push({t,k:'minor',n:'set'});
+      if(prevH<0&&p.H>=0)out.push({t,k:'major',n:'over'});if(prevH>2.5&&p.H<-2.5)out.push({t,k:'major',n:'under'});}
+    prevAlt=p.alt;prevH=p.H;}return out;}
+async function fishAt(lat,lon){try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${wrapLon(lon).toFixed(3)}&hourly=pressure_msl,wind_speed_10m,wind_gusts_10m&daily=sunrise,sunset&past_days=1&forecast_days=2&timezone=auto`;
+  const j=await fetch(u).then(r=>r.json());let wv=null;
+  try{const m=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${wrapLon(lon).toFixed(3)}&hourly=wave_height&past_days=1&forecast_days=2&timezone=auto`).then(r=>r.json());wv=m.hourly&&m.hourly.wave_height;}catch(e){}
+  return{j,wv,lat,lon};}catch(e){return null;}}
+function fishHTML(x){try{const el=LANG==='el',H=x.j.hourly,off=(x.j.utc_offset_seconds||0)*1000,nowLoc=new Date(Date.now()+off).toISOString().slice(0,13);
+  let i0=H.time.findIndex(t=>t>=nowLoc);if(i0<0)return '';
+  const p=H.pressure_msl,trend=p[i0]-p[Math.max(0,i0-6)],ph=MOON.phase(new Date()),ill=Math.round((1-Math.cos(ph*2*Math.PI))/2*100);
+  const phName=el?['Νέα σελήνη','Αύξων μηνίσκος','Πρώτο τέταρτο','Αύξουσα','Πανσέληνος','Φθίνουσα','Τελευταίο τέταρτο','Φθίνων μηνίσκος']:['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
+  const pi=Math.round(ph*8)%8,moonIc=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][pi];
+  // solunar periods for today in local time of the place: use device clock shifted to place offset
+  const devOff=-new Date().getTimezoneOffset()*6e4,shift=off-devOff,sol=solunar(x.lat,x.lon,new Date(Date.now()+shift)).map(e=>({...e,t:new Date(e.t.getTime())}));
+  const fmtT=t=>new Date(t.getTime()).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const periods=sol.map(e=>{const half=e.k==='major'?60:30;return{a:new Date(e.t-half*6e4),b:new Date(+e.t+half*6e4),k:e.k};}).sort((a,b)=>a.a-b.a);
+  // score each of the next 18 hours
+  let best=[];for(let k=i0;k<Math.min(H.time.length,i0+18);k++){const w=H.wind_speed_10m[k]||0,g=H.wind_gusts_10m[k]||w,wvh=x.wv?x.wv[k]:null,tr=p[k]-p[Math.max(0,k-3)];
+    let sc=50;sc+=w<12?15:w<20?5:w<30?-15:-35;sc+=g>45?-15:0;if(wvh!=null)sc+=wvh<0.5?10:wvh<1?0:wvh<1.8?-15:-35;sc+=tr<-1.5?8:tr>1.5?-5:3;
+    const hr=+H.time[k].slice(11,13);const sr=x.j.daily.sunrise.map(z=>+z.slice(11,13)),ss=x.j.daily.sunset.map(z=>+z.slice(11,13));if(sr.some(v=>Math.abs(hr-v)<=1)||ss.some(v=>Math.abs(hr-v)<=1))sc+=12;
+    const tLoc=new Date(Date.parse(H.time[k]+':00Z')-off+shift);if(periods.some(q=>tLoc>=q.a&&tLoc<=q.b))sc+=12;if(ph>0.43&&ph<0.57||ph<0.07||ph>0.93)sc+=5;
+    best.push({h:H.time[k].slice(11,16),sc:Math.max(0,Math.min(100,sc))});}
+  const top=[...best].sort((a,b)=>b.sc-a.sc).slice(0,3).sort((a,b)=>a.h.localeCompare(b.h)),avg=Math.round(best.slice(0,12).reduce((s,b)=>s+b.sc,0)/Math.max(1,Math.min(12,best.length)));
+  const stars='★★★★★'.slice(0,Math.max(1,Math.round(avg/20)))+'☆☆☆☆☆'.slice(0,5-Math.max(1,Math.round(avg/20)));
+  const trTxt=trend<-1.5?(el?'πέφτει (καλό σημάδι για τσίμπημα)':'falling (fish often bite more)'):trend>1.5?(el?'ανεβαίνει':'rising'):(el?'σταθερή':'steady');
+  const per=periods.map(q=>`<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:8px;background:${q.k==='major'?'rgba(47,210,122,.18)':'rgba(242,201,76,.16)'}">${q.k==='major'?(el?'Κύρια':'Major'):(el?'Μικρή':'Minor')} ${fmtT(q.a)}–${fmtT(q.b)}</span>`).join('');
+  return `<div class="glass" style="margin:10px 0;padding:10px 12px;border-radius:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎣 ${el?'Πρόγνωση ψαρέματος':'Fishing forecast'}</b><span style="color:#f2c94c;letter-spacing:1px">${stars}</span></div>
+  <div style="font-size:13px;margin-top:6px;line-height:1.6">${el?'Καλύτερες ώρες':'Best hours'}: <b>${top.map(b=>b.h).join(' · ')}</b><br>${moonIc} ${phName[pi]} (${ill}%) · ${el?'Πίεση':'Pressure'} ${Math.round(p[i0])} hPa, ${trTxt}${x.wv&&x.wv[i0]!=null?` · ${el?'Κύμα':'Waves'} ${x.wv[i0].toFixed(1)} m`:''}</div>
+  ${per?`<div style="font-size:12px;margin-top:6px">${el?'Σεληνιακές περίοδοι (solunar)':'Solunar periods'}: ${per}</div>`:''}<small style="color:#7d8894">${el?'Ενδεικτικό: συνδυάζει άνεμο, κύμα, πίεση, σελήνη, ανατολή/δύση.':'Guide only: combines wind, waves, pressure, moon and sunrise/sunset.'}</small></div>`;}catch(e){return '';}}
+
 async function tideAt(lat,lon){
   try{const j=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=sea_level_height_msl,ocean_current_velocity,ocean_current_direction,sea_surface_temperature&forecast_days=3&timezone=GMT`).then(r=>r.json());
     const H=j.hourly;if(!H||!H.sea_level_height_msl||H.sea_level_height_msl.every(v=>v==null))return null;
