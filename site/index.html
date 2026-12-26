@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations, public webcams near any point, a weather archive for any date since 1940, email alerts when the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations, public webcams near any point, a weather archive for any date since 1940, email alerts when the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, air quality and pollen forecasts for any point and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -360,6 +360,9 @@ const I18N_CH={en:{chOpen:'Tell me if the forecast changes for my day',chTitle:'
 el:{chOpen:'Ειδοποίησέ με αν αλλάξει η πρόγνωση για τη μέρα μου',chTitle:'Ειδοποίηση αλλαγής πρόγνωσης για',chDate:'Μέρα',chHours:'Ώρες',chSend:'Παρακολούθησε αυτή τη μέρα',chInfo:'Κάθε 3 ώρες συγκρίνουμε την πρόγνωση για εκείνη τη μέρα με την προηγούμενη. Αν η πιθανότητα βροχής αλλάξει 30% ή περισσότερο, η βροχή 4 mm, ο άνεμος 8 κόμβους, οι ριπές 10 κόμβους ή η μέγιστη θερμοκρασία 4 °C, σου στέλνουμε email με τις παλιές και τις νέες τιμές. Η ειδοποίηση λήγει μετά από εκείνη τη μέρα. Δωρεάν.',chBadDate:'Διάλεξε μια μέρα μέσα στις επόμενες 14.'}};
 const I18N_WC={en:{wcOpen:'Webcams near here',wcTitle:'Public webcams within 30 km',wcNone:'No public webcams are listed in OpenStreetMap within 30 km of this point.',wcErr:'Webcam list is not available right now. Try again later.',wcLoad:'Looking for webcams…',wcNote:'Links open the webcam owner\'s page. List from OpenStreetMap (ODbL); you can add missing webcams there.',wcCam:'Webcam',wcAway:'away'},
 el:{wcOpen:'Κάμερες κοντά εδώ',wcTitle:'Δημόσιες κάμερες σε ακτίνα 30 km',wcNone:'Δεν υπάρχουν δημόσιες κάμερες στο OpenStreetMap σε ακτίνα 30 km από αυτό το σημείο.',wcErr:'Η λίστα με τις κάμερες δεν είναι διαθέσιμη τώρα. Δοκίμασε αργότερα.',wcLoad:'Ψάχνουμε για κάμερες…',wcNote:'Οι σύνδεσμοι ανοίγουν τη σελίδα του κατόχου της κάμερας. Λίστα από το OpenStreetMap (ODbL)· μπορείς να προσθέσεις εκεί κάμερες που λείπουν.',wcCam:'Κάμερα',wcAway:'μακριά'}};
+const I18N_AQ={en:{aqOpen:'Air quality & pollen',aqTitle:'Air quality & pollen',aqLoad:'Loading air quality…',aqErr:'Air quality is not available right now. Try again later.',aqNow:'Now',aqEU:'European AQI',aqUS:'US AQI',aqDays:'Worst hour per day',aqPollen:'Pollen today (max, grains/m³)',aqNoPollen:'Pollen forecast covers Europe only.',aqNote:'Forecast from CAMS (Copernicus) via Open-Meteo (CC BY 4.0), about 11 km in Europe, 40 km elsewhere. Pollen levels: low under 10, moderate 10–50, high 50+ grains/m³.',aqDust:'Dust',aqO3:'Ozone',aqNO2:'NO₂',aqB:['Good','Fair','Moderate','Poor','Very poor','Extremely poor'],aqBU:['Good','Moderate','Unhealthy for sensitive groups','Unhealthy','Very unhealthy','Hazardous'],aqLv:['low','moderate','high'],aqP:{alder:'Alder',birch:'Birch',grass:'Grass',mugwort:'Mugwort',olive:'Olive',ragweed:'Ragweed'}},
+el:{aqOpen:'Ποιότητα αέρα & γύρη',aqTitle:'Ποιότητα αέρα & γύρη',aqLoad:'Φόρτωση ποιότητας αέρα…',aqErr:'Η ποιότητα αέρα δεν είναι διαθέσιμη τώρα. Δοκίμασε αργότερα.',aqNow:'Τώρα',aqEU:'Ευρωπαϊκός δείκτης AQI',aqUS:'Δείκτης AQI (ΗΠΑ)',aqDays:'Χειρότερη ώρα κάθε μέρας',aqPollen:'Γύρη σήμερα (μέγιστο, κόκκοι/m³)',aqNoPollen:'Η πρόγνωση γύρης καλύπτει μόνο την Ευρώπη.',aqNote:'Πρόγνωση από CAMS (Copernicus) μέσω Open-Meteo (CC BY 4.0), περίπου 11 km στην Ευρώπη, 40 km αλλού. Επίπεδα γύρης: χαμηλά κάτω από 10, μέτρια 10–50, υψηλά 50+ κόκκοι/m³.',aqDust:'Σκόνη',aqO3:'Όζον',aqNO2:'NO₂',aqB:['Καλή','Μέτρια καλή','Μέτρια','Κακή','Πολύ κακή','Εξαιρετικά κακή'],aqBU:['Καλή','Μέτρια','Βλαβερή για ευαίσθητες ομάδες','Βλαβερή','Πολύ βλαβερή','Επικίνδυνη'],aqLv:['χαμηλά','μέτρια','υψηλά'],aqP:{alder:'Σκλήθρο',birch:'Σημύδα',grass:'Αγρωστώδη',mugwort:'Αρτεμισία',olive:'Ελιά',ragweed:'Αμβροσία'}}};
+for(const k in I18N_AQ)if(I18N_X[k])Object.assign(I18N_X[k],I18N_AQ[k]);
 for(const k in I18N_WC)if(I18N_X[k])Object.assign(I18N_X[k],I18N_WC[k]);
 for(const k in I18N_CH)if(I18N_X[k])Object.assign(I18N_X[k],I18N_CH[k]);
 for(const k in I18N_SM)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SM[k]);
@@ -1093,7 +1096,7 @@ const DESC=c=>t(c===0?'clear':c<=2?'partly':c===3?'overcast':c<=48?'fog':c<=57?'
 /* ---------- point forecast ---------- */
 let marker=null,fcCtl;
 async function openForecast(lat,lon,name){
-  lon=wrapLon(lon);S.rptOpen=false;S.camOpen=false;camClear();S.alOpen=false;S.chOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
+  lon=wrapLon(lon);S.rptOpen=false;S.camOpen=false;camClear();S.aqOpen=false;S.alOpen=false;S.chOpen=false;if(S.tool==='route'){S.tool='';S.routeMode=false;if(routeL){routeL.remove();routeL=null;}}if(marker)marker.remove();
   marker=L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,fillColor:'#0d1117',fillOpacity:1}).addTo(map);
   const p=$('panel');p.classList.add('show');
   p.innerHTML=`<div class="ph"><div><h2>${name||t('loading')}</h2><small>${lat.toFixed(2)}°, ${lon.toFixed(2)}°</small></div><button class="x" data-close aria-label="${t('close')}">×</button></div><div style="display:flex;gap:10px;align-items:center;margin-top:16px"><div class="spin"></div>${t('loading')}</div>`;
@@ -1154,6 +1157,7 @@ function renderPanel(d){
   ${actHTML(d)}
   ${alertHTML(d)}
   ${reportHTML(d)}
+  ${airHTML(d)}
   ${camHTML(d)}
   ${toolsHTML(d)}
   <div class="sec">${t('next48')}</div><div class="hourly">${g}</div>
@@ -1163,6 +1167,7 @@ function renderPanel(d){
 const closePanel=()=>{$('panel').classList.remove('show');if(marker){marker.remove();marker=null;}S.last=null;};
 $('panel').addEventListener('click',e=>{if(e.target.closest('[data-hourly]')&&S.last){hourlyTable(S.last);return;}if(e.target.closest('[data-sharept]')&&S.last){sharePoint(S.last);return;}if(e.target.closest('[data-embedpt]')&&S.last){embedModal(S.last);return;}if(e.target.closest('[data-fav]')&&S.last){const d=S.last,i=S.favs.findIndex(f=>Math.abs(f.lat-d._lat)<.01&&Math.abs(f.lon-d._lon)<.01);
     if(i>=0)S.favs.splice(i,1);else S.favs.unshift({n:String(d._name).split(',')[0],lat:d._lat,lon:d._lon});S.favs=S.favs.slice(0,20);store.set('favs',S.favs);renderPanel(d);drawCities();return;}
+  if(e.target.closest('[data-aqopen]')&&S.last){S.aqOpen=!S.aqOpen;if(S.aqOpen)loadAir(S.last);renderPanel(S.last);return;}
   if(e.target.closest('[data-camopen]')&&S.last){S.camOpen=!S.camOpen;if(S.camOpen)loadCams(S.last);else camClear();renderPanel(S.last);return;}
   if(e.target.closest('[data-chopen]')&&S.last){S.chOpen=true;renderPanel(S.last);return;}
   if(e.target.closest('[data-chsend]')&&S.last){sendChg(S.last);return;}
@@ -1447,6 +1452,41 @@ async function drawReports(){
 }
 map.on('moveend',()=>{if(S.rpt){clearTimeout(RPT.timer);RPT.timer=setTimeout(drawReports,500);}});
 setInterval(()=>{if(S.rpt)drawReports();},3*60e3);
+/* ---------- air quality & pollen (Open-Meteo air-quality API, CAMS; free) ---------- */
+const AIR={k:'',st:'',j:null};
+const aqT=k=>{const x=(I18N_X[LANG]||{})[k];return x!=null?x:I18N_X.en[k];};
+const aqEU=(la,lo)=>la>=30&&la<=72&&lo>=-30&&lo<=45;
+const aqBand=(v,eu)=>{const th=eu?[20,40,60,80,100]:[50,100,150,200,300];let i=0;while(i<5&&v>th[i])i++;return i;};
+const AQC=['#50c878','#a6d854','#f2c94c','#f2994a','#eb5757','#9b51e0'];
+async function loadAir(d){
+  const k=d._lat.toFixed(2)+','+d._lon.toFixed(2);if(AIR.k===k&&AIR.st==='ok')return;
+  AIR.k=k;AIR.st='load';AIR.j=null;
+  const P='alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen';
+  try{const r=await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${d._lat.toFixed(3)}&longitude=${d._lon.toFixed(3)}&current=european_aqi,us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,dust&hourly=european_aqi,us_aqi,${P}&timezone=auto&forecast_days=5`);
+    const j=await r.json();if(!r.ok||!j.current||!j.hourly)throw 0;AIR.j=j;AIR.st='ok';}
+  catch(e){AIR.st='err';}
+  const l=S.last;if(AIR.k!==k||!S.aqOpen||!l||l._lat.toFixed(2)+','+l._lon.toFixed(2)!==k)return;renderPanel(l);
+}
+function airHTML(d){
+  if(!S.aqOpen)return`<div class="achips"><button data-aqopen>🌫️ ${aqT('aqOpen')}</button></div>`;
+  const head=`<div class="sec">🌫️ ${aqT('aqTitle')} <button data-aqopen style="float:right;background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px">×</button></div>`;
+  const dim=x=>`<small style="color:var(--dim)">${x}</small>`;
+  if(AIR.st!=='ok'||!AIR.j)return head+dim(aqT(AIR.st==='err'?'aqErr':'aqLoad'));
+  const j=AIR.j,c=j.current,h=j.hourly,eu=aqEU(d._lat,d._lon),key=eu?'european_aqi':'us_aqi',names=aqT(eu?'aqB':'aqBU');
+  const now=c[key];const bi=now!=null?aqBand(now,eu):-1;
+  const n=v=>v==null?'–':Math.round(v);
+  let out=head+`<div style="display:flex;align-items:center;gap:10px;margin:4px 0 6px"><div style="min-width:54px;text-align:center;padding:6px 8px;border-radius:10px;font-weight:700;font-size:20px;color:#111;background:${bi<0?'#888':AQC[bi]}">${n(now)}</div><div><b>${bi<0?'–':names[bi]}</b><br><small style="color:var(--dim)">${aqT('aqNow')} · ${aqT(eu?'aqEU':'aqUS')}</small></div></div>`;
+  out+=`<div class="stats"><div><span>PM2.5</span><b>${n(c.pm2_5)} µg/m³</b></div><div><span>PM10</span><b>${n(c.pm10)} µg/m³</b></div><div><span>${aqT('aqO3')}</span><b>${n(c.ozone)} µg/m³</b></div><div><span>${aqT('aqNO2')}</span><b>${n(c.nitrogen_dioxide)} µg/m³</b></div><div><span>${aqT('aqDust')}</span><b>${n(c.dust)} µg/m³</b></div></div>`;
+  const byDay={};h.time.forEach((t0,i)=>{const dd=t0.slice(0,10),v=h[key][i];if(v==null)return;if(!(dd in byDay)||v>byDay[dd])byDay[dd]=v;});
+  const dk=Object.keys(byDay).sort().slice(0,5);
+  if(dk.length){out+=`<div class="sec" style="font-size:12px">${aqT('aqDays')}</div><div style="display:flex;gap:4px">${dk.map(dd=>{const v=byDay[dd],b=aqBand(v,eu),wd=new Date(dd+'T12:00').toLocaleDateString(LANG,{weekday:'short'});return`<div style="flex:1;text-align:center;font-size:11px"><div style="color:var(--dim)">${wd}</div><div style="margin-top:2px;padding:4px 0;border-radius:8px;font-weight:700;color:#111;background:${AQC[b]}" title="${names[b]}">${Math.round(v)}</div></div>`;}).join('')}</div>`;}
+  const today=(c.time||h.time[0]).slice(0,10),pn=aqT('aqP'),lv=aqT('aqLv');
+  const pol=['alder','birch','grass','mugwort','olive','ragweed'].map(p=>{const a=h[p+'_pollen'];if(!a)return null;let m=null;h.time.forEach((t0,i)=>{if(t0.slice(0,10)===today&&a[i]!=null&&(m==null||a[i]>m))m=a[i];});return m==null?null:[p,m];}).filter(Boolean);
+  out+=`<div class="sec" style="font-size:12px">${aqT('aqPollen')}</div>`;
+  if(!pol.length)out+=dim(aqT('aqNoPollen'));
+  else out+=`<div class="arows">${pol.map(([p,m])=>{const l=m<10?0:m<50?1:2;return`<div class="arow" style="grid-template-columns:78px minmax(40px,1fr) auto"><span class="ad">${pn[p]}</span><span style="height:8px;border-radius:4px;background:${['#50c878','#f2c94c','#eb5757'][l]};width:${Math.max(4,Math.min(100,m/1.5))}%"></span><b>${m<1&&m>0?m.toFixed(1):Math.round(m)} · ${lv[l]}</b></div>`;}).join('')}</div>`;
+  return out+`<small style="color:var(--dim);display:block;margin-top:4px">${aqT('aqNote')}</small>`;
+}
 /* ---------- nearby public webcams (OpenStreetMap via worker /webcams; links only) ---------- */
 const CAM={k:'',st:'',s:[],L:null};
 const escH=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
