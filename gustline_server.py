@@ -37,8 +37,11 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              'crn': ':CRAIN:surface:', 'cfz': ':CFRZR:surface:', 'cip': ':CICEP:surface:',
              # cloud cover by height: low (below ~2 km), middle (~2-7 km), high (above ~7 km), %
              'lc': ':LCDC:low cloud layer:', 'mc': ':MCDC:middle cloud layer:', 'hc': ':HCDC:high cloud layer:'}
-IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:'}
-WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0}     # stored as 1..255 over sea, 0 = land
+IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:',
+            # primary swell partition (height m, mean period s, direction it comes from) and wind sea (height, direction)
+            'sw': ':SWELL:1 in sequence:', 'sp': ':SWPER:1 in sequence:', 'sd': ':SWDIR:1 in sequence:',
+            'ww': ':WVHGT:surface:', 'wwd': ':WVDIR:surface:'}
+WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0, 'sw': 15.0, 'sp': 25.0, 'sd': 360.0, 'ww': 15.0, 'wwd': 360.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
          '&var_RH=on&var_CAPE=on&var_SNOD=on'
          '&lev_10_m_above_ground=on&lev_2_m_above_ground=on&lev_mean_sea_level=on'

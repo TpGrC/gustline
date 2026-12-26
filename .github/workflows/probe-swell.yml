@@ -1,0 +1,35 @@
+name: Live check swell layers
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > c.js <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];
+          p.on('pageerror',e=>errs.push(String(e)));
+          await p.goto('https://windrova.com/?noxmas=1&capture=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
+          await p.waitForTimeout(5000);
+          console.log('vars:',await p.evaluate(()=>window.__wr.S.meta.vars.join(',')));
+          await p.evaluate(()=>{window.__wr.S.premium=true;window.__wr.drawRail();});
+          const ls=await p.$$eval('[data-l]',e=>e.map(x=>x.dataset.l));console.log('layers:',ls.join(','));
+          await p.evaluate(()=>window.__wr.map.setView([40,-30],3));await p.waitForTimeout(1500);
+          for(const k of ['swell','swellP','wwave','waves','period','temp','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click().catch(e=>console.log('click err',k));await p.waitForTimeout(6000);
+            const st=await p.evaluate(()=>{const c=window.__wr.S.cur;if(!c||!c.x)return 'no x';const a=c.x.a;let n=0,mx=0,s=0;for(let i=0;i<a.length;i++)if(a[i]>0.05){n++;s+=a[i];if(a[i]>mx)mx=a[i];}return `sea ${n} mean ${(s/Math.max(1,n)).toFixed(2)} max ${mx.toFixed(1)} fu ${!!c.fu}`;});
+            await p.mouse.move(640,450);await p.waitForTimeout(400);
+            console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer),'|',await p.evaluate(()=>document.getElementById('legend').innerText.replace(/\n/g,' ')),'|',st,'| readout',await p.evaluate(()=>document.getElementById('readout').textContent));
+            await p.screenshot({path:`shot_${k}.png`});}else console.log('no button',k);}
+          await p.evaluate(()=>window.__wr.openForecast(38.0,-28.0)).catch(e=>console.log('open err',e));await p.waitForTimeout(9000);
+          console.log('panel marine:',await p.evaluate(()=>{const m=document.querySelector('#panel .marine');return m?m.innerText.replace(/\n/g,' '):'none';}));
+          await p.screenshot({path:'shot_panel.png'});
+          for(const m of ['ecmwf','gfs']){await p.evaluate(m=>{window.__wr.switchModel(m);},m).catch(e=>console.log('sw err',e));await p.waitForTimeout(5000);
+            console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,w.S.layer,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
+          console.log('errors:',errs.join(' | ')||'none');await b.close();})();
+          JS
+          node c.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shot, path: 'shot*.png' }
