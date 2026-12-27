@@ -1075,6 +1075,7 @@ export default {
     if (req.method !== 'GET' && url.pathname !== '/alerts/new' && !url.pathname.startsWith('/sg/') && url.pathname !== '/reports') return new Response('Method not allowed', { status: 405 });
 
     if (url.pathname === '/health') return cors(req, new Response('ok'));
+    if (url.pathname === '/whereami') { const c = req.cf || {}, r1 = v => Number.isFinite(+v) ? Math.round(+v * 10) / 10 : null; return cors(req, new Response(JSON.stringify({ lat: r1(c.latitude), lon: r1(c.longitude), city: c.city || '', country: c.country || '' }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' } })); }  // approximate place from the visitor's IP (Cloudflare), for /wind-speed/
     if (url.pathname === '/admin') return adminPage(req, env);
 
     if (url.pathname === '/warnings') return warnings(req, ctx);
