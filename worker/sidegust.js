@@ -1,0 +1,143 @@
+// ---- Sidegust (halewoodsystems.com/sidegust/): morning route check by email ----
+// A driver or dispatcher saves a route + usual departure time. One hour before departure the worker plans
+// the truck route (Valhalla, FOSSGIS), reads the hourly forecast along it (Open-Meteo) and emails the result.
+// Double opt-in, max 5 routes per email, unsubscribe link in every email.
+const APP = 'https://halewoodsystems.com/sidegust/app/';
+
+export class Sidegust {
+  constructor(ctx) {
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS r(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, nm TEXT, f TEXT, t TEXT, load TEXT, h REAL, w REAL, dep TEXT, tzo INTEGER, days TEXT, tok TEXT UNIQUE, ok INTEGER DEFAULT 0, lastday TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);`);
+  }
+  limit(k, max, win) {
+    const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
+    if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
+    if (r.n >= max) return false; this.sql.exec('UPDATE rl SET n=n+1 WHERE k=?', k); return true;
+  }
+  async fetch(req) {
+    const op = new URL(req.url).pathname.split('/').pop(), b = await req.json().catch(() => ({})), now = Date.now();
+    const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    if (op === 'new') {
+      const e = String(b.email || '').trim().toLowerCase(), pt = p => p && isFinite(+p.lat) && isFinite(+p.lon) ? { lat: +(+p.lat).toFixed(4), lon: +(+p.lon).toFixed(4), name: String(p.name || '').slice(0, 80) } : null;
+      const f = pt(b.f), t = pt(b.t), dep = /^\d{2}:\d{2}$/.test(String(b.dep)) ? String(b.dep) : null;
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e) || !f || !t || !dep) return json({ ok: false, error: 'bad' }, 400);
+      if (!this.limit('ip:' + (b.ip || '?'), 6, 864e5) || !this.limit('em:' + e, 6, 864e5)) return json({ ok: false, error: 'slow' }, 429);
+      if (this.sql.exec('SELECT COUNT(*) n FROM r WHERE email=? AND ok=1', e).toArray()[0].n >= 5) return json({ ok: false, error: 'max' }, 400);
+      const tok = crypto.randomUUID().replace(/-/g, '');
+      this.sql.exec('INSERT INTO r(email,nm,f,t,load,h,w,dep,tzo,days,tok,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', e, String(b.nm || '').slice(0, 80) || `${f.name.split(',')[0]} → ${t.name.split(',')[0]}`,
+        JSON.stringify(f), JSON.stringify(t), b.load === 'loaded' ? 'loaded' : 'empty', Math.min(5, Math.max(2, +b.h || 4)), Math.min(60, Math.max(3, +b.w || 40)), dep, Math.max(-840, Math.min(840, Math.round(+b.tzo || 0))), b.days === 'wd' ? 'wd' : 'all', tok, now);
+      this.sql.exec('DELETE FROM r WHERE ok=0 AND at<?', now - 3 * 864e5);
+      return json({ ok: true, tok, email: e });
+    }
+    if (op === 'confirm') { const r = this.sql.exec('SELECT id FROM r WHERE tok=?', String(b.tok || '')).toArray()[0]; if (!r) return json({ ok: false }); this.sql.exec('UPDATE r SET ok=1 WHERE id=?', r.id); return json({ ok: true }); }
+    if (op === 'off') { this.sql.exec('DELETE FROM r WHERE tok=?', String(b.tok || '')); return json({ ok: true }); }
+    if (op === 'list') return json({ r: this.sql.exec('SELECT * FROM r WHERE ok=1 ORDER BY id LIMIT 1000').toArray() });
+    if (op === 'mark') { this.sql.exec('UPDATE r SET lastday=? WHERE id=?', String(b.day), +b.id); return json({ ok: true }); }
+    return json({ ok: false }, 404);
+  }
+}
+const sgDO = (env, op, body) => env.SIDEGUST.get(env.SIDEGUST.idFromName('sidegust')).fetch('https://sg/' + op, { method: 'POST', body: JSON.stringify(body || {}) }).then(r => r.json());
+
+async function send(env, to, subject, text, domain) {
+  if (!env.RESEND_KEY) return false;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.RESEND_KEY).trim(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: `Sidegust <noreply@${domain}>`, to: [to], subject, text, reply_to: `support@${domain}` }) }).catch(() => null);
+  return !!(r && r.ok);
+}
+
+export async function sgApi(req, env, url, cors, apiBase, domain) {
+  const op = url.pathname.split('/').pop();
+  const page = m => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sidegust</title><body style="font-family:system-ui;background:#0b0f14;color:#e8edf3;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:22px;font-weight:800;margin-bottom:10px">Sidegust</div><p>${m}</p><p><a style="color:#ffb020" href="${APP}">Open Sidegust</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  if (op === 'new') {
+    if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
+    const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); b.ip = req.headers.get('CF-Connecting-IP') || '?';
+    const r = await sgDO(env, 'new', b);
+    if (r.ok) {
+      const sent = await send(env, r.email, 'Confirm your Sidegust route check', `Tap the link to get a weather check for your route "${String(b.nm || '').slice(0, 80) || 'route'}" one hour before you leave (${b.dep}):\n\n${apiBase}/sg/confirm?t=${r.tok}\n\nIf you did not ask for this, ignore this email.\n\nSidegust · Halewood Systems`, domain);
+      return cors(req, new Response(JSON.stringify({ ok: sent, mail: sent }), { headers: { 'Content-Type': 'application/json' } }));
+    }
+    return cors(req, new Response(JSON.stringify(r), { status: r.error === 'slow' ? 429 : 400, headers: { 'Content-Type': 'application/json' } }));
+  }
+  const tok = url.searchParams.get('t') || '';
+  if (op === 'confirm') { const r = await sgDO(env, 'confirm', { tok }); return page(r.ok ? 'Your route check is on. We will email you one hour before you leave.' : 'This link is not valid any more.'); }
+  if (op === 'off') { await sgDO(env, 'off', { tok }); return page('Your route check is switched off.'); }
+  return new Response('not found', { status: 404 });
+}
+
+/* ---------- route + weather + risk (same rules as the app) ---------- */
+const rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
+function hav(a, b) { const dl = rad(b[0] - a[0]), dn = rad(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dn / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); }
+function brg(a, b) { const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0])), x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1])); return (deg(Math.atan2(y, x)) + 360) % 360; }
+function poly6(s) { let i = 0, la = 0, lo = 0; const o = []; while (i < s.length) { let b, sh = 0, r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); la += r & 1 ? ~(r >> 1) : r >> 1; sh = 0; r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lo += r & 1 ? ~(r >> 1) : r >> 1; o.push([la / 1e6, lo / 1e6]); } return o; }
+async function route(a, b, h, w) {
+  for (const radius of [2000, 6000]) {
+    try { const q = { locations: [{ lat: a.lat, lon: a.lon, radius }, { lat: b.lat, lon: b.lon, radius }], costing: 'truck', costing_options: { truck: { height: h, weight: w, length: 16.5 } }, units: 'kilometers', directions_type: 'none' };
+      const j = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), { headers: { 'User-Agent': 'Sidegust/1.0 (halewoodsystems.com)' } }).then(r => r.json());
+      if (j.trip) { let pts = []; j.trip.legs.forEach(l => pts = pts.concat(poly6(l.shape))); return { pts, sec: j.trip.summary.time }; } } catch (e) {}
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  const j = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`).then(r => r.json());
+  if (!j.routes || !j.routes[0]) throw new Error('no route');
+  return { pts: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), sec: j.routes[0].duration * 1.18 };
+}
+function sample(P) {
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + hav(P[i - 1], P[i])); const tot = cum[cum.length - 1];
+  const n = Math.max(8, Math.min(90, Math.round(tot / 15))), out = [];
+  const at = d => { let lo = 0, hi = P.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= d) lo = m; else hi = m - 1; } const j = lo; const s = cum[j + 1] - cum[j] || 1, f = Math.min(1, Math.max(0, (d - cum[j]) / s)); return [P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f]; };
+  for (let i = 0; i <= n; i++) { const d = tot * i / n, p = at(d); out.push({ lat: p[0], lon: p[1], km: d, frac: d / tot, head: brg(at(Math.max(0, d - 1.5)), at(Math.min(tot, d + 1.5))) }); }
+  return { pts: out, tot };
+}
+const LIM = { empty: [45, 60], loaded: [60, 80] };
+function risk(W, i, head, load) {
+  const H = W.hourly; if (i < 0 || i >= H.time.length) return null;
+  const g = H.wind_gusts_10m[i] || 0, wd = H.wind_direction_10m[i] || 0, t = H.temperature_2m[i], pr = H.precipitation[i] || 0, sn = H.snowfall[i] || 0, vis = H.visibility[i], wc = H.weather_code[i];
+  const cx = g * Math.abs(Math.sin(rad(wd - head))), L = LIM[load], o = []; let lv = 0; const up = (l, s) => { lv = Math.max(lv, l); o.push([l, s]); };
+  if (cx >= L[1]) up(2, `Crosswind gusts ${Math.round(cx)} km/h`); else if (cx >= L[0]) up(1, `Crosswind gusts ${Math.round(cx)} km/h`);
+  if (g >= 95) up(2, `Storm gusts ${Math.round(g)} km/h`); else if (g >= 75 && cx < L[0]) up(1, `Strong gusts ${Math.round(g)} km/h`);
+  const prev = [1, 2, 3].reduce((s, k) => s + (H.precipitation[i - k] || 0), 0);
+  if ([56, 57, 66, 67].includes(wc)) up(2, 'Freezing rain: glazed roads');
+  else if (t != null && t <= 0.5 && sn < 0.05 && (pr >= 0.1 || prev >= 0.3)) up(2, `Black ice risk (${Math.round(t)}°C, wet road)`);
+  if (sn >= 1) up(2, `Heavy snow ${sn.toFixed(1)} cm/h`); else if (sn >= 0.1) up(1, 'Snow on the road');
+  if (vis != null && vis < 200) up(2, `Thick fog (${Math.round(vis)} m)`); else if (vis != null && vis < 1000) up(1, `Fog (${Math.round(vis)} m)`);
+  if (pr >= 8 && sn < 0.1) up(2, `Very heavy rain ${pr.toFixed(0)} mm/h`); else if (pr >= 3 && sn < 0.1) up(1, `Heavy rain ${pr.toFixed(0)} mm/h`);
+  return { lv, why: o.sort((a, b) => b[0] - a[0]) };
+}
+function evalTrip(sp, W, sec, load, dep) {
+  const t0 = Date.parse(W[0].hourly.time[0] + ':00Z'); let worst = 0, score = 0, miss = false;
+  const per = sp.pts.map((p, k) => { let s = sec * p.frac; s += Math.floor(s / (4.5 * 3600)) * 2700; const e = dep + s * 1000, x = risk(W[k], Math.round((e - t0) / 36e5), p.head, load); if (!x) { miss = true; return { e, lv: -1, why: [] }; } worst = Math.max(worst, x.lv); score += x.lv === 2 ? 10 : x.lv; return { e, ...x }; });
+  return { per, worst, score, miss, dep };
+}
+async function check(rt, depMs) {
+  const f = JSON.parse(rt.f), t = JSON.parse(rt.t), R = await route(f, t, rt.h, rt.w), sp = sample(R.pts);
+  const la = sp.pts.map(p => p.lat.toFixed(3)).join(','), lo = sp.pts.map(p => p.lon.toFixed(3)).join(',');
+  let W = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,precipitation,snowfall,weather_code,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m&forecast_days=3&past_days=1&timezone=GMT`).then(r => r.json());
+  if (!Array.isArray(W)) W = [W];
+  const main = evalTrip(sp, W, R.sec, rt.load, depMs); let best = null;
+  for (let k = -2; k <= 6; k++) { if (!k) continue; const x = evalTrip(sp, W, R.sec, rt.load, depMs + k * 36e5); if (!x.miss && x.score < (best ? best.score : main.score)) best = x; }
+  const st = []; let cur = null;
+  main.per.forEach((x, k) => { if (x.lv >= 1) { if (!cur) cur = { a: k, b: k, lv: x.lv, top: k }; else { cur.b = k; if (x.lv > cur.lv) { cur.lv = x.lv; cur.top = k; } } } else if (cur) { st.push(cur); cur = null; } }); if (cur) st.push(cur);
+  return { f, t, sp, main, best, st };
+}
+const hm = (ms, tzo) => new Date(ms - tzo * 6e4).toISOString().slice(11, 16);
+
+export async function sgCron(env, apiBase, domain) {
+  const L = await sgDO(env, 'list'); const now = Date.now(); let n = 0;
+  for (const rt of (L.r || [])) {
+    if (n >= 25) break;
+    const loc = new Date(now - rt.tzo * 6e4), day = loc.toISOString().slice(0, 10), wd = loc.getUTCDay();
+    if (rt.lastday === day || (rt.days === 'wd' && (wd === 0 || wd === 6))) continue;
+    const [hh, mm] = rt.dep.split(':').map(Number), depMs = Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate(), hh, mm) + rt.tzo * 6e4, lead = depMs - now;
+    if (lead > 70 * 6e4 || lead < 20 * 6e4) continue;
+    n++;
+    try {
+      const c = await check(rt, depMs), m = c.main, arr = m.per[m.per.length - 1].e;
+      const head = m.worst === 2 ? '🔴 Danger on your route' : m.worst === 1 ? '🟡 Drive with care' : '🟢 Good to go';
+      const lines = c.st.slice(0, 8).map(s => { const x = m.per[s.top]; return `${s.lv === 2 ? '🔴' : '🟡'} ${hm(m.per[s.a].e, rt.tzo)}${s.b > s.a ? '–' + hm(m.per[s.b].e, rt.tzo) : ''} · km ${Math.round(c.sp.pts[s.a].km)}${s.b > s.a ? '–' + Math.round(c.sp.pts[s.b].km) : ''}: ${x.why.map(w => w[1]).join(', ')}`; });
+      const link = `${APP}?f=${c.f.lat},${c.f.lon},${encodeURIComponent(c.f.name)}&t=${c.t.lat},${c.t.lon},${encodeURIComponent(c.t.name)}&l=${rt.load}`;
+      const txt = `${head}\n\n${rt.nm} (${rt.load} truck)\nLeave ${rt.dep} · arrive about ${hm(arr, rt.tzo)} · ${Math.round(c.sp.tot)} km\n\n${lines.length ? lines.join('\n') : 'No dangerous wind, ice, snow or fog expected at the times you pass.'}\n${c.best && m.worst ? `\nSafer: leave at ${hm(c.best.dep, rt.tzo)} (${c.best.worst === 0 ? 'all clear' : c.best.worst === 1 ? 'only care stretches' : 'fewer problems'}).\n` : ''}\nOpen the map: ${link}\n\nPlanning aid only. Always follow official road and weather warnings.\nStop these emails: ${apiBase}/sg/off?t=${rt.tok}\n\nSidegust · Halewood Systems`;
+      if (await send(env, rt.email, `${head.slice(0, 2)} Sidegust: ${rt.nm} today ${rt.dep}`, txt, domain)) await sgDO(env, 'mark', { id: rt.id, day });
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 1200));
+  }
+}

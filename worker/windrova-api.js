@@ -1,10 +1,12 @@
+import { Sidegust, sgApi, sgCron } from './sidegust.js';
+export { Sidegust };
 import { handleBiz, bizCron, Business } from './business.js';
 export { Business };
 // Windrova API relay (Cloudflare Worker, free plan).
 // - /met?lat=..&lon=..      MET Norway forecast, identified + cached 10 min (shared by all visitors)
 // - /admin                  private dashboard (needs secret ADMIN_PASSWORD)
 // - /health                 quick check
-const ALLOW = ['https://windrova.com', 'https://www.windrova.com', 'http://127.0.0.1:8799'];
+const ALLOW = ['https://windrova.com', 'https://www.windrova.com', 'https://halewoodsystems.com', 'https://sidegust.com', 'https://www.sidegust.com', 'http://127.0.0.1:8799'];
 const UA = 'Windrova/2.3 (+https://windrova.com; github.com/TpGrC/gustline)';
 
 // Share links with a weather preview: /s?lat=..&lon=..&z=..&l=..&n=Name -> OG tags (WhatsApp/Viber/Telegram/X) then opens the map
@@ -1018,7 +1020,7 @@ async function gumroadPing(req, env) {   // Gumroad > Settings > Advanced > Ping
 }
 
 export default {
-  async scheduled(event, env, ctx) { { const d = new Date(event.scheduledTime || Date.now()); if (d.getUTCMinutes() < 20 && d.getUTCHours() % 3 === 0) ctx.waitUntil(alertsCron(env).catch(() => {})); } ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); },
+  async scheduled(event, env, ctx) { { const d = new Date(event.scheduledTime || Date.now()); if (d.getUTCMinutes() < 20 && d.getUTCHours() % 3 === 0) ctx.waitUntil(alertsCron(env).catch(() => {})); } ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); ctx.waitUntil(sgCron(env, API_BASE, MAIL_DOMAIN).catch(() => {})); },
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -1067,7 +1069,7 @@ export default {
     if (url.pathname.startsWith('/admin/mail')) return mailAdmin(req, env, url);
     if (url.pathname.startsWith('/acct/')) { try { return await accountApi(req, env, url); } catch (e) { const o = req.headers.get('Origin') || ''; return new Response(JSON.stringify({ ok: false, error: 'server', detail: String(e && e.message || e).slice(0, 200) }), { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : 'https://windrova.com' } }); } }
     if (url.pathname === '/gumroad/ping' && req.method === 'POST') return gumroadPing(req, env);
-    if (req.method !== 'GET' && url.pathname !== '/alerts/new' && url.pathname !== '/reports') return new Response('Method not allowed', { status: 405 });
+    if (req.method !== 'GET' && url.pathname !== '/alerts/new' && url.pathname !== '/sg/new' && url.pathname !== '/reports') return new Response('Method not allowed', { status: 405 });
 
     if (url.pathname === '/health') return cors(req, new Response('ok'));
     if (url.pathname === '/admin') return adminPage(req, env);
@@ -1080,6 +1082,7 @@ export default {
     if (url.pathname === '/buoys') return buoys(req, ctx);
     if (url.pathname === '/webcams') return webcams(req, url, ctx);
     if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
+    if (url.pathname.startsWith('/sg/')) return sgApi(req, env, url, cors, API_BASE, MAIL_DOMAIN);
     if (url.pathname === '/push/key') { const v = await alertDO(env, 'vapid'); return cors(req, new Response(JSON.stringify({ key: v.pub }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } })); }
     if (url.pathname === '/reports') {
       if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));

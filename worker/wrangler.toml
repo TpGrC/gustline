@@ -63,3 +63,11 @@ class_name = "Alerts"
 [[migrations]]
 tag = "v6"
 new_sqlite_classes = ["Alerts"]
+
+[[durable_objects.bindings]]
+name = "SIDEGUST"
+class_name = "Sidegust"
+
+[[migrations]]
+tag = "v7"
+new_sqlite_classes = ["Sidegust"]
