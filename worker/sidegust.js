@@ -18,9 +18,10 @@ export class Sidegust {
       CREATE TABLE IF NOT EXISTS sess(id TEXT PRIMARY KEY, email TEXT, at INTEGER);`);
     try { this.sql.exec('ALTER TABLE u ADD COLUMN pw TEXT'); } catch (e) {}
     try { this.sql.exec('ALTER TABLE code ADD COLUMN pw TEXT'); } catch (e) {}
+    for (const c of ["u ADD COLUMN kind TEXT DEFAULT 'driver'", 'u ADD COLUMN fleet TEXT', 'u ADD COLUMN frep TEXT', 'u ADD COLUMN fday TEXT', 'code ADD COLUMN kind TEXT']) { try { this.sql.exec('ALTER TABLE ' + c); } catch (e) {} }
   }
   who(id) { const r = this.sql.exec('SELECT email FROM sess WHERE id=?', String(id || '')).toArray()[0]; return r ? this.sql.exec('SELECT * FROM u WHERE email=?', r.email).toArray()[0] : null; }
-  state(u) { const now = Date.now(), own = OWNERS.includes(u.email), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial: trial && !own, pro: !!u.pro_ok || own, active: !!u.pro_ok || own || trial, routes: JSON.parse(u.routes || '[]') }; }
+  state(u) { const now = Date.now(), own = OWNERS.includes(u.email), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial: trial && !own, pro: !!u.pro_ok || own, active: !!u.pro_ok || own || trial, kind: u.kind || 'driver', fleet: JSON.parse(u.fleet || '[]'), frep: JSON.parse(u.frep || 'null'), routes: JSON.parse(u.routes || '[]') }; }
   limit(k, max, win) {
     const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
     if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
@@ -61,13 +62,13 @@ export class Sidegust {
       if (b.mode === 'signup' && ex && ex.pw) return json({ ok: false, error: 'exists' }, 400);
       if (!this.limit('lip:' + (b.ip || '?'), 10, 36e5) || !this.limit('lem:' + e, 5, 36e5)) return json({ ok: false, error: 'slow' }, 429);
       const c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-      this.sql.exec('INSERT OR REPLACE INTO code(email,code,exp,tries,pw) VALUES(?,?,?,0,?)', e, c, now + 15 * 6e4, await pwHash(pw)); return json({ ok: true, email: e, code: c }); }
+      this.sql.exec('INSERT OR REPLACE INTO code(email,code,exp,tries,pw,kind) VALUES(?,?,?,0,?,?)', e, c, now + 15 * 6e4, await pwHash(pw), b.kind === 'company' ? 'company' : null); return json({ ok: true, email: e, code: c }); }
     if (op === 'pfinish') { const e = String(b.email || '').trim().toLowerCase(), r = this.sql.exec('SELECT * FROM code WHERE email=?', e).toArray()[0];
       if (!r || r.exp < now || r.tries >= 5 || !r.pw) return json({ ok: false, error: 'expired' }, 400);
       if (String(b.code || '').trim() !== r.code) { this.sql.exec('UPDATE code SET tries=tries+1 WHERE email=?', e); return json({ ok: false, error: 'wrong' }, 400); }
       this.sql.exec('DELETE FROM code WHERE email=?', e);
       if (!this.sql.exec('SELECT email FROM u WHERE email=?', e).toArray()[0]) this.sql.exec('INSERT INTO u(email,created,trial_end) VALUES(?,?,?)', e, now, now + 14 * 864e5);
-      this.sql.exec('UPDATE u SET pw=? WHERE email=?', r.pw, e); this.sql.exec('DELETE FROM sess WHERE email=?', e);
+      this.sql.exec('UPDATE u SET pw=? WHERE email=?', r.pw, e); if (r.kind) this.sql.exec('UPDATE u SET kind=? WHERE email=?', r.kind, e); this.sql.exec('DELETE FROM sess WHERE email=?', e);
       const id = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
       this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(this.sql.exec('SELECT * FROM u WHERE email=?', e).toArray()[0]), session: id }); }
     if (op === 'plogin') { const e = String(b.email || '').trim().toLowerCase();
@@ -78,6 +79,13 @@ export class Sidegust {
       this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(u), session: id }); }
     if (op === 'askok') { const u = this.who(b.session); if (!u) return json({ ok: false, error: 'login' }); const st = this.state(u);
       return json({ ok: this.limit('ask:' + u.email, st.active ? 150 : 10, 864e5), error: 'limit' }); }
+    if (op === 'setkind') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); this.sql.exec('UPDATE u SET kind=? WHERE email=?', b.kind === 'company' ? 'company' : 'driver', u.email); return json(this.state(this.sql.exec('SELECT * FROM u WHERE email=?', u.email).toArray()[0])); }
+    if (op === 'fleet') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401);
+      if (Array.isArray(b.fleet)) { const t = JSON.stringify(b.fleet.slice(0, 200)); if (t.length < 200000) this.sql.exec('UPDATE u SET fleet=? WHERE email=?', t, u.email); }
+      if (b.frep !== undefined) this.sql.exec('UPDATE u SET frep=? WHERE email=?', b.frep && /^\d{2}:\d{2}$/.test(String(b.frep.t)) ? JSON.stringify({ t: b.frep.t, tzo: Math.round(+b.frep.tzo || 0), wd: !!b.frep.wd }) : null, u.email);
+      return json(this.state(this.sql.exec('SELECT * FROM u WHERE email=?', u.email).toArray()[0])); }
+    if (op === 'reports') return json({ u: this.sql.exec("SELECT email, fleet, frep, fday, pro_ok, trial_end FROM u WHERE kind='company' AND frep IS NOT NULL AND fleet IS NOT NULL").toArray() });
+    if (op === 'repmark') { this.sql.exec('UPDATE u SET fday=? WHERE email=?', String(b.day), String(b.email)); return json({ ok: true }); }
     if (op === 'me') { const u = this.who(b.session); return u ? json(this.state(u)) : json({ ok: false }, 401); }
     if (op === 'logout') { this.sql.exec('DELETE FROM sess WHERE id=?', String(b.session || '')); return json({ ok: true }); }
     if (op === 'use') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); const st = this.state(u); if (st.active) return json({ ok: true, allowed: true });
@@ -111,6 +119,7 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
   const page = m => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sidegust</title><body style="font-family:system-ui;background:#0b0f14;color:#e8edf3;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:22px;font-weight:800;margin-bottom:10px">Sidegust</div><p>${m}</p><p><a style="color:#ffb020" href="${APP}">Open Sidegust</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   const J = (o, st = 200) => cors(req, new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
   if (op === 'ask') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); return sgAsk(req, env, J); }
+  if (op === 'setkind' || op === 'fleet') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); const r = await sgDO(env, op, b); return J(r, r.ok === false ? 401 : 200); }
   if (['login', 'verify', 'signup', 'reset', 'confirmcode', 'signin', 'me', 'logout', 'use', 'routes', 'pro'].includes(op)) {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     if (req.method !== 'POST') return J({ ok: false }, 405);
@@ -250,4 +259,31 @@ export async function sgPing(env, key) {
   const p = v && v.purchase || {}; if (!v || !v.success || !p.email) return;
   const ok = !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at;
   await sgDO(env, 'setpro', { email: String(p.email).trim().toLowerCase(), key, ok });
+}
+
+// Company plan: one email a day with the weather check for every vehicle's trip
+export async function sgFleetCron(env, apiBase, domain) {
+  const L = await sgDO(env, 'reports'); const now = Date.now();
+  for (const u of (L.u || [])) {
+    const own = OWNERS.includes(u.email); if (!(u.pro_ok || own || u.trial_end > now)) continue;
+    const rp = JSON.parse(u.frep || 'null'); if (!rp) continue;
+    const loc = new Date(now - rp.tzo * 6e4), day = loc.toISOString().slice(0, 10), wd = loc.getUTCDay();
+    if (u.fday === day || (rp.wd && (wd === 0 || wd === 6))) continue;
+    const [hh, mm] = rp.t.split(':').map(Number), at = Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate(), hh, mm) + rp.tzo * 6e4;
+    if (now < at || now > at + 50 * 6e4) continue;
+    await sgDO(env, 'repmark', { email: u.email, day });
+    const fleet = JSON.parse(u.fleet || '[]').filter(v => v.trip && v.trip.f && v.trip.t).slice(0, 25), lines = []; let worst = 0;
+    for (const v of fleet) {
+      try {
+        const [th, tm] = String(v.trip.dep || '06:00').split(':').map(Number); let dep = Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate(), th, tm) + rp.tzo * 6e4; if (dep < now - 36e5) dep += 864e5;
+        const c = await check({ f: JSON.stringify(v.trip.f), t: JSON.stringify(v.trip.t), h: v.h || 4, w: v.w || 40, load: v.load || 'empty' }, dep), m = c.main; worst = Math.max(worst, m.worst);
+        const top = c.st.slice(0, 3).map(s => m.per[s.top].why[0] ? `${m.per[s.top].why[0][1]} at ${hm(m.per[s.a].e, rp.tzo)} (km ${Math.round(c.sp.pts[s.a].km)})` : '').filter(Boolean);
+        lines.push(`${['🟢', '🟡', '🔴'][m.worst]} ${v.name}${v.plate ? ' (' + v.plate + ')' : ''}: ${c.f.name.split(',')[0]} → ${c.t.name.split(',')[0]}, leave ${hm(dep, rp.tzo)}, arrive ~${hm(m.per[m.per.length - 1].e, rp.tzo)}${top.length ? '\n    ' + top.join('\n    ') : ''}${c.best && m.worst ? `\n    Safer: leave at ${hm(c.best.dep, rp.tzo)}` : ''}`);
+      } catch (e) { lines.push(`⚪ ${v.name}: could not check`); }
+      await new Promise(r => setTimeout(r, 1200));
+    }
+    if (!lines.length) continue;
+    const red = lines.filter(l => l.startsWith('🔴')).length, yel = lines.filter(l => l.startsWith('🟡')).length;
+    await send(env, u.email, `${['🟢', '🟡', '🔴'][worst]} Sidegust fleet report: ${red} danger, ${yel} care, ${lines.length - red - yel} clear`, `Sidegust fleet report for ${day}\n\n${lines.join('\n\n')}\n\nOpen the fleet board: ${APP}\n\nPlanning aid only. Always follow official road and weather warnings.\nSidegust · Halewood Systems`, domain);
+  }
 }

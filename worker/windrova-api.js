@@ -1,4 +1,4 @@
-import { Sidegust, sgApi, sgCron, sgPing, SG_PID } from './sidegust.js';
+import { Sidegust, sgApi, sgCron, sgPing, SG_PID, sgFleetCron } from './sidegust.js';
 export { Sidegust };
 import { handleBiz, bizCron, Business } from './business.js';
 export { Business };
@@ -1021,7 +1021,7 @@ async function gumroadPing(req, env) {   // Gumroad > Settings > Advanced > Ping
 }
 
 export default {
-  async scheduled(event, env, ctx) { { const d = new Date(event.scheduledTime || Date.now()); if (d.getUTCMinutes() < 20 && d.getUTCHours() % 3 === 0) ctx.waitUntil(alertsCron(env).catch(() => {})); } ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); ctx.waitUntil(sgCron(env, API_BASE, MAIL_DOMAIN).catch(() => {})); },
+  async scheduled(event, env, ctx) { { const d = new Date(event.scheduledTime || Date.now()); if (d.getUTCMinutes() < 20 && d.getUTCHours() % 3 === 0) ctx.waitUntil(alertsCron(env).catch(() => {})); } ctx.waitUntil(watchdog(env)); ctx.waitUntil(fireWatchdog(env)); ctx.waitUntil(bizCron(env).catch(() => {})); ctx.waitUntil(sgCron(env, API_BASE, MAIL_DOMAIN).catch(() => {})); ctx.waitUntil(sgFleetCron(env, API_BASE, MAIL_DOMAIN).catch(() => {})); },
   async email(message, env, ctx) { await receiveMail(message, env); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
