@@ -1,0 +1,42 @@
+name: Live check station 24 h history
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          A=https://windrova-api.thomaslipknot1.workers.dev
+          curl -s "$A/stnhist?k=m&id=LGAV" | head -c 600; echo
+          curl -s "$A/stnhist?k=b&id=41001" | head -c 600; echo
+          curl -s "$A/stnhist?k=b&id=46026" | head -c 300; echo
+      - run: |
+          cat > c.js <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];
+          p.on('pageerror',e=>errs.push(String(e)));
+          await p.goto('https://windrova.com/?noxmas=1&capture=1&v='+Date.now(),{waitUntil:'networkidle',timeout:60000}).catch(()=>{});
+          await p.waitForTimeout(5000);
+          console.log('has code:',(await p.content()).includes('I18N_SH'));
+          await p.click('#stnBtn');await p.waitForTimeout(6000);
+          for(const sel of ['.leaflet-marker-icon.stn']){
+            const m=await p.$$(sel);console.log('station markers:',m.length);
+            const pick=async(want)=>{let bb=null;for(const e of m){const t=await e.innerText().catch(()=>'');if(want!==t.includes('⚓'))continue;const q=await e.boundingBox();if(q&&q.x>100&&q.y>100&&q.x<1100&&q.y<750&&(!bb||Math.hypot(q.x-640,q.y-450)<Math.hypot(bb.x-640,bb.y-450)))bb=q;}return bb;};
+            for(const want of [false,true]){const bb=await pick(want);if(!bb){console.log('none for buoy=',want);continue;}
+              await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2);await p.waitForTimeout(6000);
+              console.log('POPUP buoy='+want+':\n',await p.evaluate(()=>{const c=document.querySelector('.leaflet-popup-content');return c?c.innerText:'no popup';}));
+              console.log('svg paths:',await p.evaluate(()=>document.querySelectorAll('.shist svg path').length));
+              await p.screenshot({path:`shot_${want?'buoy':'stn'}.png`});
+              await p.keyboard.press('Escape');await p.evaluate(()=>document.querySelector('.leaflet-popup-close-button')&&document.querySelector('.leaflet-popup-close-button').click());await p.waitForTimeout(800);}
+          }
+          for(const m of ['gfs','ecmwf']){await p.evaluate(m=>{const w=window.__wr;w.closePanel();w.switchModel(m);},m).catch(e=>console.log('sw err',e));await p.waitForTimeout(5000);
+            console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
+          for(const k of ['temp','rain','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click().catch(()=>{});await p.waitForTimeout(2500);console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer));}}
+          await p.screenshot({path:'shot.png'});
+          console.log('errors:',errs.join(' | ')||'none');await b.close();})();
+          JS
+          node c.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shot, path: 'shot*.png' }
