@@ -36,7 +36,7 @@ jobs:
             const tx=await p.evaluate(()=>document.getElementById('panel').innerText);const i=tx.indexOf('Alert for');console.log(tx.slice(i,i+700));
             let tok=null;p.on('response',async r=>{if(r.url().includes('/alerts/new')){const j=await r.json().catch(()=>({}));tok=j.tok;console.log('new via page:',r.status(),JSON.stringify({...j,tok:j.tok?'yes':'no'}));}});
             p.on('request',r=>{if(r.url().includes('/alerts/new')){const b=JSON.parse(r.postData()||'{}');console.log('sent push endpoint host:',b.push&&b.push.endpoint?new URL(b.push.endpoint).host:'none','email:',JSON.stringify(b.email));}});
-            await p.fill('#alEmail','');await p.click('[data-alsend]');await p.waitForTimeout(8000);
+            console.log('state:',await p.evaluate(()=>[Notification.permission,document.getElementById('alPush').checked,localStorage.getItem('gl-pushOn')].join(' ')));await p.check('#alPush');await p.fill('#alEmail','');await p.click('[data-alsend]');await p.waitForTimeout(8000);
             console.log('toast:',await p.evaluate(()=>{const t=document.querySelector('#toast,.toast');return t?t.innerText:'?';}));
             if(tok){const o=await fetch('https://windrova-api.thomaslipknot1.workers.dev/alerts/off?t='+tok);console.log('cleanup off:',o.status);}
             await p.screenshot({path:'shot_push.png'});}
