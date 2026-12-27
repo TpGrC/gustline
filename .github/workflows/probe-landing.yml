@@ -17,9 +17,9 @@ jobs:
           console.log('ws now:',await p.textContent('#now'));console.log('ws fc:',(await p.textContent('#fc')).slice(0,200));
           await p.click('button[data-u=kn]');console.log('ws kn:',(await p.textContent('#now')).slice(0,80));
           await p.fill('#q','Tarifa');await p.click('#go');await p.waitForTimeout(2500);await p.click('#res a').catch(e=>console.log('no result'));await p.waitForTimeout(2500);
-          console.log('ws search:',(await p.textContent('#now')).slice(0,80),await p.getAttribute('#map','href'));await p.screenshot({path:'shot_ws.png',fullPage:true});
-          for(const s of ['tarifa-es','nafplio-gr','sylt-de']){await p.goto('https://windrova.com/de/wellen/'+s+'/?v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(3000);
-            console.log('wl',s,await p.title(),'|',await p.textContent('#now'),'|',(await p.textContent('#fc')).slice(0,120));}
+          console.log('ws search:',await p.evaluate(()=>document.querySelector('#fc').innerText.slice(0,160)),,(await p.textContent('#now')).slice(0,80),await p.getAttribute('#map','href'));await p.screenshot({path:'shot_ws.png',fullPage:true});
+          for(const s of ['tarifa-es','nafplio-gr','sylt-de']){const r=await p.goto('https://windrova.com/de/wellen/'+s+'/?v='+v,{waitUntil:'networkidle',timeout:60000}).catch(e=>null);await p.waitForTimeout(4000);
+            console.log('wl',s,r&&r.status(),await p.title(),'|',await p.textContent('#now',{timeout:3000}).catch(()=>'NO #now'),'|',(await p.textContent('#fc',{timeout:3000}).catch(()=>'')).slice(0,120));}
           await p.screenshot({path:'shot_wl.png',fullPage:true});
           await p.goto('https://windrova.com/de/wellen/?v='+v);console.log('index links',await p.$$eval('main a',a=>a.length));
           console.log('whereami',await (await p.request.get('https://windrova-api.thomaslipknot1.workers.dev/whereami')).text());
