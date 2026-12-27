@@ -88,6 +88,7 @@ function sample(P) {
   for (let i = 0; i <= n; i++) { const d = tot * i / n, p = at(d); out.push({ lat: p[0], lon: p[1], km: d, frac: d / tot, head: brg(at(Math.max(0, d - 1.5)), at(Math.min(tot, d + 1.5))) }); }
   return { pts: out, tot };
 }
+function restAdd(s) { let a = 0; const n = Math.floor(s / 16200); for (let k = 1; k <= n; k++) { if (k * 16200 >= s) break; a += k % 2 === 0 ? 39600 : 2700; } return a; }
 const LIM = { empty: [45, 60], loaded: [60, 80] };
 function risk(W, i, head, load) {
   const H = W.hourly; if (i < 0 || i >= H.time.length) return null;
@@ -105,7 +106,7 @@ function risk(W, i, head, load) {
 }
 function evalTrip(sp, W, sec, load, dep) {
   const t0 = Date.parse(W[0].hourly.time[0] + ':00Z'); let worst = 0, score = 0, miss = false;
-  const per = sp.pts.map((p, k) => { let s = sec * p.frac; s += Math.floor(s / (4.5 * 3600)) * 2700; const e = dep + s * 1000, x = risk(W[k], Math.round((e - t0) / 36e5), p.head, load); if (!x) { miss = true; return { e, lv: -1, why: [] }; } worst = Math.max(worst, x.lv); score += x.lv === 2 ? 10 : x.lv; return { e, ...x }; });
+  const per = sp.pts.map((p, k) => { let s = sec * p.frac; s += restAdd(s); const e = dep + s * 1000, x = risk(W[k], Math.round((e - t0) / 36e5), p.head, load); if (!x) { miss = true; return { e, lv: -1, why: [] }; } worst = Math.max(worst, x.lv); score += x.lv === 2 ? 10 : x.lv; return { e, ...x }; });
   return { per, worst, score, miss, dep };
 }
 async function check(rt, depMs) {
