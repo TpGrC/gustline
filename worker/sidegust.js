@@ -186,7 +186,10 @@ function sample(P) {
   for (let i = 0; i <= n; i++) { const d = tot * i / n, p = at(d); out.push({ lat: p[0], lon: p[1], km: d, frac: d / tot, head: brg(at(Math.max(0, d - 1.5)), at(Math.min(tot, d + 1.5))) }); }
   return { pts: out, tot };
 }
-function restAdd(s) { let a = 0; const n = Math.floor(s / 16200); for (let k = 1; k <= n; k++) { if (k * 16200 >= s) break; a += k % 2 === 0 ? 39600 : 2700; } return a; }
+const RULES = { eu: { be: 16200, bl: 2700, dd: 32400, rs: 39600 }, us: { be: 28800, bl: 1800, dd: 39600, rs: 36000 }, ca: { be: 46800, bl: 0, dd: 46800, rs: 36000 }, au: { be: 18900, bl: 900, dd: 43200, rs: 25200 }, in: { be: 16200, bl: 1800, dd: 32400, rs: 36000 }, other: { be: 16200, bl: 2700, dd: 32400, rs: 39600 } };
+function regionOf(p) { const la = p.lat, lo = p.lon; if (la > 24 && la < 50 && lo > -125 && lo < -66) return 'us'; if (la > 51 && la < 72 && lo > -170 && lo < -129) return 'us'; if (la >= 49 && la < 84 && lo > -141 && lo < -52) return 'ca'; if (la > -44 && la < -10 && lo > 112 && lo < 154) return 'au'; if (la > 6 && la < 36 && lo > 68 && lo < 98) return 'in'; if (la > 34 && la < 72 && lo > -25 && lo < 45) return 'eu'; return 'other'; }
+let RG = RULES.eu;
+function restAdd(s) { const R = RG; let drove = 0, day = 0, sb = 0, add = 0; for (let g = 0; g < 60; g++) { const nx = Math.min(R.be - sb, R.dd - day); if (drove + nx >= s - 1) break; drove += nx; day += nx; sb += nx; if (day >= R.dd - 1) { add += R.rs; day = 0; sb = 0; } else { add += R.bl; sb = 0; } } return add; }
 const LIM = { empty: [45, 60], loaded: [60, 80] };
 function risk(W, i, head, load) {
   const H = W.hourly; if (i < 0 || i >= H.time.length) return null;
@@ -208,7 +211,7 @@ function evalTrip(sp, W, sec, load, dep) {
   return { per, worst, score, miss, dep };
 }
 async function check(rt, depMs) {
-  const f = JSON.parse(rt.f), t = JSON.parse(rt.t), R = await route(f, t, rt.h, rt.w), sp = sample(R.pts);
+  const f = JSON.parse(rt.f), t = JSON.parse(rt.t); RG = RULES[regionOf(f)] || RULES.eu; const R = await route(f, t, rt.h, rt.w), sp = sample(R.pts);
   const la = sp.pts.map(p => p.lat.toFixed(3)).join(','), lo = sp.pts.map(p => p.lon.toFixed(3)).join(',');
   let W = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,precipitation,snowfall,weather_code,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m&forecast_days=3&past_days=1&timezone=GMT`).then(r => r.json());
   if (!Array.isArray(W)) W = [W];
