@@ -55,13 +55,13 @@ WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
           'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35),
           'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000), 'fl': (-60, 50), 'wc': (-60, 50), 'uv': (0, 16),
-          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100), 'pt': (0, 5),
+          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100), 'pt': (0, 5), 'gx': (0, 30),
           'sm': (-SM_MAX / 254.0, SM_MAX)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc', 'pt', 'sm']
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc', 'pt', 'sm', 'gx']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
@@ -263,6 +263,10 @@ def derive(f, valid=None):
             hot = tc >= 26.7
             fl = np.where(hot, np.maximum((hi - 32) * 5 / 9, tc), fl)
         f['fl'] = fl
+    # gustiness: how much the gusts exceed the mean 10 m wind (GFS GUST minus 10 m wind speed), m/s, never below 0
+    g = f.get('g')
+    if g is not None and u is not None and v is not None and g.shape == u.shape == v.shape:
+        f['gx'] = np.clip(np.nan_to_num(g) - np.hypot(np.nan_to_num(u), np.nan_to_num(v)), 0, 30)
     # precipitation type from the GFS categorical flags where it precipitates (>= 0.1 mm/h):
     # 0 none, 1 rain, 2 snow, 3 freezing rain, 4 ice pellets, 5 rain and snow; freezing rain wins, then ice pellets
     cr, cs, cz, ci, pr = f.get('crn'), f.get('csn'), f.get('cfz'), f.get('cip'), f.get('r')
