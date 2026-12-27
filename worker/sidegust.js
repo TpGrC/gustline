@@ -5,6 +5,8 @@
 const APP = 'https://halewoodsystems.com/sidegust/app/';
 // Gumroad product id of Sidegust Pro (empty until the product exists; then licence keys activate Pro)
 const SG_PID = '';
+// owner accounts: always full Pro
+const OWNERS = ['halewoodsystems@gmail.com', 'thomaslipknot1@gmail.com'];
 
 export class Sidegust {
   constructor(ctx) {
@@ -18,7 +20,7 @@ export class Sidegust {
     try { this.sql.exec('ALTER TABLE code ADD COLUMN pw TEXT'); } catch (e) {}
   }
   who(id) { const r = this.sql.exec('SELECT email FROM sess WHERE id=?', String(id || '')).toArray()[0]; return r ? this.sql.exec('SELECT * FROM u WHERE email=?', r.email).toArray()[0] : null; }
-  state(u) { const now = Date.now(), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial, pro: !!u.pro_ok, active: !!u.pro_ok || trial, routes: JSON.parse(u.routes || '[]') }; }
+  state(u) { const now = Date.now(), own = OWNERS.includes(u.email), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial: trial && !own, pro: !!u.pro_ok || own, active: !!u.pro_ok || own || trial, routes: JSON.parse(u.routes || '[]') }; }
   limit(k, max, win) {
     const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
     if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
@@ -86,7 +88,7 @@ export class Sidegust {
     if (op === 'acct') { const u = this.who(b.session); return u ? json({ ok: true, email: u.email, key: u.pro_key }) : json({ ok: false }, 401); }
     if (op === 'confirm') { const r = this.sql.exec('SELECT id FROM r WHERE tok=?', String(b.tok || '')).toArray()[0]; if (!r) return json({ ok: false }); this.sql.exec('UPDATE r SET ok=1 WHERE id=?', r.id); return json({ ok: true }); }
     if (op === 'off') { this.sql.exec('DELETE FROM r WHERE tok=?', String(b.tok || '')); return json({ ok: true }); }
-    if (op === 'list') return json({ r: this.sql.exec('SELECT r.* FROM r JOIN u ON u.email=r.email WHERE r.ok=1 AND (u.pro_ok=1 OR u.trial_end>?) ORDER BY r.id LIMIT 1000', now).toArray() });
+    if (op === 'list') return json({ r: this.sql.exec('SELECT r.* FROM r JOIN u ON u.email=r.email WHERE r.ok=1 AND (u.pro_ok=1 OR u.trial_end>? OR u.email IN (?,?)) ORDER BY r.id LIMIT 1000', now, ...OWNERS).toArray() });
     if (op === 'mark') { this.sql.exec('UPDATE r SET lastday=? WHERE id=?', String(b.day), +b.id); return json({ ok: true }); }
     return json({ ok: false }, 404);
   }
