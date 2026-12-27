@@ -50,6 +50,68 @@ for s in steps:
 T, W, G, P, UU, VV = map(np.array, (T, W, G, P, UU, VV))  # [step, place] (cities first, then spots)
 U0, V0 = grid('u', steps[0])[jj, ii], grid('v', steps[0])[jj, ii]
 times = [rt + dt.timedelta(hours=s) for s in steps]
+
+# ---- sea state: nearest GFS-Wave sea cell (stored 0 = land) within reach of each place, wave height per step ----
+NP_ = nC + len(SPOTS)
+LAT = np.array([c[0] for c in cities] + [c[2] for c in SPOTS], dtype=float)
+LON = np.array([c[1] for c in cities] + [c[3] for c in SPOTS], dtype=float)
+WV = np.full((len(steps), NP_), np.nan)
+if os.path.exists(os.path.join(base, f'w_{steps[0]:03d}.png')):
+    q0 = np.asarray(Image.open(os.path.join(base, f'w_{steps[0]:03d}.png')).convert('L'))
+    wi = np.full(NP_, -1); wj = np.full(NP_, -1)
+    for pi in range(NP_):
+        lim = 30.0 if pi < nC else 60.0  # km: cities must be on the coast, spots may sit in a bay
+        best = None
+        for dj in range(-2, 3):
+            for di in range(-2, 3):
+                j = jj[pi] + dj; i = (ii[pi] + di) % 720
+                if not (0 <= j <= 360) or q0[j, i] == 0: continue
+                la, lo = 90 - j * 0.5, i * 0.5
+                d = 6371 * np.hypot(np.radians(la - LAT[pi]), np.radians(((lo - LON[pi] + 180) % 360) - 180) * np.cos(np.radians(LAT[pi])))
+                if d <= lim and (best is None or d < best[0]): best = (d, j, i)
+        if best: wj[pi], wi[pi] = best[1], best[2]
+    sea = wi >= 0
+    for k, s in enumerate(steps):
+        fp = os.path.join(base, f'w_{s:03d}.png')
+        if not os.path.exists(fp) or not sea.any(): continue
+        g = grid('w', s); WV[k, sea] = np.maximum(g[wj[sea], wi[sea]], 0)
+
+# ---- nearby places for internal links: spots (/spots/), beaches/ports/mountains/villages (/place/), cities (/weather/) ----
+def place_list():
+    out, usedp = [], set()
+    try: rows = json.load(open(os.path.join(ROOT, 'tools', 'places.json')))
+    except Exception: return out
+    for i, (la, lo, name, ascii_, kind, cc, *_r) in enumerate(rows):  # same slug rule as tools/build_place_pages.js
+        s = slugify(ascii_)
+        if ('port' if kind == 'port' else kind) not in s: s += '-' + kind
+        s += '-' + cc.lower()
+        if s in usedp: s += '-' + str(i)
+        usedp.add(s)
+        if os.path.isdir(os.path.join(SITE, 'place', s)): out.append((la, lo, ascii_, f'/place/{s}/', kind))
+    return out
+KIND_ICON = {'beach': '🏖️', 'port': '⚓', 'marina': '⛵', 'mountain': '⛰️', 'village': '🏡', 'spot': '🏄', 'city': '🏙️'}
+NEAR = place_list() + [(sp[2], sp[3], sp[0], f"/spots/{slugify(sp[0])}-{sp[1].lower()}/", 'spot') for sp in SPOTS]
+NLAT = np.array([x[0] for x in NEAR], dtype=float); NLON = np.array([x[1] for x in NEAR], dtype=float)
+CLAT = LAT[:nC]; CLON = LON[:nC]
+
+
+def km(la, lo, LA, LO):
+    return 6371 * np.hypot(np.radians(LA - la), np.radians(((LO - lo + 180) % 360) - 180) * np.cos(np.radians(la)))
+
+
+def near_links(la, lo, LA, LO, items, n=5, lim=80.0, skip=None):
+    if not len(items): return []
+    d = km(la, lo, LA, LO); o = np.argsort(d)
+    return [items[k] for k in o[:n + 1] if d[k] <= lim and items[k][3] != skip][:n]
+
+
+def links_html(lst):
+    return ''.join(f'<a href="{u}">{KIND_ICON.get(kd, "")} {esc(nm)}</a>' for _la, _lo, nm, u, kd in lst)
+
+
+def upsert(h, tag, block, before='</main>'):
+    if f'<!--{tag}-->' in h: return re.sub(rf'<!--{tag}-->.*?<!--/{tag}-->', lambda m: block, h, flags=re.S)
+    return h.replace(before, block + before, 1) if before in h else h
 now = dt.datetime.now(dt.timezone.utc)
 k0 = min(range(len(times)), key=lambda k: abs((times[k] - now).total_seconds()))
 DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
@@ -130,6 +192,23 @@ for ci, c in enumerate(cities):
         {'@type': 'Question', 'name': f'Will it rain in {name} tomorrow?', 'acceptedAnswer': {'@type': 'Answer', 'text': (f"Yes, about {tomorrow[1]['P']:.0f} mm of rain is forecast in {name} on {tomorrow[0].strftime('%A')}." if tomorrow[1]['P'] >= 1 else f"Little or no rain is forecast in {name} on {tomorrow[0].strftime('%A')}.")}},
         {'@type': 'Question', 'name': f'How windy is it in {name} this week?', 'acceptedAnswer': {'@type': 'Answer', 'text': f"The strongest gusts in {name} this week are about {gmax} km/h, on {gmax_d.strftime('%A')}."}},
         {'@type': 'Question', 'name': f'What is the temperature in {name} this week?', 'acceptedAnswer': {'@type': 'Answer', 'text': f"Highs between {round(min(hi))}°C and {round(max(hi))}°C, lows between {round(min(lo))}°C and {round(max(lo))}°C."}}]}
+    # 2-3 sentences that only this page has, straight from the numbers
+    wd_d, wd_o = max(dl, key=lambda x: max(x[1]['T'])); cd_d, cd_o = min(dl, key=lambda x: min(x[1]['T']))
+    ex = [f"The warmest day is {wd_d.strftime('%A')} at {round(max(wd_o['T']))}°C; the coldest night is {cd_d.strftime('%A')}'s, down to {round(min(cd_o['T']))}°C."]
+    kk = [k for k, tm in enumerate(times) if tm.astimezone(tz).date() in {d for d, _ in dl}]
+    if kk:
+        kx = max(kk, key=lambda k: W[k, ci]); wx = round(float(W[kx, ci]))
+        if wx < 12: ex.append(f"Winds stay light all week, never above about {max(wx, 1)} km/h.")
+        else:
+            gx = round(float(G[kx, ci]))
+            ex.append(f"The windiest time is {times[kx].astimezone(tz).strftime('%A around %H:00')} local time, about {wx} km/h from the {DIRS[dir8(UU[kx, ci], VV[kx, ci])]}" + (f" with gusts near {gx} km/h." if gx >= wx + 5 else '.'))
+    tot = sum(o['P'] for _, o in dl); nwet = sum(1 for _, o in dl if o['P'] >= 1)
+    ex.append(f"Total rain over the next {len(dl)} days: about {tot:.0f} mm, on {nwet} day{'s' if nwet != 1 else ''}." if tot >= 1 else f"No rain worth mentioning over the next {len(dl)} days (under 1 mm in total).")
+    wv = WV[:, ci]
+    if kk and not np.all(np.isnan(wv[kk])):
+        kw_ = max(kk, key=lambda k: -1 if np.isnan(wv[k]) else wv[k]); hx = float(wv[kw_])
+        ex.append(f"At sea off {name}: calm, waves stay under 0.5 m." if hx < 0.5 else f"At sea off {name}: waves up to {hx:.1f} m, highest on {times[kw_].astimezone(tz).strftime('%A')}.")
+    summary += '</p><p class="sum">' + ' '.join(ex)
     block = (f'<!--fc--><div class="now" id="now">Now: <b>{tn}°C</b>, wind {wn} km/h from the {dr} · model run {rt:%d %b %H:%M} UTC</div>'
              f'<div class="grid" id="days">{cards}</div><p class="sum">{summary}</p>'
              f'<script type="application/ld+json">{json.dumps(faq, ensure_ascii=False)}</script><!--/fc-->')
@@ -149,6 +228,8 @@ for ci, c in enumerate(cities):
     desc = f"{day_verdict(dl)} {t_txt}. This week: highs {round(min(hi))}–{round(max(hi))}°C, {rain_short}, gusts up to {gmax} km/h. Live wind map and 10-day forecast on Windrova."
     h = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{desc.replace(chr(34), "")}">', h, count=1)
     h = re.sub(r'<meta property="og:description" content="[^"]*">', lambda m: f'<meta property="og:description" content="{desc.replace(chr(34), "")}">', h, count=1)
+    nl = [x for x in near_links(c[0], c[1], NLAT, NLON, NEAR, n=8) if x[2].lower() != str(name).lower()][:5]
+    if nl: h = upsert(h, 'np', f'<!--np--><h2>Places near {esc(name)}</h2><div class="near">{links_html(nl)}</div><!--/np-->')
     open(path, 'w', encoding='utf-8').write(h); n += 1
 
 # ---- spot pages (en + es/pt/fr/de): today's wind in the title, a plain verdict first in the description ----
@@ -179,6 +260,25 @@ SL = {
                t=[lambda n, w, d, g: f"Wind {n} heute: {w} kn {d}, Böen {g} | Windrova", lambda n, w, d, g: f"Wind {n} heute: {w} kn {d}, Böen {g}",
                   lambda n, w, d, g: f"Wind {n} heute: {w} kn {d} | Windrova", lambda n, w, d, g: f"Wind {n} heute: {w} kn {d}"]),
 }
+SX = {
+    'en': dict(warm='Warmest day: {d}, {t}°C.', wind='Windiest time: {d} around {h}:00 UTC, {w} kn {dr}, gusts {g} kn.', light='Light wind all week, never above about {w} kn.',
+               rain='Rain over the next {n} days: about {r} mm.', dry='No rain worth mentioning over the next {n} days.', wave='Waves: up to {x} m ({d}).', calm='Sea: calm, waves under 0.5 m.',
+               near='Weather near {n}', sep='.'),
+    'es': dict(warm='Día más cálido: {d}, {t} °C.', wind='Momento con más viento: {d} hacia las {h}:00 UTC, {w} nudos {dr}, rachas de {g} nudos.', light='Viento flojo toda la semana, nunca más de unos {w} nudos.',
+               rain='Lluvia en los próximos {n} días: unos {r} mm.', dry='Sin lluvia relevante en los próximos {n} días.', wave='Olas: hasta {x} m ({d}).', calm='Mar: en calma, olas de menos de 0,5 m.',
+               near='El tiempo cerca de {n}', sep=','),
+    'pt': dict(warm='Dia mais quente: {d}, {t} °C.', wind='Hora com mais vento: {d} por volta das {h}:00 UTC, {w} nós {dr}, rajadas de {g} nós.', light='Vento fraco toda a semana, nunca acima de cerca de {w} nós.',
+               rain='Chuva nos próximos {n} dias: cerca de {r} mm.', dry='Sem chuva relevante nos próximos {n} dias.', wave='Ondas: até {x} m ({d}).', calm='Mar: calmo, ondas abaixo de 0,5 m.',
+               near='Tempo perto de {n}', sep=','),
+    'fr': dict(warm='Jour le plus chaud : {d}, {t} °C.', wind='Moment le plus venté : {d} vers {h}:00 UTC, {w} nœuds {dr}, rafales {g} nœuds.', light='Vent faible toute la semaine, jamais plus de {w} nœuds environ.',
+               rain='Pluie sur les {n} prochains jours : environ {r} mm.', dry='Pas de pluie notable sur les {n} prochains jours.', wave="Vagues : jusqu'à {x} m ({d}).", calm='Mer : calme, vagues de moins de 0,5 m.',
+               near='Météo près de {n}', sep=','),
+    'de': dict(warm='Wärmster Tag: {d}, {t} °C.', wind='Windigste Zeit: {d} gegen {h}:00 UTC, {w} kn aus {dr}, Böen {g} kn.', light='Die ganze Woche schwacher Wind, nie über etwa {w} kn.',
+               rain='Regen in den nächsten {n} Tagen: etwa {r} mm.', dry='Kein nennenswerter Regen in den nächsten {n} Tagen.', wave='Wellen: bis {x} m ({d}).', calm='See: ruhig, Wellen unter 0,5 m.',
+               near='Wetter in der Nähe von {n}', sep=','),
+}
+NEAR2 = [x for x in NEAR if x[4] != 'spot'] + [(c[0], c[1], c[2], f'/weather/{SLUGS[k]}/', 'city') for k, c in enumerate(cities)]
+NLAT2 = np.array([x[0] for x in NEAR2], dtype=float); NLON2 = np.array([x[1] for x in NEAR2], dtype=float)
 ns = 0
 for si, sp in enumerate(SPOTS):
     pi = nC + si; slug = slugify(sp[0]) + '-' + sp[1].lower()
@@ -193,6 +293,14 @@ for si, sp in enumerate(SPOTS):
     if gkn < wkn: gkn = wkn
     lvl = 0 if wkn < 5 else 1 if wkn < 11 else 2 if wkn < 21 else 3 if wkn < 33 else 4
     later = [d for d, o in dl[1:] if o['P'] >= 2]
+    kall = [k for _, o in dl for k in o['k']]
+    wdd, wdo = max(dl, key=lambda x: max(float(T[k, pi]) for k in x[1]['k']))
+    tw = round(max(float(T[k, pi]) for k in wdo['k']))
+    kx = max(kall, key=lambda k: W[k, pi]); wxk = round(float(W[kx, pi]) / 1.852); gxk = max(wxk, round(float(G[kx, pi]) / 1.852)); dxi = dir8(UU[kx, pi], VV[kx, pi])
+    rtot = sum(o['P'] for _, o in dl)
+    wv = WV[:, pi]; hasw = not np.all(np.isnan(wv[kall]))
+    if hasw: kwv = max(kall, key=lambda k: -1 if np.isnan(wv[k]) else wv[k]); hxw = float(wv[kwv])
+    nl2 = near_links(sp[2], sp[3], NLAT2, NLON2, NEAR2, lim=150.0) or near_links(sp[2], sp[3], NLAT2, NLON2, NEAR2, lim=1e5)
     for L, t in SL.items():
         path = os.path.join(SITE, *(['spots'] if L == 'en' else [L, 'spots']), slug, 'index.html')
         if not os.path.exists(path): continue
@@ -208,6 +316,13 @@ for si, sp in enumerate(SPOTS):
             body = re.sub(r'^\S[^.]*\(\d+ [^)]*\), [^.]*\.\s', '', body)  # drop the verdict of the previous run
             new = f'<meta {attr} content="{esc(verdict)} {body}">'
             h = h[:mm.start()] + new + h[mm.end():]
+        X = SX[L]; dn = lambda d: t['days'][d.weekday()]; f1 = lambda x: f'{x:.1f}'.replace('.', X['sep'])
+        ex = [X['warm'].format(d=dn(wdd), t=tw),
+              (X['light'].format(w=max(wxk, 1)) if wxk < 7 else X['wind'].format(d=dn(times[kx].date()), h=f'{times[kx].hour:02d}', w=wxk, dr=t['dirs'][dxi], g=gxk)),
+              (X['rain'].format(n=len(dl), r=f'{rtot:.0f}') if rtot >= 2 else X['dry'].format(n=len(dl)))]
+        if hasw: ex.append(X['calm'] if hxw < 0.5 else X['wave'].format(x=f1(hxw), d=dn((times[kwv] + off).date())))
+        h = upsert(h, 'sx', f'<!--sx--><p class="sx">{esc(" ".join(ex))}</p><!--/sx-->', before='<div id="fc"></div>')
+        if nl2: h = upsert(h, 'np', f'<!--np--><h2>{esc(X["near"].format(n=sp[0]))}</h2><div class="near">{links_html(nl2)}</div><!--/np-->')
         open(path, 'w', encoding='utf-8').write(h); ns += 1
 print('spot pages updated:', ns)
 
