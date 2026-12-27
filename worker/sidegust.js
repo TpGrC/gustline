@@ -44,7 +44,7 @@ export class Sidegust {
       if (this.sql.exec('SELECT COUNT(*) n FROM r WHERE email=? AND ok=1', e).toArray()[0].n >= 5) return json({ ok: false, error: 'max' }, 400);
       const tok = crypto.randomUUID().replace(/-/g, '');
       this.sql.exec('INSERT INTO r(email,nm,f,t,load,h,w,dep,tzo,days,tok,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', e, String(b.nm || '').slice(0, 80) || `${f.name.split(',')[0]} → ${t.name.split(',')[0]}`,
-        JSON.stringify(f), JSON.stringify(t), b.load === 'loaded' || b.load === 'car' ? b.load : 'empty', Math.min(5, Math.max(2, +b.h || 4)), Math.min(60, Math.max(3, +b.w || 40)), dep, Math.max(-840, Math.min(840, Math.round(+b.tzo || 0))), b.days === 'wd' ? 'wd' : 'all', tok, now);
+        JSON.stringify(f), JSON.stringify(t), ['loaded', 'car', 'van', 'bus', 'moto'].includes(b.load) ? b.load : 'empty', Math.min(5, Math.max(2, +b.h || 4)), Math.min(60, Math.max(3, +b.w || 40)), dep, Math.max(-840, Math.min(840, Math.round(+b.tzo || 0))), b.days === 'wd' ? 'wd' : 'all', tok, now);
       this.sql.exec('DELETE FROM r WHERE ok=0 AND at<?', now - 3 * 864e5);
       return json({ ok: true, tok, email: e });
     }
@@ -205,7 +205,7 @@ function brg(a, b) { const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0])),
 function poly6(s) { let i = 0, la = 0, lo = 0; const o = []; while (i < s.length) { let b, sh = 0, r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); la += r & 1 ? ~(r >> 1) : r >> 1; sh = 0; r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lo += r & 1 ? ~(r >> 1) : r >> 1; o.push([la / 1e6, lo / 1e6]); } return o; }
 async function route(a, b, h, w, car) {
   for (const radius of [2000, 6000]) {
-    try { const q = { locations: [{ lat: a.lat, lon: a.lon, radius }, { lat: b.lat, lon: b.lon, radius }], costing: car ? 'auto' : 'truck', costing_options: car ? {} : { truck: { height: h, weight: w, length: 16.5 } }, units: 'kilometers', directions_type: 'none' };
+    try { const q = { locations: [{ lat: a.lat, lon: a.lon, radius }, { lat: b.lat, lon: b.lon, radius }], costing: car ? COST(car) : 'truck', costing_options: car ? {} : { truck: { height: h, weight: w, length: 16.5 } }, units: 'kilometers', directions_type: 'none' };
       const j = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), { headers: { 'User-Agent': 'Sidegust/1.0 (halewoodsystems.com)' } }).then(r => r.json());
       if (j.trip) { let pts = []; j.trip.legs.forEach(l => pts = pts.concat(poly6(l.shape))); return { pts, sec: j.trip.summary.time }; } } catch (e) {}
     await new Promise(r => setTimeout(r, 1100));
@@ -225,7 +225,8 @@ const RULES = { eu: { be: 16200, bl: 2700, dd: 32400, rs: 39600 }, us: { be: 288
 function regionOf(p) { const la = p.lat, lo = p.lon; if (la > 24 && la < 50 && lo > -125 && lo < -66) return 'us'; if (la > 51 && la < 72 && lo > -170 && lo < -129) return 'us'; if (la >= 49 && la < 84 && lo > -141 && lo < -52) return 'ca'; if (la > -44 && la < -10 && lo > 112 && lo < 154) return 'au'; if (la > 6 && la < 36 && lo > 68 && lo < 98) return 'in'; if (la > 34 && la < 72 && lo > -25 && lo < 45) return 'eu'; return 'other'; }
 let RG = RULES.eu;
 function restAdd(s) { const R = RG; let drove = 0, day = 0, sb = 0, add = 0; for (let g = 0; g < 60; g++) { const nx = Math.min(R.be - sb, R.dd - day); if (drove + nx >= s - 1) break; drove += nx; day += nx; sb += nx; if (day >= R.dd - 1) { add += R.rs; day = 0; sb = 0; } else { add += R.bl; sb = 0; } } return add; }
-const LIM = { empty: [45, 60], loaded: [60, 80], car: [65, 85] };
+const LIM = { empty: [45, 60], loaded: [60, 80], car: [65, 85], van: [40, 55], bus: [50, 70], moto: [35, 50] };
+const COST = l => l === 'bus' ? 'bus' : l === 'moto' ? 'motorcycle' : (l === 'car' || l === 'van') ? 'auto' : 'truck';
 function risk(W, i, head, load) {
   const H = W.hourly; if (i < 0 || i >= H.time.length) return null;
   const g = H.wind_gusts_10m[i] || 0, wd = H.wind_direction_10m[i] || 0, t = H.temperature_2m[i], pr = H.precipitation[i] || 0, sn = H.snowfall[i] || 0, vis = H.visibility[i], wc = H.weather_code[i];
@@ -246,7 +247,7 @@ function evalTrip(sp, W, sec, load, dep) {
   return { per, worst, score, miss, dep };
 }
 async function check(rt, depMs) {
-  const f = JSON.parse(rt.f), t = JSON.parse(rt.t), car = rt.load === 'car'; RG = car ? { be: 1e9, bl: 0, dd: 1e9, rs: 0 } : RULES[regionOf(f)] || RULES.eu; const R = await route(f, t, rt.h, rt.w, car), sp = sample(R.pts);
+  const f = JSON.parse(rt.f), t = JSON.parse(rt.t), car = ['car', 'van', 'bus', 'moto'].includes(rt.load) ? rt.load : false; RG = car && car !== 'bus' ? { be: 1e9, bl: 0, dd: 1e9, rs: 0 } : RULES[regionOf(f)] || RULES.eu; const R = await route(f, t, rt.h, rt.w, car), sp = sample(R.pts);
   const la = sp.pts.map(p => p.lat.toFixed(3)).join(','), lo = sp.pts.map(p => p.lon.toFixed(3)).join(',');
   let W = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,precipitation,snowfall,weather_code,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m&forecast_days=3&past_days=1&timezone=GMT`).then(r => r.json());
   if (!Array.isArray(W)) W = [W];
