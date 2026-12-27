@@ -34,7 +34,11 @@ jobs:
           const btn=await p.$('[data-alopen]');console.log('alert button:',!!btn);
           if(btn){await btn.click();await p.waitForTimeout(800);console.log('push checkbox:',!!(await p.$('#alPush')));
             const tx=await p.evaluate(()=>document.getElementById('panel').innerText);const i=tx.indexOf('Alert for');console.log(tx.slice(i,i+700));
-            console.log('subscribe:',await p.evaluate(async()=>{try{const s=await pushSub();return s?('ok '+new URL(s.endpoint).host):'null';}catch(e){return 'err '+e;}}));
+            let tok=null;p.on('response',async r=>{if(r.url().includes('/alerts/new')){const j=await r.json().catch(()=>({}));tok=j.tok;console.log('new via page:',r.status(),JSON.stringify({...j,tok:j.tok?'yes':'no'}));}});
+            p.on('request',r=>{if(r.url().includes('/alerts/new')){const b=JSON.parse(r.postData()||'{}');console.log('sent push endpoint host:',b.push&&b.push.endpoint?new URL(b.push.endpoint).host:'none','email:',JSON.stringify(b.email));}});
+            await p.fill('#alEmail','');await p.click('[data-alsend]');await p.waitForTimeout(8000);
+            console.log('toast:',await p.evaluate(()=>{const t=document.querySelector('#toast,.toast');return t?t.innerText:'?';}));
+            if(tok){const o=await fetch('https://windrova-api.thomaslipknot1.workers.dev/alerts/off?t='+tok);console.log('cleanup off:',o.status);}
             await p.screenshot({path:'shot_push.png'});}
           for(const m of ['gfs','ecmwf']){await p.evaluate(m=>{const w=window.__wr;w.closePanel();w.switchModel(m);},m).catch(e=>console.log('sw err',e));await p.waitForTimeout(5000);
             console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
