@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, precipitation type (rain, snow, freezing rain), temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, low, medium and high clouds, soil moisture, waves, swell, wind waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations, public webcams near any point, a weather archive for any date since 1940, alerts by email or phone notification when your spot gets the weather you want or the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, NO₂ and SO₂ pollution satellite maps, satellite snow cover and sea ice, air quality and pollen forecasts for any point and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, rain, rain totals, precipitation type (rain, snow, freezing rain), temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, low, medium and high clouds, soil moisture, waves, swell, wind waves, sea currents and dozens more layers, forecasts up to 15 days from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations and ocean buoys with a chart of their last 24 hours, public webcams near any point, a weather archive for any date since 1940, alerts by email or phone notification when your spot gets the weather you want or the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, NO₂ and SO₂ pollution satellite maps, satellite snow cover and sea ice, air quality and pollen forecasts for any point and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -366,6 +366,8 @@ const I18N_AQ={en:{aqOpen:'Air quality & pollen',aqTitle:'Air quality & pollen',
 el:{aqOpen:'Ποιότητα αέρα & γύρη',aqTitle:'Ποιότητα αέρα & γύρη',aqLoad:'Φόρτωση ποιότητας αέρα…',aqErr:'Η ποιότητα αέρα δεν είναι διαθέσιμη τώρα. Δοκίμασε αργότερα.',aqNow:'Τώρα',aqEU:'Ευρωπαϊκός δείκτης AQI',aqUS:'Δείκτης AQI (ΗΠΑ)',aqDays:'Χειρότερη ώρα κάθε μέρας',aqPollen:'Γύρη σήμερα (μέγιστο, κόκκοι/m³)',aqNoPollen:'Η πρόγνωση γύρης καλύπτει μόνο την Ευρώπη.',aqNote:'Πρόγνωση από CAMS (Copernicus) μέσω Open-Meteo (CC BY 4.0), περίπου 11 km στην Ευρώπη, 40 km αλλού. Επίπεδα γύρης: χαμηλά κάτω από 10, μέτρια 10–50, υψηλά 50+ κόκκοι/m³.',aqDust:'Σκόνη',aqO3:'Όζον',aqNO2:'NO₂',aqB:['Καλή','Μέτρια καλή','Μέτρια','Κακή','Πολύ κακή','Εξαιρετικά κακή'],aqBU:['Καλή','Μέτρια','Βλαβερή για ευαίσθητες ομάδες','Βλαβερή','Πολύ βλαβερή','Επικίνδυνη'],aqLv:['χαμηλά','μέτρια','υψηλά'],aqP:{alder:'Σκλήθρο',birch:'Σημύδα',grass:'Αγρωστώδη',mugwort:'Αρτεμισία',olive:'Ελιά',ragweed:'Αμβροσία'}}};
 for(const k in I18N_AQ)if(I18N_X[k])Object.assign(I18N_X[k],I18N_AQ[k]);
 for(const k in I18N_WC)if(I18N_X[k])Object.assign(I18N_X[k],I18N_WC[k]);
+const I18N_SH={en:{shTitle:'Last 24 hours here',shLoad:'Loading the last 24 hours…',shNone:'No readings from the last 24 hours.',shObs:'readings',shMax:'max'},el:{shTitle:'Τελευταίες 24 ώρες εδώ',shLoad:'Φόρτωση των τελευταίων 24 ωρών…',shNone:'Δεν υπάρχουν μετρήσεις από τις τελευταίες 24 ώρες.',shObs:'μετρήσεις',shMax:'έως'}};
+for(const k in I18N_SH)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SH[k]);
 for(const k in I18N_CH)if(I18N_X[k])Object.assign(I18N_X[k],I18N_CH[k]);
 for(const k in I18N_SM)if(I18N_X[k])Object.assign(I18N_X[k],I18N_SM[k]);
 for(const k in I18N_X)if(I18N[k])Object.assign(I18N[k],I18N_X[k]);
@@ -1697,7 +1699,7 @@ async function drawStations(){
     const arr=wd!=null&&wd>=0&&wk>0?`<i style="display:inline-block;transform:rotate(${wd+180}deg);margin-right:2px">↑</i>`:'';
     const ic=L.divIcon({className:'stn',html:`<span style="background:rgba(14,20,28,.86);border:1px solid ${col};color:#fff;border-radius:9px;padding:1px 5px;font:600 11px/15px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0008">${arr}<b style="color:${col}">${T}°</b>${wk?` <small style="opacity:.85">${Math.round(wf(kmh))}</small>`:''}</span>`,iconSize:null,iconAnchor:[14,8]});
     const ago=Math.max(0,Math.round(now-mn));
-    L.marker([la,lo],{icon:ic,pane:'storms',keyboard:false}).bindPopup(`<b>${id}</b> · ${t('stations')} <a href="#" onclick="wvFc(${la},${lo},'${id}');return false">📈 ${LANG==='el'?'Πρόγνωση':'Forecast'}</a><br>${t('temp')}: <b>${T}°${tn.replace('°','')}</b>${dp!=null?` · ${t('dew')}: ${Math.round(tf(dp))}°`:''}<br>${t('wind')}: ${wk?Math.round(wf(kmh))+' '+wn+(wd>=0?' · '+wd+'°':' · VRB'):'0'}${gk?` · ${t('gusts')}: ${Math.round(wf(gk*1.852))} ${wn}`:''}${vis!=null?`<br>${t('vis')}: ${Math.round(vis*1.609)} km`:''}${slp?`<br>${t('pressure')}: ${Math.round(slp)} hPa`:''}${wx?`<br>${wx}`:''}<br><small>${t('observed')}: ${ago} min ${t('ago')} · NOAA AWC</small>`).addTo(g);}
+    L.marker([la,lo],{icon:ic,pane:'storms',keyboard:false}).bindPopup(`<b>${id}</b> · ${t('stations')} <a href="#" onclick="wvFc(${la},${lo},'${id}');return false">📈 ${LANG==='el'?'Πρόγνωση':'Forecast'}</a><br>${t('temp')}: <b>${T}°${tn.replace('°','')}</b>${dp!=null?` · ${t('dew')}: ${Math.round(tf(dp))}°`:''}<br>${t('wind')}: ${wk?Math.round(wf(kmh))+' '+wn+(wd>=0?' · '+wd+'°':' · VRB'):'0'}${gk?` · ${t('gusts')}: ${Math.round(wf(gk*1.852))} ${wn}`:''}${vis!=null?`<br>${t('vis')}: ${Math.round(vis*1.609)} km`:''}${slp?`<br>${t('pressure')}: ${Math.round(slp)} hPa`:''}${wx?`<br>${wx}`:''}<br><small>${t('observed')}: ${ago} min ${t('ago')} · NOAA AWC</small><div class="shist" data-k="m" data-id="${id}"></div>`,{minWidth:250}).addTo(g);}
   try{if(!STN.buoy||Date.now()-STN.bt>10*60e3){STN.buoy=await fetch(RELAY+'/buoys').then(r=>r.json());STN.bt=Date.now();}}catch(e){}
   if(S.stn&&STN.group===g&&STN.buoy&&STN.buoy.s){const el=LANG==='el';
     for(const r of STN.buoy.s){const [id,la,lo,wd,wk,gk,wv,dpd,at,wt,mn]=r;if(!b.contains([la,lo])||(wk==null&&wv==null))continue;
@@ -1705,9 +1707,34 @@ async function drawStations(){
       const arr=wd!=null&&wk>0?`<i style="display:inline-block;transform:rotate(${wd+180}deg);margin-right:2px">↑</i>`:'';
       const txt=(wk!=null?`${arr}${Math.round(wf(wk*1.852))}`:'')+(wv!=null?` <b style="color:#7fe7ff">${wv.toFixed(1)}m</b>`:'');
       const ic=L.divIcon({className:'stn',html:`<span style="background:rgba(8,30,40,.88);border:1px solid #39c6e6;color:#fff;border-radius:9px;padding:1px 5px;font:600 11px/15px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0008">⚓ ${txt}</span>`,iconSize:null,iconAnchor:[14,8]});
-      L.marker([la,lo],{icon:ic,pane:'storms',keyboard:false}).bindPopup(`<b>${el?'Σημαδούρα':'Buoy'} ${id}</b><br>${wk!=null?`${t('wind')}: ${Math.round(wf(wk*1.852))} ${wn}${wd!=null?' · '+wd+'°':''}${gk!=null?` · ${t('gusts')}: ${Math.round(wf(gk*1.852))} ${wn}`:''}<br>`:''}${wv!=null?`${t('waveH')}: ${wv.toFixed(1)} m${dpd!=null?' · '+dpd+' s':''}<br>`:''}${wt!=null?`${el?'Θάλασσα':'Sea'}: ${Math.round(tf(wt))}° · `:''}${at!=null?`${el?'Αέρας':'Air'}: ${Math.round(tf(at))}°`:''}<br><small>${Math.max(0,Math.round(now-mn))} min · NOAA NDBC</small>`).addTo(g);}}
+      L.marker([la,lo],{icon:ic,pane:'storms',keyboard:false}).bindPopup(`<b>${el?'Σημαδούρα':'Buoy'} ${id}</b><br>${wk!=null?`${t('wind')}: ${Math.round(wf(wk*1.852))} ${wn}${wd!=null?' · '+wd+'°':''}${gk!=null?` · ${t('gusts')}: ${Math.round(wf(gk*1.852))} ${wn}`:''}<br>`:''}${wv!=null?`${t('waveH')}: ${wv.toFixed(1)} m${dpd!=null?' · '+dpd+' s':''}<br>`:''}${wt!=null?`${el?'Θάλασσα':'Sea'}: ${Math.round(tf(wt))}° · `:''}${at!=null?`${el?'Αέρας':'Air'}: ${Math.round(tf(at))}°`:''}<br><small>${Math.max(0,Math.round(now-mn))} min · NOAA NDBC</small><div class="shist" data-k="b" data-id="${id}"></div>`,{minWidth:250}).addTo(g);}}
 }
 map.on('moveend',()=>{if(S.stn){clearTimeout(STN.timer);STN.timer=setTimeout(drawStations,350);}});
+/* last 24 h chart inside station / buoy popups */
+const SHC={};
+async function stnHistFill(el){
+  const k=el.dataset.k,id=el.dataset.id;if(!id||el.dataset.done)return;el.dataset.done=1;
+  el.innerHTML=`<small style="color:#93a0ad">${t('shLoad')}</small>`;
+  let j=SHC[k+id];
+  if(!j||Date.now()-j.at>15*60e3){try{const r=await fetch(`${RELAY}/stnhist?k=${k}&id=${encodeURIComponent(id)}`);j=r.ok?await r.json():null;if(j)j.at=Date.now();}catch(e){j=null;}if(j)SHC[k+id]=j;}
+  const o=(j&&j.o||[]).filter(r=>r[1]!=null||r[4]!=null||r[5]!=null);
+  if(o.length<2){el.innerHTML=`<small style="color:#93a0ad">${t('shNone')}</small>`;return;}
+  const [wn,wf]=unitOf('wind'),[tn,tf]=unitOf('temp'),W=v=>v==null?null:wf(v*1.852),T=v=>v==null?null:tf(v);
+  const w=250,h=92,pl=4,pr=4,pt=6,pb=16,x0=o[0][0],x1=o[o.length-1][0],X=m=>pl+(m-x0)/Math.max(1,x1-x0)*(w-pl-pr);
+  const ws=o.map(r=>W(r[1])),gs=o.map(r=>W(r[2])),ts=o.map(r=>T(r[4])),vs=o.map(r=>r[5]);
+  const nn=a=>a.filter(v=>v!=null),wmax=Math.max(1,...nn(ws),...nn(gs));
+  const tv=nn(ts),tmin=tv.length?Math.min(...tv):0,tmax=tv.length?Math.max(...tv):1,vv=nn(vs),vmax=vv.length?Math.max(.5,...vv):1;
+  const Y=(v,lo,hi)=>pt+(1-(v-lo)/Math.max(1e-6,hi-lo))*(h-pt-pb);
+  const path=(a,lo,hi)=>{let d='',pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return;}d+=(pen?'L':'M')+X(o[i][0]).toFixed(1)+' '+Y(v,lo,hi).toFixed(1);pen=true;});return d;};
+  const wl=path(ws,0,wmax*1.08),gl=path(gs,0,wmax*1.08),tl=tv.length?path(ts,tmin-1,tmax+1):'',vl=vv.length?path(vs,0,vmax*1.1):'';
+  let ticks='';const loc=LOC();for(let m=Math.ceil(x0/360)*360;m<=x1;m+=360){const xx=X(m);ticks+=`<line x1="${xx}" x2="${xx}" y1="${pt}" y2="${h-pb}" stroke="#ffffff18"/><text x="${xx}" y="${h-4}" fill="#93a0ad" font-size="9" text-anchor="middle">${new Date(m*60000).toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</text>`;}
+  const r1=a=>a.length?Math.round(Math.min(...a))+'–'+Math.round(Math.max(...a)):'–';
+  const wsn=nn(ws),gsn=nn(gs);
+  const lg=[wsn.length?`<span style="color:#5ec8ff">━ ${t('wind')} ${r1(wsn)} ${wn}</span>`:'',gsn.length?`<span style="color:#c9a6ff">┅ ${t('gusts')} ${t('shMax')} ${Math.round(Math.max(...gsn))}</span>`:'',tv.length?`<span style="color:#ffb15a">━ ${t('temp')} ${r1(tv)}°</span>`:'',vv.length?`<span style="color:#7fe7ff">━ ${t('waveH')} ${Math.min(...vv).toFixed(1)}–${Math.max(...vv).toFixed(1)} m</span>`:''].filter(Boolean).join(' · ');
+  el.innerHTML=`<div style="margin-top:6px;border-top:1px solid #ffffff22;padding-top:5px"><b style="font-size:12px">${t('shTitle')}</b><svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;margin-top:3px;background:#0d141c;border-radius:6px">${ticks}${vl?`<path d="${vl}" fill="none" stroke="#7fe7ff" stroke-width="1.6"/>`:''}${tl?`<path d="${tl}" fill="none" stroke="#ffb15a" stroke-width="1.6"/>`:''}${gl?`<path d="${gl}" fill="none" stroke="#c9a6ff" stroke-width="1.3" stroke-dasharray="3 2"/>`:''}${wl?`<path d="${wl}" fill="none" stroke="#5ec8ff" stroke-width="2"/>`:''}</svg><div style="font-size:11px;line-height:1.5;margin-top:3px">${lg}</div><small style="color:#93a0ad">${o.length} ${t('shObs')}</small></div>`;
+}
+map.on('popupopen',e=>{try{const el=e.popup.getElement();const d=el&&el.querySelector('.shist');if(d)stnHistFill(d).then(()=>{const p=e.popup;if(p.isOpen()&&p._updateLayout){p._updateLayout();p._updatePosition();}}).catch(()=>{});}catch(x){}});
+
 setInterval(()=>{if(S.stn){STN.t=0;drawStations();}},10*60*1000);
 
 /* ---------- official weather warnings (MeteoAlarm Europe, through our relay; NWS USA) ---------- */

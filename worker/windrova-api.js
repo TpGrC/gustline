@@ -168,6 +168,45 @@ async function metarHist(req, url, ctx) {
   return cors(req, res);
 }
 
+/* last 24 h at one live station for the popup chart: METAR (NOAA AWC) or NDBC buoy (realtime2, public domain); cached 20 min */
+async function stnHist(req, url, ctx) {
+  const k = url.searchParams.get('k') === 'b' ? 'b' : 'm', id = (url.searchParams.get('id') || '').toUpperCase();
+  const bad = () => cors(req, new Response('{"error":"id"}', { status: 400, headers: { 'Content-Type': 'application/json' } }));
+  if (!(k === 'm' ? /^[A-Z0-9]{3,5}$/ : /^[A-Z0-9]{4,7}$/).test(id)) return bad();
+  const ck = new Request(`https://cache.windrova/stnhist-v1/${k}/${id}`);
+  let res = await caches.default.match(ck);
+  if (!res) {
+    try {
+      const out = [], since = Date.now() - 24 * 3600e3;
+      if (k === 'm') {
+        const r = await fetch(`https://aviationweather.gov/api/data/metar?ids=${id}&format=json&hours=24`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+        if (!r.ok) throw new Error('awc ' + r.status);
+        const j = await r.json();
+        for (const o of Array.isArray(j) ? j : []) {
+          const ts = o.obsTime ? o.obsTime * 1000 : Date.parse(o.reportTime || ''); if (!ts || ts < since) continue;
+          const n = v => v == null || v === '' || isNaN(+v) ? null : +v;
+          out.push([Math.round(ts / 60000), n(o.wspd), n(o.wgst), n(o.wdir), n(o.temp), null]);
+        }
+      } else {
+        const r = await fetch(`https://www.ndbc.noaa.gov/data/realtime2/${id}.txt`, { headers: { 'User-Agent': 'windrova.com contact halewoodsystems@gmail.com' }, signal: AbortSignal.timeout(15000) });
+        if (!r.ok) throw new Error('ndbc ' + r.status);
+        const lines = (await r.text()).split('\n');
+        for (const ln of lines) {
+          if (!ln || ln[0] === '#') continue;
+          const c = ln.trim().split(/\s+/); if (c.length < 15) continue;
+          const ts = Date.UTC(+c[0], +c[1] - 1, +c[2], +c[3], +c[4]); if (!(ts >= since)) break;
+          const n = (v, f) => v == null || v === 'MM' || isNaN(+v) ? null : Math.round(+v * f * 10) / 10;
+          out.push([Math.round(ts / 60000), n(c[6], 1.94384), n(c[7], 1.94384), n(c[5], 1), n(c[13], 1), n(c[8], 1)]);
+        }
+      }
+      out.sort((a, b) => a[0] - b[0]);
+      res = new Response(JSON.stringify({ f: ['min', 'wkt', 'gkt', 'wdir', 't', 'wvht'], k, id, o: out }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1200' } });
+      ctx.waitUntil(caches.default.put(ck, res.clone()));
+    } catch (e) { return cors(req, new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json' } })); }
+  }
+  return cors(req, res);
+}
+
 async function warnings(req, ctx) {
   const ck = new Request('https://cache.windrova/warnings-v1');
   let res = await caches.default.match(ck);
@@ -1036,6 +1075,7 @@ export default {
     if (url.pathname === '/warnings') return warnings(req, ctx);
     if (url.pathname === '/metar') return metars(req, ctx);
     if (url.pathname === '/metarhist') return metarHist(req, url, ctx);
+    if (url.pathname === '/stnhist') return stnHist(req, url, ctx);
     if (url.pathname === '/s') return shareCard(url);
     if (url.pathname === '/buoys') return buoys(req, ctx);
     if (url.pathname === '/webcams') return webcams(req, url, ctx);
