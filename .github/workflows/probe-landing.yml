@@ -1,0 +1,34 @@
+name: Live check landing pages (wind speed, Wellen)
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > c.js <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];
+          p.on('pageerror',e=>errs.push(String(e)));
+          const v=Date.now();
+          await p.goto('https://windrova.com/wind-speed/?v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(3000);
+          console.log('ws now:',await p.textContent('#now'));console.log('ws fc:',(await p.textContent('#fc')).slice(0,200));
+          await p.click('button[data-u=kn]');console.log('ws kn:',(await p.textContent('#now')).slice(0,80));
+          await p.fill('#q','Tarifa');await p.click('#go');await p.waitForTimeout(2500);await p.click('#res a').catch(e=>console.log('no result'));await p.waitForTimeout(2500);
+          console.log('ws search:',(await p.textContent('#now')).slice(0,80),await p.getAttribute('#map','href'));await p.screenshot({path:'shot_ws.png',fullPage:true});
+          for(const s of ['tarifa-es','nafplio-gr','sylt-de']){await p.goto('https://windrova.com/de/wellen/'+s+'/?v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(3000);
+            console.log('wl',s,await p.title(),'|',await p.textContent('#now'),'|',(await p.textContent('#fc')).slice(0,120));}
+          await p.screenshot({path:'shot_wl.png',fullPage:true});
+          await p.goto('https://windrova.com/de/wellen/?v='+v);console.log('index links',await p.$$eval('main a',a=>a.length));
+          console.log('whereami',await (await p.request.get('https://windrova-api.thomaslipknot1.workers.dev/whereami')).text());
+          await p.goto('https://windrova.com/?noxmas=1&capture=1&v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(5000);
+          for(const k of ['temp','rain','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click();await p.waitForTimeout(4000);console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer));}}
+          for(const m of ['ecmwf','gfs']){await p.evaluate(m=>window.__wr.switchModel(m),m);await p.waitForTimeout(5000);console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,w.S.layer,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
+          await p.screenshot({path:'shot_map.png'});
+          console.log('errors:',errs.join(' | ')||'none');await b.close();})();
+          JS
+          node c.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shot, path: 'shot*.png' }
