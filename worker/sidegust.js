@@ -2,7 +2,7 @@
 // A driver or dispatcher saves a route + usual departure time. One hour before departure the worker plans
 // the truck route (Valhalla, FOSSGIS), reads the hourly forecast along it (Open-Meteo) and emails the result.
 // Double opt-in, max 5 routes per email, unsubscribe link in every email.
-const APP = 'https://halewoodsystems.com/sidegust/app/';
+const APP = 'https://sidegust.com/app/';
 // Gumroad product id of Sidegust Pro (empty until the product exists; then licence keys activate Pro)
 export const SG_PID = 'p9H3PtsSvedUBHEr7omORQ==';
 // owner accounts: always full Pro
