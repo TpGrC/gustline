@@ -14,6 +14,8 @@ export class Sidegust {
       CREATE TABLE IF NOT EXISTS u(email TEXT PRIMARY KEY, created INTEGER, trial_end INTEGER, pro_key TEXT, pro_ok INTEGER DEFAULT 0, routes TEXT, uday TEXT, un INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS code(email TEXT PRIMARY KEY, code TEXT, exp INTEGER, tries INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS sess(id TEXT PRIMARY KEY, email TEXT, at INTEGER);`);
+    try { this.sql.exec('ALTER TABLE u ADD COLUMN pw TEXT'); } catch (e) {}
+    try { this.sql.exec('ALTER TABLE code ADD COLUMN pw TEXT'); } catch (e) {}
   }
   who(id) { const r = this.sql.exec('SELECT email FROM sess WHERE id=?', String(id || '')).toArray()[0]; return r ? this.sql.exec('SELECT * FROM u WHERE email=?', r.email).toArray()[0] : null; }
   state(u) { const now = Date.now(), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial, pro: !!u.pro_ok, active: !!u.pro_ok || trial, routes: JSON.parse(u.routes || '[]') }; }
@@ -49,6 +51,29 @@ export class Sidegust {
       if (!this.sql.exec('SELECT email FROM u WHERE email=?', e).toArray()[0]) this.sql.exec('INSERT INTO u(email,created,trial_end) VALUES(?,?,?)', e, now, now + 14 * 864e5);
       const id = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
       this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(this.sql.exec('SELECT * FROM u WHERE email=?', e).toArray()[0]), session: id }); }
+    if (op === 'pstart') { // sign up or reset password: keep the new password hash until the emailed code is entered
+      const e = String(b.email || '').trim().toLowerCase(), pw = String(b.password || '');
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e)) return json({ ok: false, error: 'bad' }, 400);
+      if (pw.length < 8 || pw.length > 200) return json({ ok: false, error: 'short' }, 400);
+      const ex = this.sql.exec('SELECT pw FROM u WHERE email=?', e).toArray()[0];
+      if (b.mode === 'signup' && ex && ex.pw) return json({ ok: false, error: 'exists' }, 400);
+      if (!this.limit('lip:' + (b.ip || '?'), 10, 36e5) || !this.limit('lem:' + e, 5, 36e5)) return json({ ok: false, error: 'slow' }, 429);
+      const c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      this.sql.exec('INSERT OR REPLACE INTO code(email,code,exp,tries,pw) VALUES(?,?,?,0,?)', e, c, now + 15 * 6e4, await pwHash(pw)); return json({ ok: true, email: e, code: c }); }
+    if (op === 'pfinish') { const e = String(b.email || '').trim().toLowerCase(), r = this.sql.exec('SELECT * FROM code WHERE email=?', e).toArray()[0];
+      if (!r || r.exp < now || r.tries >= 5 || !r.pw) return json({ ok: false, error: 'expired' }, 400);
+      if (String(b.code || '').trim() !== r.code) { this.sql.exec('UPDATE code SET tries=tries+1 WHERE email=?', e); return json({ ok: false, error: 'wrong' }, 400); }
+      this.sql.exec('DELETE FROM code WHERE email=?', e);
+      if (!this.sql.exec('SELECT email FROM u WHERE email=?', e).toArray()[0]) this.sql.exec('INSERT INTO u(email,created,trial_end) VALUES(?,?,?)', e, now, now + 14 * 864e5);
+      this.sql.exec('UPDATE u SET pw=? WHERE email=?', r.pw, e); this.sql.exec('DELETE FROM sess WHERE email=?', e);
+      const id = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+      this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(this.sql.exec('SELECT * FROM u WHERE email=?', e).toArray()[0]), session: id }); }
+    if (op === 'plogin') { const e = String(b.email || '').trim().toLowerCase();
+      if (!this.limit('pl:' + e, 8, 9e5) || !this.limit('plip:' + (b.ip || '?'), 30, 9e5)) return json({ ok: false, error: 'slow' }, 429);
+      const u = this.sql.exec('SELECT * FROM u WHERE email=?', e).toArray()[0];
+      if (!u || !u.pw || !(await pwCheck(String(b.password || ''), u.pw))) return json({ ok: false, error: 'wrong' }, 400);
+      const id = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+      this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(u), session: id }); }
     if (op === 'me') { const u = this.who(b.session); return u ? json(this.state(u)) : json({ ok: false }, 401); }
     if (op === 'logout') { this.sql.exec('DELETE FROM sess WHERE id=?', String(b.session || '')); return json({ ok: true }); }
     if (op === 'use') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); const st = this.state(u); if (st.active) return json({ ok: true, allowed: true });
@@ -64,6 +89,10 @@ export class Sidegust {
     return json({ ok: false }, 404);
   }
 }
+const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function pwDerive(pw, salt) { const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 10000 }, k, 256)); }
+async function pwHash(pw) { const salt = hex(crypto.getRandomValues(new Uint8Array(16))); return 'p1:' + salt + ':' + await pwDerive(pw, salt); }
+async function pwCheck(pw, st) { const [, salt, h] = String(st).split(':'); if (!salt || !h) return false; const d = await pwDerive(pw, salt); let x = 0; for (let i = 0; i < h.length; i++) x |= h.charCodeAt(i) ^ d.charCodeAt(i); return x === 0 && d.length === h.length; }
 const sgDO = (env, op, body) => env.SIDEGUST.get(env.SIDEGUST.idFromName('sidegust')).fetch('https://sg/' + op, { method: 'POST', body: JSON.stringify(body || {}) }).then(r => r.json());
 
 async function send(env, to, subject, text, domain) {
@@ -77,13 +106,18 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
   const op = url.pathname.split('/').pop();
   const page = m => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sidegust</title><body style="font-family:system-ui;background:#0b0f14;color:#e8edf3;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:22px;font-weight:800;margin-bottom:10px">Sidegust</div><p>${m}</p><p><a style="color:#ffb020" href="${APP}">Open Sidegust</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   const J = (o, st = 200) => cors(req, new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
-  if (['login', 'verify', 'me', 'logout', 'use', 'routes', 'pro'].includes(op)) {
+  if (['login', 'verify', 'signup', 'reset', 'confirmcode', 'signin', 'me', 'logout', 'use', 'routes', 'pro'].includes(op)) {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     if (req.method !== 'POST') return J({ ok: false }, 405);
     const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); b.ip = req.headers.get('CF-Connecting-IP') || '?';
     if (op === 'login') { const r = await sgDO(env, 'lstart', b); if (!r.ok) return J(r, r.error === 'slow' ? 429 : 400);
       const sent = await send(env, r.email, `Your Sidegust code: ${r.code}`, `Your Sidegust sign-in code is:\n\n${r.code}\n\nIt works for 15 minutes. If you did not ask for it, ignore this email.\n\nSidegust · Halewood Systems`, domain);
       return J({ ok: sent }); }
+    if (op === 'signup' || op === 'reset') { const r = await sgDO(env, 'pstart', { ...b, mode: op }); if (!r.ok) return J(r, r.error === 'slow' ? 429 : 400);
+      const sent = await send(env, r.email, `Your Sidegust code: ${r.code}`, `Your Sidegust ${op === 'signup' ? 'confirmation' : 'password reset'} code is:\n\n${r.code}\n\nIt works for 15 minutes. If you did not ask for it, ignore this email.\n\nSidegust · Halewood Systems`, domain);
+      return J({ ok: sent }); }
+    if (op === 'confirmcode') { const r = await sgDO(env, 'pfinish', b); return J(r, r.ok ? 200 : 400); }
+    if (op === 'signin') { const r = await sgDO(env, 'plogin', b); return J(r, r.ok ? 200 : (r.error === 'slow' ? 429 : 400)); }
     if (op === 'verify') { const r = await sgDO(env, 'lfinish', b); return J(r, r.ok ? 200 : 400); }
     if (op === 'pro') { const a = await sgDO(env, 'acct', b); if (!a.ok) return J(a, 401);
       if (!SG_PID) return J({ ok: false, error: 'soon' }, 400);
