@@ -4,7 +4,7 @@
 // Double opt-in, max 5 routes per email, unsubscribe link in every email.
 const APP = 'https://halewoodsystems.com/sidegust/app/';
 // Gumroad product id of Sidegust Pro (empty until the product exists; then licence keys activate Pro)
-const SG_PID = '';
+export const SG_PID = 'p9H3PtsSvedUBHEr7omORQ==';
 // owner accounts: always full Pro
 const OWNERS = ['halewoodsystems@gmail.com', 'thomaslipknot1@gmail.com'];
 
@@ -239,4 +239,12 @@ export async function sgCron(env, apiBase, domain) {
     } catch (e) {}
     await new Promise(r => setTimeout(r, 1200));
   }
+}
+
+// Gumroad ping for a Sidegust Pro sale: verify the key, then switch Pro on for the buyer's email if they have an account
+export async function sgPing(env, key) {
+  const v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: SG_PID, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null);
+  const p = v && v.purchase || {}; if (!v || !v.success || !p.email) return;
+  const ok = !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at;
+  await sgDO(env, 'setpro', { email: String(p.email).trim().toLowerCase(), key, ok });
 }
