@@ -36,11 +36,14 @@ IDX_ATMOS = {'u': ':UGRD:10 m above ground:', 'v': ':VGRD:10 m above ground:', '
              # helpers for the precipitation type layer: categorical rain, freezing rain, ice pellets (1 = yes)
              'crn': ':CRAIN:surface:', 'cfz': ':CFRZR:surface:', 'cip': ':CICEP:surface:',
              # cloud cover by height: low (below ~2 km), middle (~2-7 km), high (above ~7 km), %
-             'lc': ':LCDC:low cloud layer:', 'mc': ':MCDC:middle cloud layer:', 'hc': ':HCDC:high cloud layer:'}
+             'lc': ':LCDC:low cloud layer:', 'mc': ':MCDC:middle cloud layer:', 'hc': ':HCDC:high cloud layer:',
+             # soil moisture of the top 10 cm (volumetric fraction m3/m3) and the land mask (1 = land) for it
+             'soilw': ':SOILW:0-0.1 m below ground:', 'lnd': ':LAND:surface:'}
 IDX_WAVE = {'w': ':HTSGW:surface:', 'wd': ':DIRPW:surface:', 'wp': ':PERPW:surface:',
             # primary swell partition (height m, mean period s, direction it comes from) and wind sea (height, direction)
             'sw': ':SWELL:1 in sequence:', 'sp': ':SWPER:1 in sequence:', 'sd': ':SWDIR:1 in sequence:',
             'ww': ':WVHGT:surface:', 'wwd': ':WVDIR:surface:'}
+SM_MAX = 60.0     # soil moisture, % volume; stored as 1..255 over land, 0 = sea / land ice / no data
 WAVE_MAX = {'w': 15.0, 'wd': 360.0, 'wp': 25.0, 'sw': 15.0, 'sp': 25.0, 'sd': 360.0, 'ww': 15.0, 'wwd': 360.0}     # stored as 1..255 over sea, 0 = land
 QUERY = ('var_UGRD=on&var_VGRD=on&var_TMP=on&var_PRMSL=on&var_TCDC=on&var_PRATE=on&var_GUST=on'
          '&var_RH=on&var_CAPE=on&var_SNOD=on'
@@ -52,12 +55,13 @@ WANT = {'u': '10u', 'v': '10v', 't': '2t', 'p': 'prmsl', 'c': 'tcc', 'r': 'prate
 RANGES = {'u': (-50, 50), 'v': (-50, 50), 't': (-60, 50), 'p': (950, 1060), 'c': (0, 100), 'g': (0, 60),
           'h': (0, 100), 'k': (0, 4000), 'vis': (0, 24000), 'fz': (0, 6000), 'dp': (-50, 35),
           'th': (0, 6), 'bl': (0, 5000), 'cb': (0, 5000), 'fl': (-60, 50), 'wc': (-60, 50), 'uv': (0, 16),
-          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100), 'pt': (0, 5)}
+          'lc': (0, 100), 'mc': (0, 100), 'hc': (0, 100), 'pt': (0, 5),
+          'sm': (-SM_MAX / 254.0, SM_MAX)}
 RANGES.update({k: (-m / 254.0, m) for k, m in WAVE_MAX.items()})
 RANGES.update({'u8': (-60, 60), 'v8': (-60, 60), 'u5': (-90, 90), 'v5': (-90, 90), 'u2': (-110, 110), 'v2': (-110, 110),
                't8': (-50, 40), 't5': (-70, 10)})
 UPPER = ['u8', 'v8', 't8', 'u5', 'v5', 't5', 'u2', 'v2']   # so that stored 1 -> 0 and 255 -> max
-ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc', 'pt']
+ALLVARS = list(WANT) + list(IDX_WAVE) + UPPER + ['vis', 'fz', 'dp', 'th', 'bl', 'cb', 'fl', 'wc', 'uv', 'lc', 'mc', 'hc', 'pt', 'sm']
 LOG = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 state = {'busy': False, 'status': 'starting'}
 
@@ -197,6 +201,10 @@ def encode(name, a):
         sea = ~np.isnan(a)
         q = np.round(np.clip(np.nan_to_num(a), 0, WAVE_MAX[name]) / WAVE_MAX[name] * 254 + 1)
         return np.where(sea, q, 0).astype(np.uint8)
+    if name == 'sm':
+        ok = np.isfinite(a)
+        q = np.round(np.clip(np.nan_to_num(a), 0, SM_MAX) / SM_MAX * 254 + 1)
+        return np.where(ok, q, 0).astype(np.uint8)
     a = np.nan_to_num(a)
     if name in ('t', 't8', 't5', 'dp'):
         a = a - 273.15
@@ -225,6 +233,13 @@ def derive(f, valid=None):
             h = np.clip(np.nan_to_num(hf), 0, None)
             T = np.where(np.nan_to_num(t) > 150, t, 288.0)
             f['th'] = np.cbrt(9.81 / T * h / (1.2 * 1005.0) * f['bl'])
+    # soil moisture 0-10 cm in % volume, only over land (GFS uses 1.0 over water and land ice)
+    sw, ln = f.get('soilw'), f.get('lnd')
+    if sw is not None:
+        ok = np.isfinite(sw) & (sw >= 0) & (sw < 0.99)
+        if ln is not None and ln.shape == sw.shape:
+            ok &= np.nan_to_num(ln) > 0.5
+        f['sm'] = np.where(ok, sw * 100.0, np.nan)
     if t is not None and dp is not None:
         f['cb'] = np.clip(125.0 * (np.nan_to_num(t) - np.nan_to_num(dp)), 0, 5000)
     # wind chill (Environment Canada / NWS 2001 formula, T <= 10 C and wind > 4.8 km/h, else air temperature)

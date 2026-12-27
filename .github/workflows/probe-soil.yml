@@ -1,0 +1,28 @@
+name: probe-soil
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy eccodes
+      - name: Soil moisture fetch + encode at f000 and f006
+        run: |
+          python - <<'PY'
+          import numpy as np, sys
+          sys.argv=['x']
+          import gustline_server as g
+          r=g.newest_run(); print('run', r)
+          for s in (0, 6):
+              f=g.fetch_aws(r, s, 'atmos', {'soilw': g.IDX_ATMOS['soilw'], 'lnd': g.IDX_ATMOS['lnd']})
+              sw, ln = f.get('soilw'), f.get('lnd')
+              print('f', s, 'keys', sorted(f), 'shape', None if sw is None else sw.shape)
+              print(' raw nan', np.isnan(sw).mean(), 'min', np.nanmin(sw), 'max', np.nanmax(sw), '>=0.99', (sw>=0.99).mean(), 'land', np.nanmean(ln))
+              g.derive(f); img=g.encode('sm', f['sm'])
+              v=img[img>0].astype(float); lo,hi=g.RANGES['sm']; val=lo+v/255*(hi-lo)
+              print(' land px', (img>0).mean(), 'pct mean', val.mean(), 'p5/p95', np.percentile(val,5), np.percentile(val,95))
+              for nm,(la,lo_) in {'Sahara':(23,10),'Amazon':(-3,-60),'Greece':(39,22),'Iowa':(42,-93.5),'Atlantic':(30,-40)}.items():
+                  j=int(round((90-la)*2)); i=int(round((lo_%360)*2)); print('  ',nm, img[j,i], round(lo+img[j,i]/255*(hi-lo),1))
+          PY
