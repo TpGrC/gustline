@@ -37,12 +37,17 @@ for i, c in enumerate(cities):  # same rule as tools/build_city_pages.js
 
 ii = np.array([int(round((c[1] % 360) * 2)) % 720 for c in cities])
 jj = np.array([min(360, max(0, int(round((90 - c[0]) * 2)))) for c in cities])
-T, W, G, P = [], [], [], []
+SPOTS = json.load(open(os.path.join(ROOT, 'tools', 'spots.json')))  # [name, cc, lat, lon, sport]
+nC = len(cities)
+ii = np.concatenate([ii, np.array([int(round((c[3] % 360) * 2)) % 720 for c in SPOTS], dtype=int)])
+jj = np.concatenate([jj, np.array([min(360, max(0, int(round((90 - c[2]) * 2)))) for c in SPOTS], dtype=int)])
+T, W, G, P, UU, VV = [], [], [], [], [], []
 for s in steps:
     t = grid('t', s); u = grid('u', s); v = grid('v', s); r = grid('r', s)
     T.append(t[jj, ii]); W.append(np.hypot(u[jj, ii], v[jj, ii]) * 3.6); P.append(r[jj, ii] * 3)
+    UU.append(u[jj, ii]); VV.append(v[jj, ii])
     G.append((grid('g', s)[jj, ii] * 3.6) if os.path.exists(os.path.join(base, f'g_{s:03d}.png')) else W[-1])
-T, W, G, P = map(np.array, (T, W, G, P))  # [step, city]
+T, W, G, P, UU, VV = map(np.array, (T, W, G, P, UU, VV))  # [step, place] (cities first, then spots)
 U0, V0 = grid('u', steps[0])[jj, ii], grid('v', steps[0])[jj, ii]
 times = [rt + dt.timedelta(hours=s) for s in steps]
 now = dt.datetime.now(dt.timezone.utc)
@@ -55,6 +60,39 @@ def icon(p, tmax):
     if p >= 1: return '🌦️'
     if tmax <= 0: return '❄️'
     return '☀️' if p < 0.2 else '⛅'
+
+
+def dir8(u, v):
+    return int(((np.degrees(np.arctan2(-u, -v)) + 360) % 360 + 22.5) // 45) % 8
+
+
+def esc(x):
+    return str(x).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+
+
+def pick_title(cands, limit=62):
+    for c in cands:
+        if len(c) <= limit: return c
+    return None
+
+
+def set_titles(h, title):
+    t = esc(title)
+    h = re.sub(r'<title>[^<]*</title>', lambda m: f'<title>{t}</title>', h, count=1)
+    h = re.sub(r'<meta property="og:title" content="[^"]*">', lambda m: f'<meta property="og:title" content="{t}">', h, count=1)
+    return h
+
+
+def day_verdict(dl):
+    """One plain sentence from the numbers, e.g. 'Dry and breezy today, rain on Friday.'"""
+    t0 = dl[0][1]; p0 = t0['P']; wmax = max(t0['W']); cold = max(t0['T']) <= 0.5
+    a = ('Snowy' if cold else 'Rainy') if p0 >= 5 else ('Wintry showers' if cold else 'Showery') if p0 >= 1 else 'Mostly dry' if p0 >= 0.2 else 'Dry'
+    b = 'calm' if wmax < 6 else None if wmax < 20 else 'breezy' if wmax < 39 else 'windy' if wmax < 62 else 'stormy'
+    first = f"{a} and {b} today" if b else f"{a} with light winds today"
+    later = [d for d, o in dl[1:] if o['P'] >= 2]
+    if later: nxt = (f", more rain on {later[0].strftime('%A')}" if p0 >= 1 else f", rain on {later[0].strftime('%A')}")
+    else: nxt = ', dry for the rest of the week' if p0 >= 1 else ', dry all week'
+    return first + nxt + '.'
 
 
 def wind_word(kmh):
@@ -98,11 +136,80 @@ for ci, c in enumerate(cities):
     h = open(path, encoding='utf-8').read()
     if '<!--fc-->' in h: h = re.sub(r'<!--fc-->.*?<!--/fc-->', lambda m: block, h, flags=re.S)
     else: h = h.replace('<div class="now" id="now">Loading the forecast…</div><div class="grid" id="days"></div>', block, 1)
+    tmax0 = round(max(today['T'])); kd = [k for k, tm in enumerate(times) if tm.astimezone(tz).date() == dl[0][0]]
+    kw = max(kd, key=lambda k: W[k, ci]) if kd else k0
+    w0 = round(float(W[kw, ci])); d0 = DIRS[dir8(UU[kw, ci], VV[kw, ci])]
+    title = pick_title([f"{name} weather today: {tmax0}°C, wind {w0} km/h {d0} | Windrova",
+                        f"{name} weather today: {tmax0}°C, wind {w0} km/h {d0}",
+                        f"{name} weather today: {tmax0}°C, wind {w0} km/h",
+                        f"{name} weather today: {tmax0}°C | Windrova",
+                        f"{name} weather today: {tmax0}°C"])
+    if title: h = set_titles(h, title)
     rain_short = (f"rain on {', '.join(w[:3] for w in wet[:3])}" if wet else 'mostly dry')
-    desc = f"{t_txt}. This week: highs {round(min(hi))}–{round(max(hi))}°C, {rain_short}, gusts up to {gmax} km/h. Live wind map and 10-day forecast on Windrova."
+    desc = f"{day_verdict(dl)} {t_txt}. This week: highs {round(min(hi))}–{round(max(hi))}°C, {rain_short}, gusts up to {gmax} km/h. Live wind map and 10-day forecast on Windrova."
     h = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{desc.replace(chr(34), "")}">', h, count=1)
     h = re.sub(r'<meta property="og:description" content="[^"]*">', lambda m: f'<meta property="og:description" content="{desc.replace(chr(34), "")}">', h, count=1)
     open(path, 'w', encoding='utf-8').write(h); n += 1
+
+# ---- spot pages (en + es/pt/fr/de): today's wind in the title, a plain verdict first in the description ----
+SL = {
+    'en': dict(dirs=DIRS, kn='kn', days=['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+               lv=['Calm', 'Light wind', 'Moderate wind', 'Strong wind', 'Gale-force wind'], today='today',
+               rain_today='rain today', rain_on=lambda d: f'rain on {d}', dry='dry all week',
+               t=[lambda n, w, d, g: f"{n} wind today: {w} kn {d}, gusts {g} | Windrova", lambda n, w, d, g: f"{n} wind today: {w} kn {d}, gusts {g}",
+                  lambda n, w, d, g: f"{n} wind today: {w} kn {d} | Windrova", lambda n, w, d, g: f"{n} wind today: {w} kn {d}"]),
+    'es': dict(dirs=['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], kn='nudos', days=['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+               lv=['Calma', 'Viento flojo', 'Viento moderado', 'Viento fuerte', 'Temporal'], today='hoy',
+               rain_today='lluvia hoy', rain_on=lambda d: f'lluvia el {d}', dry='sin lluvia toda la semana',
+               t=[lambda n, w, d, g: f"Viento en {n} hoy: {w} nudos {d}, rachas {g} | Windrova", lambda n, w, d, g: f"Viento en {n} hoy: {w} nudos {d}, rachas {g}",
+                  lambda n, w, d, g: f"Viento en {n} hoy: {w} nudos {d} | Windrova", lambda n, w, d, g: f"Viento en {n} hoy: {w} nudos {d}"]),
+    'pt': dict(dirs=['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], kn='nós', days=['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'],
+               lv=['Calmo', 'Vento fraco', 'Vento moderado', 'Vento forte', 'Vendaval'], today='hoje',
+               rain_today='chuva hoje', rain_on=lambda d: f"chuva {'no' if d in ('sábado', 'domingo') else 'na'} {d}", dry='sem chuva toda a semana',
+               t=[lambda n, w, d, g: f"Vento em {n} hoje: {w} nós {d}, rajadas {g} | Windrova", lambda n, w, d, g: f"Vento em {n} hoje: {w} nós {d}, rajadas {g}",
+                  lambda n, w, d, g: f"Vento em {n} hoje: {w} nós {d} | Windrova", lambda n, w, d, g: f"Vento em {n} hoje: {w} nós {d}"]),
+    'fr': dict(dirs=['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], kn='nœuds', days=['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+               lv=['Calme', 'Vent faible', 'Vent modéré', 'Vent fort', 'Coup de vent'], today="aujourd'hui",
+               rain_today="pluie aujourd'hui", rain_on=lambda d: f'pluie {d}', dry='sec toute la semaine',
+               t=[lambda n, w, d, g: f"Vent à {n} aujourd'hui : {w} nœuds {d}, rafales {g} | Windrova", lambda n, w, d, g: f"Vent {n} aujourd'hui : {w} nœuds {d}, rafales {g}",
+                  lambda n, w, d, g: f"Vent à {n} aujourd'hui : {w} nœuds {d} | Windrova", lambda n, w, d, g: f"Vent {n} aujourd'hui : {w} nœuds {d}"]),
+    'de': dict(dirs=['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'], kn='kn', days=['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+               lv=['Windstill', 'Schwacher Wind', 'Mäßiger Wind', 'Starker Wind', 'Sturm'], today='heute',
+               rain_today='Regen heute', rain_on=lambda d: f'Regen am {d}', dry='die ganze Woche trocken',
+               t=[lambda n, w, d, g: f"Wind {n} heute: {w} kn {d}, Böen {g} | Windrova", lambda n, w, d, g: f"Wind {n} heute: {w} kn {d}, Böen {g}",
+                  lambda n, w, d, g: f"Wind {n} heute: {w} kn {d} | Windrova", lambda n, w, d, g: f"Wind {n} heute: {w} kn {d}"]),
+}
+ns = 0
+for si, sp in enumerate(SPOTS):
+    pi = nC + si; slug = slugify(sp[0]) + '-' + sp[1].lower()
+    off = dt.timedelta(hours=round(sp[3] / 15))  # spot pages carry no time zone: solar offset for "today"
+    days = {}
+    for k, tm in enumerate(times):
+        o = days.setdefault((tm + off).date(), {'k': [], 'P': 0.0}); o['k'].append(k); o['P'] += float(P[k, pi])
+    dl = [(d, o) for d, o in sorted(days.items()) if len(o['k']) >= 3][:7]
+    if not dl: continue
+    kd = dl[0][1]['k']; kw = max(kd, key=lambda k: W[k, pi])
+    wkn = round(float(W[kw, pi]) / 1.852); gkn = round(max(float(G[k, pi]) for k in kd) / 1.852); di = dir8(UU[kw, pi], VV[kw, pi])
+    if gkn < wkn: gkn = wkn
+    lvl = 0 if wkn < 5 else 1 if wkn < 11 else 2 if wkn < 21 else 3 if wkn < 33 else 4
+    later = [d for d, o in dl[1:] if o['P'] >= 2]
+    for L, t in SL.items():
+        path = os.path.join(SITE, *(['spots'] if L == 'en' else [L, 'spots']), slug, 'index.html')
+        if not os.path.exists(path): continue
+        h = open(path, encoding='utf-8').read()
+        title = pick_title([f(sp[0], wkn, t['dirs'][di], gkn) for f in t['t']])
+        if title: h = set_titles(h, title)
+        rn = t['rain_today'] if dl[0][1]['P'] >= 2 else t['rain_on'](t['days'][later[0].weekday()]) if later else t['dry']
+        verdict = f"{t['lv'][lvl]} {t['today']} ({wkn} {t['kn']} {t['dirs'][di]}), {rn}."
+        for attr in ('name="description"', 'property="og:description"'):
+            mm = re.search(r'<meta ' + attr + r' content="([^"]*)">', h)
+            if not mm: continue
+            body = mm.group(1)
+            body = re.sub(r'^\S[^.]*\(\d+ [^)]*\), [^.]*\.\s', '', body)  # drop the verdict of the previous run
+            new = f'<meta {attr} content="{esc(verdict)} {body}">'
+            h = h[:mm.start()] + new + h[mm.end():]
+        open(path, 'w', encoding='utf-8').write(h); ns += 1
+print('spot pages updated:', ns)
 
 # tell crawlers the pages changed today
 sm = os.path.join(SITE, 'sitemap.xml')
