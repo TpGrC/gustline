@@ -721,27 +721,41 @@ export class Reports {
 export class Alerts {
   constructor(ctx, env) { this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS a(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, lat REAL, lon REAL, name TEXT, c TEXT, lang TEXT, tok TEXT UNIQUE, ok INTEGER DEFAULT 0, lastk TEXT, at INTEGER);
-      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);`); }
+      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);
+      CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);`);
+    // browser push: push = subscription JSON, pe = its endpoint; ok = alert active, eok = email confirmed
+    try { this.sql.exec('ALTER TABLE a ADD COLUMN push TEXT'); } catch (e) {}
+    try { this.sql.exec('ALTER TABLE a ADD COLUMN pe TEXT'); } catch (e) {}
+    try { this.sql.exec('ALTER TABLE a ADD COLUMN eok INTEGER DEFAULT 0'); this.sql.exec('UPDATE a SET eok=ok'); } catch (e) {} }
   limit(k, max, win) { const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
     if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
     if (r.n >= max) return false; this.sql.exec('UPDATE rl SET n=n+1 WHERE k=?', k); return true; }
   async fetch(req) {
     const op = new URL(req.url).pathname.split('/').pop(), b = await req.json().catch(() => ({})), now = Date.now();
     const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    if (op === 'vapid') { // one VAPID key pair for the site, made on first use and kept here
+      let r = this.sql.exec("SELECT v FROM kv WHERE k='vapid'").toArray()[0];
+      if (!r) { const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+        const v = JSON.stringify({ jwk: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64uEnc(await crypto.subtle.exportKey('raw', kp.publicKey)) });
+        this.sql.exec("INSERT OR IGNORE INTO kv(k,v) VALUES('vapid',?)", v); r = this.sql.exec("SELECT v FROM kv WHERE k='vapid'").toArray()[0]; }
+      return json(JSON.parse(r.v));
+    }
     if (op === 'new') {
-      const e = String(b.email || '').trim().toLowerCase();
-      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e) || !isFinite(+b.lat) || !isFinite(+b.lon)) return json({ ok: false, error: 'bad' }, 400);
-      if (!this.limit('ip:' + (b.ip || '?'), 5, 864e5) || !this.limit('em:' + e, 5, 864e5)) return json({ ok: false, error: 'slow' }, 429);
-      if (this.sql.exec('SELECT COUNT(*) n FROM a WHERE email=? AND ok=1', e).toArray()[0].n >= 3) return json({ ok: false, error: 'max' }, 400);
+      const e = String(b.email || '').trim().toLowerCase(), p = pushOk(b.push);
+      if ((!e && !p) || (e && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e)) || !isFinite(+b.lat) || !isFinite(+b.lon)) return json({ ok: false, error: 'bad' }, 400);
+      if (!this.limit('ip:' + (b.ip || '?'), 5, 864e5) || !this.limit('em:' + (e || p.endpoint), 5, 864e5)) return json({ ok: false, error: 'slow' }, 429);
+      if (e && this.sql.exec('SELECT COUNT(*) n FROM a WHERE email=? AND eok=1', e).toArray()[0].n >= 3) return json({ ok: false, error: 'max' }, 400);
+      if (p && this.sql.exec('SELECT COUNT(*) n FROM a WHERE pe=? AND ok=1', p.endpoint).toArray()[0].n >= 3) return json({ ok: false, error: 'max' }, 400);
       const tok = crypto.randomUUID().replace(/-/g, '');
-      this.sql.exec('INSERT INTO a(email,lat,lon,name,c,lang,tok,at) VALUES(?,?,?,?,?,?,?,?)', e, +(+b.lat).toFixed(3), +(+b.lon).toFixed(3), String(b.name || '').slice(0, 80), JSON.stringify(b.c || {}), b.lang === 'el' ? 'el' : 'en', tok, now);
+      this.sql.exec('INSERT INTO a(email,lat,lon,name,c,lang,tok,at,push,pe,ok,eok) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)', e, +(+b.lat).toFixed(3), +(+b.lon).toFixed(3), String(b.name || '').slice(0, 80), JSON.stringify(b.c || {}), b.lang === 'el' ? 'el' : 'en', tok, now, p ? JSON.stringify(p) : null, p ? p.endpoint : null, p ? 1 : 0);
       this.sql.exec('DELETE FROM a WHERE ok=0 AND at<?', now - 3 * 864e5);
-      return json({ ok: true, tok, email: e });
+      return json({ ok: true, tok, email: e, push: !!p });
     }
     if (op === 'confirm') { const r = this.sql.exec('SELECT id FROM a WHERE tok=?', String(b.tok || '')).toArray()[0]; if (!r) return json({ ok: false });
-      this.sql.exec('UPDATE a SET ok=1 WHERE id=?', r.id); return json({ ok: true }); }
+      this.sql.exec('UPDATE a SET ok=1, eok=1 WHERE id=?', r.id); return json({ ok: true }); }
     if (op === 'off') { this.sql.exec('DELETE FROM a WHERE tok=?', String(b.tok || '')); return json({ ok: true }); }
-    if (op === 'list') return json({ a: this.sql.exec('SELECT id,email,lat,lon,name,c,lang,tok,lastk FROM a WHERE ok=1 ORDER BY id LIMIT 500').toArray() });
+    if (op === 'unpush') { this.sql.exec('DELETE FROM a WHERE id=? AND eok=0', +b.id); this.sql.exec('UPDATE a SET push=NULL, pe=NULL WHERE id=?', +b.id); return json({ ok: true }); }
+    if (op === 'list') return json({ a: this.sql.exec('SELECT id,email,eok,push,lat,lon,name,c,lang,tok,lastk FROM a WHERE ok=1 ORDER BY id LIMIT 500').toArray() });
     if (op === 'mark') { this.sql.exec('UPDATE a SET lastk=? WHERE id=?', String(b.k), +b.id); return json({ ok: true }); }
     return json({ ok: false }, 404);
   }
@@ -757,6 +771,58 @@ async function alertMail(env, to, subject, text) {
   return !!(r && r.ok);
 }
 const API_BASE = 'https://windrova-api.thomaslipknot1.workers.dev';
+// ---- Web Push (VAPID, RFC 8292) with aes128gcm payload encryption (RFC 8291), WebCrypto only ----
+const b64uEnc = buf => { let s = ''; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64uDec = str => { const s = atob(String(str).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(str).length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+function pushOk(p) {
+  try { if (!p || typeof p !== 'object') return null; const u = new URL(String(p.endpoint || '')), k = p.keys || {};
+    if (u.protocol !== 'https:' || String(p.endpoint).length > 1000) return null;
+    if (b64uDec(k.p256dh).length !== 65 || b64uDec(k.auth).length !== 16) return null;
+    return { endpoint: String(p.endpoint), keys: { p256dh: String(k.p256dh), auth: String(k.auth) } }; } catch (e) { return null; }
+}
+let VAPID = null;
+async function vapidKeys(env) {
+  if (VAPID) return VAPID;
+  const v = await alertDO(env, 'vapid');
+  VAPID = { pub: v.pub, key: await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
+  return VAPID;
+}
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const hmac = async (key, data) => new Uint8Array(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), data));
+async function pushEncrypt(sub, payload, salt, asKeys) {
+  const te = new TextEncoder(), ua = b64uDec(sub.keys.p256dh), auth = b64uDec(sub.keys.auth);
+  const as = asKeys || await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, as.privateKey, 256));
+  const ikm = await hmac(await hmac(auth, ecdh), cat(te.encode('WebPush: info\0'), ua, asPub, new Uint8Array([1])));
+  salt = salt || crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, cat(te.encode('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmac(prk, cat(te.encode('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']), cat(te.encode(payload), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0, 65]), asPub, ct);
+}
+async function vapidAuth(env, endpoint) {
+  const { pub, key } = await vapidKeys(env), te = new TextEncoder();
+  const h = b64uEnc(te.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), c = b64uEnc(te.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: `mailto:support@${MAIL_DOMAIN}` })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, te.encode(h + '.' + c));
+  return `vapid t=${h}.${c}.${b64uEnc(sig)}, k=${pub}`;
+}
+async function webPush(env, sub, payload) {
+  const body = await pushEncrypt(sub, payload);
+  const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization: await vapidAuth(env, sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'normal' }, body }).catch(() => null);
+  return r ? r.status : 0;
+}
+// send one alert by every channel it has: email (only once confirmed) and browser push
+async function alertNotify(env, al, subject, text, body) {
+  let ok = false;
+  if (al.email && al.eok) ok = await alertMail(env, al.email, subject, text) || ok;
+  if (al.push) { let sub = null; try { sub = JSON.parse(al.push); } catch (e) {}
+    if (sub) { const st = await webPush(env, sub, JSON.stringify({ t: subject, b: body, u: `https://windrova.com/#${al.lat},${al.lon},10`, tok: al.tok, l: al.lang }));
+      if (st === 404 || st === 410) await alertDO(env, 'unpush', { id: al.id }); else if (st >= 200 && st < 300) ok = true; } }
+  return ok;
+}
 async function alertsApi(req, env, url) {
   const op = url.pathname.split('/').pop(), page = (msg) => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Windrova</title><body style="font-family:system-ui;background:#0d1117;color:#e6edf3;display:grid;place-items:center;min-height:90vh;text-align:center"><div><h2>🔔 Windrova</h2><p>${msg}</p><p><a style="color:#4c9dff" href="https://windrova.com">windrova.com</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   if (op === 'new') {
@@ -764,8 +830,8 @@ async function alertsApi(req, env, url) {
     const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); b.ip = req.headers.get('CF-Connecting-IP') || '?';
     const r = await alertDO(env, 'new', b);
     if (r.ok) { const T = AL_TXT[b.lang === 'el' ? 'el' : 'en'];
-      const sent = await alertMail(env, r.email, T.cs, `${T.ch} ${String(b.name || '').slice(0, 80)}:\n\n${API_BASE}/alerts/confirm?t=${r.tok}&l=${b.lang === 'el' ? 'el' : 'en'}\n\n${T.cf}\n\nWindrova · Halewood Systems`);
-      return cors(req, new Response(JSON.stringify({ ok: sent }), { headers: { 'Content-Type': 'application/json' } })); }
+      const sent = r.email ? await alertMail(env, r.email, T.cs, `${T.ch} ${String(b.name || '').slice(0, 80)}:\n\n${API_BASE}/alerts/confirm?t=${r.tok}&l=${b.lang === 'el' ? 'el' : 'en'}\n\n${T.cf}\n\nWindrova · Halewood Systems`) : false;
+      return cors(req, new Response(JSON.stringify({ ok: sent || r.push, mail: sent, push: r.push, tok: r.push ? r.tok : undefined }), { headers: { 'Content-Type': 'application/json' } })); }
     return cors(req, new Response(JSON.stringify(r), { status: r.error === 'slow' ? 429 : 400, headers: { 'Content-Type': 'application/json' } }));
   }
   const T = AL_TXT[url.searchParams.get('l') === 'el' ? 'el' : 'en'], tok = url.searchParams.get('t') || '';
@@ -803,8 +869,9 @@ async function chgAlert(env, al, c) {
   const T = AL_TXT[al.lang] || AL_TXT.en, C = CHG_TXT[al.lang] || CHG_TXT.en, el = al.lang === 'el';
   const day = new Date(c.date + 'T12:00Z').toLocaleDateString(el ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const ln = (lab, k, u) => `${lab}: ${now[k]}${u} (${C.was} ${old[k]}${u})${now[k] !== old[k] ? (now[k] > old[k] ? ' ↑' : ' ↓') : ''}`;
-  const ok = await alertMail(env, al.email, `🗓 ${C.s}: ${al.name || ''} · ${day}`,
-    `${C.h} ${al.name || (al.lat + ', ' + al.lon)}\n${day}, ${String(h1).padStart(2, '0')}:00–${String(h2).padStart(2, '0')}:00\n\n${ln(C.p, 'p', '%')}\n${ln(C.r, 'r', ' mm')}\n${ln(C.w, 'w', ' kt')}\n${ln(C.g, 'g', ' kt')}\n${ln(C.t, 't', ' °C')}\n\nhttps://windrova.com/#${al.lat},${al.lon},10\n\n${T.off}: ${API_BASE}/alerts/off?t=${al.tok}&l=${al.lang}\n\nWindrova · Halewood Systems`);
+  const ok = await alertNotify(env, al, `🗓 ${C.s}: ${al.name || ''} · ${day}`,
+    `${C.h} ${al.name || (al.lat + ', ' + al.lon)}\n${day}, ${String(h1).padStart(2, '0')}:00–${String(h2).padStart(2, '0')}:00\n\n${ln(C.p, 'p', '%')}\n${ln(C.r, 'r', ' mm')}\n${ln(C.w, 'w', ' kt')}\n${ln(C.g, 'g', ' kt')}\n${ln(C.t, 't', ' °C')}\n\nhttps://windrova.com/#${al.lat},${al.lon},10\n\n${T.off}: ${API_BASE}/alerts/off?t=${al.tok}&l=${al.lang}\n\nWindrova · Halewood Systems`,
+    `${day}, ${String(h1).padStart(2, '0')}–${String(h2).padStart(2, '0')}: ${ln(C.p, 'p', '%')} · ${ln(C.w, 'w', ' kt')}`);
   if (ok) await alertDO(env, 'mark', { id: al.id, k: JSON.stringify(now) });
 }
 async function alertsCron(env) {
@@ -820,8 +887,9 @@ async function alertsCron(env) {
       if (!found) continue; const key = h.time[found[0]].slice(0, 10); if (al.lastk === key) continue;
       const T = AL_TXT[al.lang] || AL_TXT.en, [s0, s1] = found, mx = Math.max(...h.wind_speed_10m.slice(s0, s1 + 1)), gx = Math.max(...h.wind_gusts_10m.slice(s0, s1 + 1));
       const day = new Date(key + 'T12:00Z').toLocaleDateString(al.lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-      const ok = await alertMail(env, al.email, `🔔 ${T.as}: ${al.name || ''} · ${day}`,
-        `${T.ah} ${al.name || (al.lat + ', ' + al.lon)}:\n\n${day}, ${h.time[s0].slice(11, 16)}–${h.time[s1].slice(11, 16)}\n${al.lang === 'el' ? 'Άνεμος έως' : 'Wind up to'} ${Math.round(mx)} kt, ${al.lang === 'el' ? 'ριπές' : 'gusts'} ${Math.round(gx)} kt\n\nhttps://windrova.com/#${al.lat},${al.lon},10\n\n${T.off}: ${API_BASE}/alerts/off?t=${al.tok}&l=${al.lang}\n\nWindrova · Halewood Systems`);
+      const wl = `${day}, ${h.time[s0].slice(11, 16)}–${h.time[s1].slice(11, 16)}: ${al.lang === 'el' ? 'άνεμος έως' : 'wind up to'} ${Math.round(mx)} kt, ${al.lang === 'el' ? 'ριπές' : 'gusts'} ${Math.round(gx)} kt`;
+      const ok = await alertNotify(env, al, `🔔 ${T.as}: ${al.name || ''} · ${day}`,
+        `${T.ah} ${al.name || (al.lat + ', ' + al.lon)}:\n\n${day}, ${h.time[s0].slice(11, 16)}–${h.time[s1].slice(11, 16)}\n${al.lang === 'el' ? 'Άνεμος έως' : 'Wind up to'} ${Math.round(mx)} kt, ${al.lang === 'el' ? 'ριπές' : 'gusts'} ${Math.round(gx)} kt\n\nhttps://windrova.com/#${al.lat},${al.lon},10\n\n${T.off}: ${API_BASE}/alerts/off?t=${al.tok}&l=${al.lang}\n\nWindrova · Halewood Systems`, wl);
       if (ok) await alertDO(env, 'mark', { id: al.id, k: key });
     } catch (e) {}
   }
@@ -972,6 +1040,7 @@ export default {
     if (url.pathname === '/buoys') return buoys(req, ctx);
     if (url.pathname === '/webcams') return webcams(req, url, ctx);
     if (url.pathname.startsWith('/alerts/')) return alertsApi(req, env, url);
+    if (url.pathname === '/push/key') { const v = await alertDO(env, 'vapid'); return cors(req, new Response(JSON.stringify({ key: v.pub }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } })); }
     if (url.pathname === '/reports') {
       if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
       const stub = env.REPORTS.get(env.REPORTS.idFromName('global'));
