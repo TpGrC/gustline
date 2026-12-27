@@ -1,0 +1,36 @@
+name: probe-aqgrid
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy omfiles
+      - name: List CAMS products in the Open-Meteo bucket
+        run: |
+          curl -s "https://openmeteo.s3.amazonaws.com/?list-type=2&prefix=data_spatial/&delimiter=/" | grep -o '<Prefix>[^<]*' | sed 's/<Prefix>//'
+          for p in cams_global cams_europe; do echo "== $p"; curl -s https://openmeteo.s3.amazonaws.com/data_spatial/$p/latest.json | head -c 1500; echo; done
+      - name: Read one CAMS file
+        run: |
+          python - <<'PY'
+          import json, urllib.request, datetime as dt, tempfile, numpy as np, omfiles
+          for p in ('cams_global','cams_europe'):
+              try:
+                  S3=f'https://openmeteo.s3.amazonaws.com/data_spatial/{p}/'
+                  j=json.load(urllib.request.urlopen(S3+'latest.json'))
+                  rt=dt.datetime.strptime(j['reference_time'][:16],'%Y-%m-%dT%H:%M')
+                  vt=dt.datetime.strptime(j['valid_times'][3][:16],'%Y-%m-%dT%H:%M')
+                  u=S3+rt.strftime('%Y/%m/%d/%H%MZ/')+vt.strftime('%Y-%m-%dT%H%M')+'.om'
+                  print(p, u, 'nsteps', len(j['valid_times']), j['valid_times'][:3], j['valid_times'][-1])
+                  raw=urllib.request.urlopen(u).read(); print(' bytes', len(raw))
+                  with tempfile.NamedTemporaryFile(suffix='.om') as fh:
+                      fh.write(raw); fh.flush(); r=omfiles.OmFileReader(fh.name)
+                      for i in range(r.num_children):
+                          c=r.get_child_by_index(i)
+                          try:
+                              a=np.asarray(c[:],dtype=np.float32); print('  ',c.name,a.shape,np.nanmin(a),np.nanmean(a),np.nanmax(a),np.isnan(a).mean())
+                          except Exception as e: print('  ',c.name,'ERR',e)
+              except Exception as e: print(p,'FAIL',e)
+          PY
