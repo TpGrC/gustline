@@ -74,6 +74,8 @@ export class Sidegust {
       if (!u || !u.pw || !(await pwCheck(String(b.password || ''), u.pw))) return json({ ok: false, error: 'wrong' }, 400);
       const id = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
       this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(u), session: id }); }
+    if (op === 'askok') { const u = this.who(b.session); if (!u) return json({ ok: false, error: 'login' }); const st = this.state(u);
+      return json({ ok: this.limit('ask:' + u.email, st.active ? 150 : 10, 864e5), error: 'limit' }); }
     if (op === 'me') { const u = this.who(b.session); return u ? json(this.state(u)) : json({ ok: false }, 401); }
     if (op === 'logout') { this.sql.exec('DELETE FROM sess WHERE id=?', String(b.session || '')); return json({ ok: true }); }
     if (op === 'use') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); const st = this.state(u); if (st.active) return json({ ok: true, allowed: true });
@@ -106,6 +108,7 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
   const op = url.pathname.split('/').pop();
   const page = m => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sidegust</title><body style="font-family:system-ui;background:#0b0f14;color:#e8edf3;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:22px;font-weight:800;margin-bottom:10px">Sidegust</div><p>${m}</p><p><a style="color:#ffb020" href="${APP}">Open Sidegust</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   const J = (o, st = 200) => cors(req, new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
+  if (op === 'ask') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); return sgAsk(req, env, J); }
   if (['login', 'verify', 'signup', 'reset', 'confirmcode', 'signin', 'me', 'logout', 'use', 'routes', 'pro'].includes(op)) {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     if (req.method !== 'POST') return J({ ok: false }, 405);
@@ -145,6 +148,19 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
   return new Response('not found', { status: 404 });
 }
 
+const ASK_SYS = `You are Sidegust's assistant, inside the Sidegust app (halewoodsystems.com/sidegust) by Halewood Systems. Sidegust shows truck drivers and dispatchers the weather on every part of a truck route at the hour they pass (crosswind gusts, black ice, freezing rain, snow, fog, heavy rain), the safest departure time, where to stop and wait if the start time can't change, a safer alternative route, EU driving-time breaks (45 min after 4.5 h, 11 h rest after 9 h), weekend/night truck driving bans (Germany, Austria, France, Italy, Switzerland, Hungary, Czechia, Slovakia, Slovenia), fuel/cost/CO2, a message for the dispatcher, a printable trip report, saved routes ("My routes", check all for fleets) and an email check one hour before departure.
+Accounts: email + password, 14-day free trial with everything, then 1 route check per day unless Pro (€4.99 per month per driver). Fleets get a price per truck: support@halewoodsystems.com. Forgot password: the "Forgot password?" link on the sign-in screen.
+Rules: answer in the user's language, short and practical (max ~120 words). For the user's trip use ONLY the trip data given below; never invent forecasts, times, places or numbers. If there is no trip data, ask them to check a route first. Safety: always remind that official warnings and their own judgement come first when the question is about driving in danger. Don't give legal advice beyond the general rules above; say national rules and exemptions vary.`;
+async function sgAsk(req, env, J) {
+  if (req.method !== 'POST') return J({ ok: false }, 405);
+  const b = JSON.parse(await req.text().catch(() => '{}') || '{}');
+  const ok = await sgDO(env, 'askok', { session: b.session }); if (!ok.ok) return J({ ok: false, error: ok.error }, ok.error === 'login' ? 401 : 429);
+  const q = String(b.q || '').slice(0, 600).trim(); if (!q) return J({ ok: false }, 400);
+  const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-6).map(m => ({ role: m.r === 'a' ? 'assistant' : 'user', content: String(m.t || '').slice(0, 800) }));
+  const ctx = String(b.ctx || '').slice(0, 3500);
+  try { const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'system', content: ASK_SYS + '\n\nTrip data:\n' + (ctx || '(no trip checked yet)') }, ...hist, { role: 'user', content: q }], max_tokens: 450, temperature: 0.3 });
+    return J({ ok: true, a: String(r.response || '').trim() }); } catch (e) { return J({ ok: false, error: 'ai' }, 502); }
+}
 /* ---------- route + weather + risk (same rules as the app) ---------- */
 const rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
 function hav(a, b) { const dl = rad(b[0] - a[0]), dn = rad(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dn / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); }
