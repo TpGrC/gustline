@@ -4,6 +4,7 @@ Owner: Thomas (Halewood Systems). Goal: Windrova has more useful features than W
 Rules for every change: one item per run; keep the site working (node --check on the main script, open windrova.com in a browser and look); never break free features; premium items set premium:true; English UI text plus Greek (el); factual claims only; update this file (tick the item, add notes) in the same commit.
 
 ## Done
+- [x] 10-day + next-month outlook (2026-12-27, asked by Thomas): 📅 '30 days' button in the top bar (opens for the selected point, else your location / map centre) and a '10-day & next-month forecast' button in the point panel. Tab '10 days' = Open-Meteo daily (free). Tab 'Next month' = ECMWF EC46 sub-seasonal ensemble via Open-Meteo seasonal API (46 days, 51 members): weekly cards with avg max/min, rain total, daily rain chance (share of members >=1 mm); weeks 1-2 free, weeks 3-6 Premium; day-by-day list (14 days free, 46 Premium); en+el
 - [x] 4 models (ECMWF, GFS, ICON, GEM), compare models
 - [x] Live airport stations (METAR, /metar relay)
 - [x] Tide curve + sea current + sea temp in the point panel
