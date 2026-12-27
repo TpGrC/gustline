@@ -324,27 +324,8 @@ for si, sp in enumerate(SPOTS):
         h = upsert(h, 'sx', f'<!--sx--><p class="sx">{esc(" ".join(ex))}</p><!--/sx-->', before='<div id="fc"></div>')
         if nl2: h = upsert(h, 'np', f'<!--np--><h2>{esc(X["near"].format(n=sp[0]))}</h2><div class="near">{links_html(nl2)}</div><!--/np-->')
         open(path, 'w', encoding='utf-8').write(h); ns += 1
-    # German wave pages (/de/wellen/<slug>/, tools/build_seo_landing.js): today's GFS-Wave height in the title
-    wpath = os.path.join(SITE, 'de', 'wellen', slug, 'index.html')
-    if hasw and os.path.exists(wpath):
-        tdv = [float(wv[k]) for k in kd if not np.isnan(wv[k])]
-        if tdv:
-            fde = lambda x: f'{x:.1f}'.replace('.', ',')
-            DE = SL['de']['days']; hx = max(tdv)
-            h = open(wpath, encoding='utf-8').read()
-            title = pick_title([f"Wellen {sp[0]} heute: bis {fde(hx)} m | Windrova", f"Wellen {sp[0]} heute: bis {fde(hx)} m", f"Wellen {sp[0]} heute | Windrova"])
-            if title: h = set_titles(h, title)
-            peak = f", Spitze am {DE[(times[kwv] + off).date().weekday()]} mit {fde(hxw)} m" if hxw > hx + 0.2 else ''
-            verdict = f"Heute Wellen bis {fde(hx)} m{peak}."
-            for attr in ('name="description"', 'property="og:description"'):
-                mm = re.search(r'<meta ' + attr + r' content="([^"]*)">', h)
-                if not mm: continue
-                body = re.sub(r'^Heute Wellen [^.]*\.\s', '', mm.group(1))
-                h = h[:mm.start()] + f'<meta {attr} content="{esc(verdict)} {body}">' + h[mm.end():]
-            txt = f"Heute Wellen bis {fde(hx)} m (Modell GFS-Wave, Lauf {rt.strftime('%d.%m. %H')} UTC). " + \
-                  (SX['de']['calm'] if hxw < 0.5 else SX['de']['wave'].format(x=fde(hxw), d=DE[(times[kwv] + off).date().weekday()]))
-            h = upsert(h, 'sx', f'<!--sx--><p class="sx">{esc(txt)}</p><!--/sx-->', before='<div class="now"')
-            open(wpath, 'w', encoding='utf-8').write(h); ns += 1
+    # (no GFS-Wave numbers on /de/wellen/ pages: the 0.5 deg grid cell can be far off a sheltered or open beach,
+    #  e.g. Sylt 0.6 m vs 2.0 m from Open-Meteo marine on the page itself, so titles there stay static)
 print('spot pages updated:', ns)
 
 # tell crawlers the pages changed today
