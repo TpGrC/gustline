@@ -5,6 +5,10 @@
 const APP = 'https://sidegust.com/app/';
 // Gumroad product id of Sidegust Pro (empty until the product exists; then licence keys activate Pro)
 export const SG_PID = 'p9H3PtsSvedUBHEr7omORQ==';
+// Gumroad product id of Sidegust Fleet (company plan per number of vehicles)
+export const SG_FPID = 'YOLIosu_VCuhhH2K1LwZ4g==';
+// Gumroad product id of Sidegust Car (private drivers, €2.40/month): same rights as Pro
+export const SG_CPID = 'tFX_0akunragfIvWupUPQQ==';
 // owner accounts: always full Pro
 const OWNERS = ['halewoodsystems@gmail.com', 'thomaslipknot1@gmail.com'];
 
@@ -18,10 +22,12 @@ export class Sidegust {
       CREATE TABLE IF NOT EXISTS sess(id TEXT PRIMARY KEY, email TEXT, at INTEGER);`);
     try { this.sql.exec('ALTER TABLE u ADD COLUMN pw TEXT'); } catch (e) {}
     try { this.sql.exec('ALTER TABLE code ADD COLUMN pw TEXT'); } catch (e) {}
-    for (const c of ["u ADD COLUMN kind TEXT DEFAULT 'driver'", 'u ADD COLUMN fleet TEXT', 'u ADD COLUMN frep TEXT', 'u ADD COLUMN fday TEXT', 'code ADD COLUMN kind TEXT']) { try { this.sql.exec('ALTER TABLE ' + c); } catch (e) {} }
+    for (const c of ["u ADD COLUMN kind TEXT DEFAULT 'driver'", 'u ADD COLUMN fleet TEXT', 'u ADD COLUMN frep TEXT', 'u ADD COLUMN fday TEXT', 'code ADD COLUMN kind TEXT', 'u ADD COLUMN fmax INTEGER DEFAULT 0', 'u ADD COLUMN fkey TEXT']) { try { this.sql.exec('ALTER TABLE ' + c); } catch (e) {} }
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS tok(tk TEXT PRIMARY KEY, email TEXT, vid TEXT);
+      CREATE TABLE IF NOT EXISTS pos(tk TEXT PRIMARY KEY, lat REAL, lon REAL, spd REAL, hd REAL, at INTEGER);`);
   }
   who(id) { const r = this.sql.exec('SELECT email FROM sess WHERE id=?', String(id || '')).toArray()[0]; return r ? this.sql.exec('SELECT * FROM u WHERE email=?', r.email).toArray()[0] : null; }
-  state(u) { const now = Date.now(), own = OWNERS.includes(u.email), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial: trial && !own, pro: !!u.pro_ok || own, active: !!u.pro_ok || own || trial, kind: u.kind || 'driver', fleet: JSON.parse(u.fleet || '[]'), frep: JSON.parse(u.frep || 'null'), routes: JSON.parse(u.routes || '[]') }; }
+  state(u) { const now = Date.now(), own = OWNERS.includes(u.email), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial: trial && !own, pro: !!u.pro_ok || own, active: !!u.pro_ok || own || trial, kind: u.kind || 'driver', fleet: JSON.parse(u.fleet || '[]'), frep: JSON.parse(u.frep || 'null'), routes: JSON.parse(u.routes || '[]'), fleetPlan: own ? 100 : (u.fmax || 0), fleetMax: own ? 100 : u.fmax ? u.fmax : trial ? 25 : 1 }; }
   limit(k, max, win) {
     const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
     if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
@@ -38,7 +44,7 @@ export class Sidegust {
       if (this.sql.exec('SELECT COUNT(*) n FROM r WHERE email=? AND ok=1', e).toArray()[0].n >= 5) return json({ ok: false, error: 'max' }, 400);
       const tok = crypto.randomUUID().replace(/-/g, '');
       this.sql.exec('INSERT INTO r(email,nm,f,t,load,h,w,dep,tzo,days,tok,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', e, String(b.nm || '').slice(0, 80) || `${f.name.split(',')[0]} → ${t.name.split(',')[0]}`,
-        JSON.stringify(f), JSON.stringify(t), b.load === 'loaded' ? 'loaded' : 'empty', Math.min(5, Math.max(2, +b.h || 4)), Math.min(60, Math.max(3, +b.w || 40)), dep, Math.max(-840, Math.min(840, Math.round(+b.tzo || 0))), b.days === 'wd' ? 'wd' : 'all', tok, now);
+        JSON.stringify(f), JSON.stringify(t), b.load === 'loaded' || b.load === 'car' ? b.load : 'empty', Math.min(5, Math.max(2, +b.h || 4)), Math.min(60, Math.max(3, +b.w || 40)), dep, Math.max(-840, Math.min(840, Math.round(+b.tzo || 0))), b.days === 'wd' ? 'wd' : 'all', tok, now);
       this.sql.exec('DELETE FROM r WHERE ok=0 AND at<?', now - 3 * 864e5);
       return json({ ok: true, tok, email: e });
     }
@@ -81,14 +87,26 @@ export class Sidegust {
       return json({ ok: this.limit('ask:' + u.email, st.active ? 150 : 10, 864e5), error: 'limit' }); }
     if (op === 'setkind') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); this.sql.exec('UPDATE u SET kind=? WHERE email=?', b.kind === 'company' ? 'company' : 'driver', u.email); return json(this.state(this.sql.exec('SELECT * FROM u WHERE email=?', u.email).toArray()[0])); }
     if (op === 'fleet') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401);
-      if (Array.isArray(b.fleet)) { const t = JSON.stringify(b.fleet.slice(0, 200)); if (t.length < 200000) this.sql.exec('UPDATE u SET fleet=? WHERE email=?', t, u.email); }
+      if (Array.isArray(b.fleet)) { const mx = this.state(u).fleetMax, F = b.fleet.slice(0, mx), t = JSON.stringify(F);
+        if (t.length < 200000) { this.sql.exec('UPDATE u SET fleet=? WHERE email=?', t, u.email); this.sql.exec('DELETE FROM tok WHERE email=?', u.email);
+          for (const v of F) if (v && /^[a-z0-9]{16,40}$/.test(String(v.tk || ''))) this.sql.exec('INSERT OR REPLACE INTO tok(tk,email,vid) VALUES(?,?,?)', v.tk, u.email, String(v.id || '').slice(0, 30)); } }
       if (b.frep !== undefined) this.sql.exec('UPDATE u SET frep=? WHERE email=?', b.frep && /^\d{2}:\d{2}$/.test(String(b.frep.t)) ? JSON.stringify({ t: b.frep.t, tzo: Math.round(+b.frep.tzo || 0), wd: !!b.frep.wd }) : null, u.email);
       return json(this.state(this.sql.exec('SELECT * FROM u WHERE email=?', u.email).toArray()[0])); }
-    if (op === 'reports') return json({ u: this.sql.exec("SELECT email, fleet, frep, fday, pro_ok, trial_end FROM u WHERE kind='company' AND frep IS NOT NULL AND fleet IS NOT NULL").toArray() });
+    if (op === 'reports') return json({ u: this.sql.exec("SELECT email, fleet, frep, fday, pro_ok, fmax, trial_end FROM u WHERE kind='company' AND frep IS NOT NULL AND fleet IS NOT NULL").toArray() });
     if (op === 'repmark') { this.sql.exec('UPDATE u SET fday=? WHERE email=?', String(b.day), String(b.email)); return json({ ok: true }); }
+    if (op === 'pos') { const tk = String(b.tk || ''), la = +b.lat, lo = +b.lon; if (!/^[a-z0-9]{16,40}$/.test(tk) || !isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return json({ ok: false }, 400);
+      if (!this.sql.exec('SELECT tk FROM tok WHERE tk=?', tk).toArray()[0]) return json({ ok: false, error: 'off' }, 404);
+      if (!this.limit('pos:' + tk, 1, 15e3)) return json({ ok: true, slow: true });
+      this.sql.exec('INSERT OR REPLACE INTO pos(tk,lat,lon,spd,hd,at) VALUES(?,?,?,?,?,?)', tk, +la.toFixed(5), +lo.toFixed(5), isFinite(+b.spd) ? Math.round(+b.spd) : null, isFinite(+b.hd) ? Math.round(+b.hd) : null, now);
+      this.sql.exec('DELETE FROM pos WHERE at<?', now - 864e5); return json({ ok: true }); }
+    if (op === 'positions') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401);
+      return json({ ok: true, p: this.sql.exec('SELECT tok.vid, pos.lat, pos.lon, pos.spd, pos.hd, pos.at FROM pos JOIN tok ON tok.tk=pos.tk WHERE tok.email=? AND pos.at>?', u.email, now - 864e5).toArray() }); }
+    if (op === 'setfleetplan') { this.sql.exec('UPDATE u SET fkey=?, fmax=? WHERE email=?', String(b.key || ''), b.ok ? Math.max(1, Math.min(100, +b.max || 5)) : 0, String(b.email || '')); return json({ ok: true }); }
+    if (op === 'fleetacct') { const u = this.who(b.session); return u ? json({ ok: true, email: u.email, key: u.fkey }) : json({ ok: false }, 401); }
     if (op === 'me') { const u = this.who(b.session); return u ? json(this.state(u)) : json({ ok: false }, 401); }
     if (op === 'logout') { this.sql.exec('DELETE FROM sess WHERE id=?', String(b.session || '')); return json({ ok: true }); }
     if (op === 'use') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); const st = this.state(u); if (st.active) return json({ ok: true, allowed: true });
+      if (u.fmax) return json({ ok: true, allowed: true });
       const day = new Date().toISOString().slice(0, 10), n = u.uday === day ? u.un : 0; if (n >= 1) return json({ ok: true, allowed: false });
       this.sql.exec('UPDATE u SET uday=?, un=? WHERE email=?', day, n + 1, u.email); return json({ ok: true, allowed: true, left: 0 }); }
     if (op === 'routes') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); if (Array.isArray(b.routes)) { const t = JSON.stringify(b.routes.slice(0, 50)); if (t.length < 60000) this.sql.exec('UPDATE u SET routes=? WHERE email=?', t, u.email); } return json({ ok: true, routes: JSON.parse(this.sql.exec('SELECT routes FROM u WHERE email=?', u.email).toArray()[0].routes || '[]') }); }
@@ -119,6 +137,14 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
   const page = m => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sidegust</title><body style="font-family:system-ui;background:#0b0f14;color:#e8edf3;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:22px;font-weight:800;margin-bottom:10px">Sidegust</div><p>${m}</p><p><a style="color:#ffb020" href="${APP}">Open Sidegust</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   const J = (o, st = 200) => cors(req, new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
   if (op === 'ask') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); return sgAsk(req, env, J); }
+  if (op === 'pos' || op === 'positions') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); if (req.method !== 'POST') return J({ ok: false }, 405);
+    const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); const r = await sgDO(env, op, b); return J(r, r.ok === false ? (op === 'pos' ? 404 : 401) : 200); }
+  if (op === 'fleetpro') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); if (req.method !== 'POST') return J({ ok: false }, 405);
+    const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); const a = await sgDO(env, 'fleetacct', b); if (!a.ok) return J(a, 401);
+    if (!SG_FPID) return J({ ok: false, error: 'soon' }, 400);
+    const key = String(b.key || a.key || '').trim(); if (!key) return J({ ok: false, error: 'nokey' }, 400);
+    const r = await fleetVerify(key); if (!r) return J({ ok: false, error: 'net' }, 502);
+    await sgDO(env, 'setfleetplan', { email: a.email, key, ok: r.ok, max: r.max }); return J({ ok: r.ok, max: r.max, error: r.ok ? undefined : 'invalid' }, r.ok ? 200 : 400); }
   if (op === 'setkind' || op === 'fleet') { if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 })); const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); const r = await sgDO(env, op, b); return J(r, r.ok === false ? 401 : 200); }
   if (['login', 'verify', 'signup', 'reset', 'confirmcode', 'signin', 'me', 'logout', 'use', 'routes', 'pro'].includes(op)) {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
@@ -136,7 +162,7 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
     if (op === 'pro') { const a = await sgDO(env, 'acct', b); if (!a.ok) return J(a, 401);
       if (!SG_PID) return J({ ok: false, error: 'soon' }, 400);
       const key = String(b.key || a.key || '').trim(); if (!key) return J({ ok: false, error: 'nokey' }, 400);
-      const v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: SG_PID, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null);
+      let v = null; for (const pid of [SG_PID, SG_CPID]) { v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: pid, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null); if (v && v.success) break; }
       if (!v) return J({ ok: false, error: 'net' }, 502);
       const p = v.purchase || {}, ok = !!(v.success && !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at);
       await sgDO(env, 'setpro', { email: a.email, key, ok }); return J({ ok, error: ok ? undefined : 'invalid' }, ok ? 200 : 400); }
@@ -177,16 +203,16 @@ const rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
 function hav(a, b) { const dl = rad(b[0] - a[0]), dn = rad(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dn / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); }
 function brg(a, b) { const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0])), x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1])); return (deg(Math.atan2(y, x)) + 360) % 360; }
 function poly6(s) { let i = 0, la = 0, lo = 0; const o = []; while (i < s.length) { let b, sh = 0, r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); la += r & 1 ? ~(r >> 1) : r >> 1; sh = 0; r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lo += r & 1 ? ~(r >> 1) : r >> 1; o.push([la / 1e6, lo / 1e6]); } return o; }
-async function route(a, b, h, w) {
+async function route(a, b, h, w, car) {
   for (const radius of [2000, 6000]) {
-    try { const q = { locations: [{ lat: a.lat, lon: a.lon, radius }, { lat: b.lat, lon: b.lon, radius }], costing: 'truck', costing_options: { truck: { height: h, weight: w, length: 16.5 } }, units: 'kilometers', directions_type: 'none' };
+    try { const q = { locations: [{ lat: a.lat, lon: a.lon, radius }, { lat: b.lat, lon: b.lon, radius }], costing: car ? 'auto' : 'truck', costing_options: car ? {} : { truck: { height: h, weight: w, length: 16.5 } }, units: 'kilometers', directions_type: 'none' };
       const j = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), { headers: { 'User-Agent': 'Sidegust/1.0 (halewoodsystems.com)' } }).then(r => r.json());
       if (j.trip) { let pts = []; j.trip.legs.forEach(l => pts = pts.concat(poly6(l.shape))); return { pts, sec: j.trip.summary.time }; } } catch (e) {}
     await new Promise(r => setTimeout(r, 1100));
   }
   const j = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`).then(r => r.json());
   if (!j.routes || !j.routes[0]) throw new Error('no route');
-  return { pts: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), sec: j.routes[0].duration * 1.18 };
+  return { pts: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), sec: j.routes[0].duration * (car ? 1 : 1.18) };
 }
 function sample(P) {
   const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + hav(P[i - 1], P[i])); const tot = cum[cum.length - 1];
@@ -199,7 +225,7 @@ const RULES = { eu: { be: 16200, bl: 2700, dd: 32400, rs: 39600 }, us: { be: 288
 function regionOf(p) { const la = p.lat, lo = p.lon; if (la > 24 && la < 50 && lo > -125 && lo < -66) return 'us'; if (la > 51 && la < 72 && lo > -170 && lo < -129) return 'us'; if (la >= 49 && la < 84 && lo > -141 && lo < -52) return 'ca'; if (la > -44 && la < -10 && lo > 112 && lo < 154) return 'au'; if (la > 6 && la < 36 && lo > 68 && lo < 98) return 'in'; if (la > 34 && la < 72 && lo > -25 && lo < 45) return 'eu'; return 'other'; }
 let RG = RULES.eu;
 function restAdd(s) { const R = RG; let drove = 0, day = 0, sb = 0, add = 0; for (let g = 0; g < 60; g++) { const nx = Math.min(R.be - sb, R.dd - day); if (drove + nx >= s - 1) break; drove += nx; day += nx; sb += nx; if (day >= R.dd - 1) { add += R.rs; day = 0; sb = 0; } else { add += R.bl; sb = 0; } } return add; }
-const LIM = { empty: [45, 60], loaded: [60, 80] };
+const LIM = { empty: [45, 60], loaded: [60, 80], car: [65, 85] };
 function risk(W, i, head, load) {
   const H = W.hourly; if (i < 0 || i >= H.time.length) return null;
   const g = H.wind_gusts_10m[i] || 0, wd = H.wind_direction_10m[i] || 0, t = H.temperature_2m[i], pr = H.precipitation[i] || 0, sn = H.snowfall[i] || 0, vis = H.visibility[i], wc = H.weather_code[i];
@@ -220,7 +246,7 @@ function evalTrip(sp, W, sec, load, dep) {
   return { per, worst, score, miss, dep };
 }
 async function check(rt, depMs) {
-  const f = JSON.parse(rt.f), t = JSON.parse(rt.t); RG = RULES[regionOf(f)] || RULES.eu; const R = await route(f, t, rt.h, rt.w), sp = sample(R.pts);
+  const f = JSON.parse(rt.f), t = JSON.parse(rt.t), car = rt.load === 'car'; RG = car ? { be: 1e9, bl: 0, dd: 1e9, rs: 0 } : RULES[regionOf(f)] || RULES.eu; const R = await route(f, t, rt.h, rt.w, car), sp = sample(R.pts);
   const la = sp.pts.map(p => p.lat.toFixed(3)).join(','), lo = sp.pts.map(p => p.lon.toFixed(3)).join(',');
   let W = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,precipitation,snowfall,weather_code,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m&forecast_days=3&past_days=1&timezone=GMT`).then(r => r.json());
   if (!Array.isArray(W)) W = [W];
@@ -254,18 +280,28 @@ export async function sgCron(env, apiBase, domain) {
 }
 
 // Gumroad ping for a Sidegust Pro sale: verify the key, then switch Pro on for the buyer's email if they have an account
-export async function sgPing(env, key) {
-  const v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: SG_PID, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null);
+export async function sgPing(env, key, pid) {
+  const v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: pid || SG_PID, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null);
   const p = v && v.purchase || {}; if (!v || !v.success || !p.email) return;
   const ok = !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at;
   await sgDO(env, 'setpro', { email: String(p.email).trim().toLowerCase(), key, ok });
 }
 
+// Sidegust Fleet (company plan, Gumroad membership with tiers "5 vehicles", "10 vehicles", "25 vehicles", "50 vehicles")
+async function fleetVerify(key) {
+  const v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: SG_FPID, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null);
+  if (!v) return null; const p = v.purchase || {};
+  const ok = !!(v.success && !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at);
+  const m = String(p.variants || '').match(/(\d+)\s*vehicle/i), max = m ? Math.min(100, +m[1]) : Math.max(1, +p.quantity || 5);
+  return { ok, max, email: String(p.email || '').trim().toLowerCase() };
+}
+export async function sgFleetPing(env, key) { const r = await fleetVerify(key); if (r && r.email) await sgDO(env, 'setfleetplan', { email: r.email, key, ok: r.ok, max: r.max }); }
+
 // Company plan: one email a day with the weather check for every vehicle's trip
 export async function sgFleetCron(env, apiBase, domain) {
   const L = await sgDO(env, 'reports'); const now = Date.now();
   for (const u of (L.u || [])) {
-    const own = OWNERS.includes(u.email); if (!(u.pro_ok || own || u.trial_end > now)) continue;
+    const own = OWNERS.includes(u.email); if (!(u.pro_ok || u.fmax || own || u.trial_end > now)) continue;
     const rp = JSON.parse(u.frep || 'null'); if (!rp) continue;
     const loc = new Date(now - rp.tzo * 6e4), day = loc.toISOString().slice(0, 10), wd = loc.getUTCDay();
     if (u.fday === day || (rp.wd && (wd === 0 || wd === 6))) continue;

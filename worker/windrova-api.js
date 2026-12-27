@@ -1,4 +1,4 @@
-import { Sidegust, sgApi, sgCron, sgPing, SG_PID, sgFleetCron } from './sidegust.js';
+import { Sidegust, sgApi, sgCron, sgPing, SG_PID, sgFleetCron, SG_FPID, sgFleetPing, SG_CPID } from './sidegust.js';
 export { Sidegust };
 import { handleBiz, bizCron, Business } from './business.js';
 export { Business };
@@ -1013,6 +1013,8 @@ async function accountApi(req, env, url) {
 async function gumroadPing(req, env) {   // Gumroad > Settings > Advanced > Ping endpoint: https://windrova-api.thomaslipknot1.workers.dev/gumroad/ping
   const f = await req.formData().catch(() => null);
   if (!f) return new Response('bad', { status: 400 });
+  if (SG_FPID && String(f.get('product_id') || '') === SG_FPID && f.get('license_key')) { await sgFleetPing(env, String(f.get('license_key'))); return new Response('ok'); }
+  if (String(f.get('product_id') || '') === SG_CPID && f.get('license_key')) { await sgPing(env, String(f.get('license_key')), SG_CPID); return new Response('ok'); }
   if (String(f.get('product_id') || '') === SG_PID && f.get('license_key')) { await sgPing(env, String(f.get('license_key'))); return new Response('ok'); }
   if (String(f.get('product_id') || '') !== WR_PID || !f.get('license_key')) return new Response('ignored');
   const key = String(f.get('license_key')), v = await wrVerify(key);   // never trust the ping on its own
