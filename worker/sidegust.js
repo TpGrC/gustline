@@ -3,13 +3,20 @@
 // the truck route (Valhalla, FOSSGIS), reads the hourly forecast along it (Open-Meteo) and emails the result.
 // Double opt-in, max 5 routes per email, unsubscribe link in every email.
 const APP = 'https://halewoodsystems.com/sidegust/app/';
+// Gumroad product id of Sidegust Pro (empty until the product exists; then licence keys activate Pro)
+const SG_PID = '';
 
 export class Sidegust {
   constructor(ctx) {
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS r(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, nm TEXT, f TEXT, t TEXT, load TEXT, h REAL, w REAL, dep TEXT, tzo INTEGER, days TEXT, tok TEXT UNIQUE, ok INTEGER DEFAULT 0, lastday TEXT, at INTEGER);
-      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);`);
+      CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);
+      CREATE TABLE IF NOT EXISTS u(email TEXT PRIMARY KEY, created INTEGER, trial_end INTEGER, pro_key TEXT, pro_ok INTEGER DEFAULT 0, routes TEXT, uday TEXT, un INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS code(email TEXT PRIMARY KEY, code TEXT, exp INTEGER, tries INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS sess(id TEXT PRIMARY KEY, email TEXT, at INTEGER);`);
   }
+  who(id) { const r = this.sql.exec('SELECT email FROM sess WHERE id=?', String(id || '')).toArray()[0]; return r ? this.sql.exec('SELECT * FROM u WHERE email=?', r.email).toArray()[0] : null; }
+  state(u) { const now = Date.now(), trial = u.trial_end > now; return { ok: true, email: u.email, trialEnd: u.trial_end, trial, pro: !!u.pro_ok, active: !!u.pro_ok || trial, routes: JSON.parse(u.routes || '[]') }; }
   limit(k, max, win) {
     const now = Date.now(), r = this.sql.exec('SELECT n,win FROM rl WHERE k=?', k).toArray()[0];
     if (!r || now - r.win > win) { this.sql.exec('INSERT OR REPLACE INTO rl(k,n,win) VALUES(?,?,?)', k, 1, now); return true; }
@@ -30,9 +37,29 @@ export class Sidegust {
       this.sql.exec('DELETE FROM r WHERE ok=0 AND at<?', now - 3 * 864e5);
       return json({ ok: true, tok, email: e });
     }
+    if (op === 'lstart') { const e = String(b.email || '').trim().toLowerCase();
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e)) return json({ ok: false, error: 'bad' }, 400);
+      if (!this.limit('lip:' + (b.ip || '?'), 10, 36e5) || !this.limit('lem:' + e, 5, 36e5)) return json({ ok: false, error: 'slow' }, 429);
+      const c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      this.sql.exec('INSERT OR REPLACE INTO code(email,code,exp,tries) VALUES(?,?,?,0)', e, c, now + 15 * 6e4); return json({ ok: true, email: e, code: c }); }
+    if (op === 'lfinish') { const e = String(b.email || '').trim().toLowerCase(), r = this.sql.exec('SELECT * FROM code WHERE email=?', e).toArray()[0];
+      if (!r || r.exp < now || r.tries >= 5) return json({ ok: false, error: 'expired' }, 400);
+      if (String(b.code || '').trim() !== r.code) { this.sql.exec('UPDATE code SET tries=tries+1 WHERE email=?', e); return json({ ok: false, error: 'wrong' }, 400); }
+      this.sql.exec('DELETE FROM code WHERE email=?', e);
+      if (!this.sql.exec('SELECT email FROM u WHERE email=?', e).toArray()[0]) this.sql.exec('INSERT INTO u(email,created,trial_end) VALUES(?,?,?)', e, now, now + 14 * 864e5);
+      const id = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+      this.sql.exec('INSERT INTO sess(id,email,at) VALUES(?,?,?)', id, e, now); return json({ ...this.state(this.sql.exec('SELECT * FROM u WHERE email=?', e).toArray()[0]), session: id }); }
+    if (op === 'me') { const u = this.who(b.session); return u ? json(this.state(u)) : json({ ok: false }, 401); }
+    if (op === 'logout') { this.sql.exec('DELETE FROM sess WHERE id=?', String(b.session || '')); return json({ ok: true }); }
+    if (op === 'use') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); const st = this.state(u); if (st.active) return json({ ok: true, allowed: true });
+      const day = new Date().toISOString().slice(0, 10), n = u.uday === day ? u.un : 0; if (n >= 1) return json({ ok: true, allowed: false });
+      this.sql.exec('UPDATE u SET uday=?, un=? WHERE email=?', day, n + 1, u.email); return json({ ok: true, allowed: true, left: 0 }); }
+    if (op === 'routes') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); if (Array.isArray(b.routes)) { const t = JSON.stringify(b.routes.slice(0, 50)); if (t.length < 60000) this.sql.exec('UPDATE u SET routes=? WHERE email=?', t, u.email); } return json({ ok: true, routes: JSON.parse(this.sql.exec('SELECT routes FROM u WHERE email=?', u.email).toArray()[0].routes || '[]') }); }
+    if (op === 'setpro') { this.sql.exec('UPDATE u SET pro_key=?, pro_ok=? WHERE email=?', String(b.key || ''), b.ok ? 1 : 0, String(b.email || '')); return json({ ok: true }); }
+    if (op === 'acct') { const u = this.who(b.session); return u ? json({ ok: true, email: u.email, key: u.pro_key }) : json({ ok: false }, 401); }
     if (op === 'confirm') { const r = this.sql.exec('SELECT id FROM r WHERE tok=?', String(b.tok || '')).toArray()[0]; if (!r) return json({ ok: false }); this.sql.exec('UPDATE r SET ok=1 WHERE id=?', r.id); return json({ ok: true }); }
     if (op === 'off') { this.sql.exec('DELETE FROM r WHERE tok=?', String(b.tok || '')); return json({ ok: true }); }
-    if (op === 'list') return json({ r: this.sql.exec('SELECT * FROM r WHERE ok=1 ORDER BY id LIMIT 1000').toArray() });
+    if (op === 'list') return json({ r: this.sql.exec('SELECT r.* FROM r JOIN u ON u.email=r.email WHERE r.ok=1 AND (u.pro_ok=1 OR u.trial_end>?) ORDER BY r.id LIMIT 1000', now).toArray() });
     if (op === 'mark') { this.sql.exec('UPDATE r SET lastday=? WHERE id=?', String(b.day), +b.id); return json({ ok: true }); }
     return json({ ok: false }, 404);
   }
@@ -49,9 +76,28 @@ async function send(env, to, subject, text, domain) {
 export async function sgApi(req, env, url, cors, apiBase, domain) {
   const op = url.pathname.split('/').pop();
   const page = m => new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sidegust</title><body style="font-family:system-ui;background:#0b0f14;color:#e8edf3;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:22px;font-weight:800;margin-bottom:10px">Sidegust</div><p>${m}</p><p><a style="color:#ffb020" href="${APP}">Open Sidegust</a></p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  const J = (o, st = 200) => cors(req, new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
+  if (['login', 'verify', 'me', 'logout', 'use', 'routes', 'pro'].includes(op)) {
+    if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
+    if (req.method !== 'POST') return J({ ok: false }, 405);
+    const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); b.ip = req.headers.get('CF-Connecting-IP') || '?';
+    if (op === 'login') { const r = await sgDO(env, 'lstart', b); if (!r.ok) return J(r, r.error === 'slow' ? 429 : 400);
+      const sent = await send(env, r.email, `Your Sidegust code: ${r.code}`, `Your Sidegust sign-in code is:\n\n${r.code}\n\nIt works for 15 minutes. If you did not ask for it, ignore this email.\n\nSidegust · Halewood Systems`, domain);
+      return J({ ok: sent }); }
+    if (op === 'verify') { const r = await sgDO(env, 'lfinish', b); return J(r, r.ok ? 200 : 400); }
+    if (op === 'pro') { const a = await sgDO(env, 'acct', b); if (!a.ok) return J(a, 401);
+      if (!SG_PID) return J({ ok: false, error: 'soon' }, 400);
+      const key = String(b.key || a.key || '').trim(); if (!key) return J({ ok: false, error: 'nokey' }, 400);
+      const v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: SG_PID, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null);
+      if (!v) return J({ ok: false, error: 'net' }, 502);
+      const p = v.purchase || {}, ok = !!(v.success && !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at);
+      await sgDO(env, 'setpro', { email: a.email, key, ok }); return J({ ok, error: ok ? undefined : 'invalid' }, ok ? 200 : 400); }
+    const r = await sgDO(env, op, b); return J(r, r.ok === false ? 401 : 200);
+  }
   if (op === 'new') {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     const b = JSON.parse(await req.text().catch(() => '{}') || '{}'); b.ip = req.headers.get('CF-Connecting-IP') || '?';
+    const me = await sgDO(env, 'me', { session: b.session }); if (!me.ok) return J({ ok: false, error: 'login' }, 401); if (!me.active) return J({ ok: false, error: 'pro' }, 402); b.email = me.email;
     const r = await sgDO(env, 'new', b);
     if (r.ok) {
       const sent = await send(env, r.email, 'Confirm your Sidegust route check', `Tap the link to get a weather check for your route "${String(b.nm || '').slice(0, 80) || 'route'}" one hour before you leave (${b.dep}):\n\n${apiBase}/sg/confirm?t=${r.tok}\n\nIf you did not ask for this, ignore this email.\n\nSidegust · Halewood Systems`, domain);
