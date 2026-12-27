@@ -528,7 +528,7 @@ const UNITS={wind:[['km/h',v=>v],['kt',v=>v*0.539957],['m/s',v=>v/3.6],['mph',v=
   temp:[['°C',v=>v],['°F',v=>v*9/5+32]],cur:[['m/s',v=>v],['kt',v=>v*1.94384],['km/h',v=>v*3.6]],rain:[['mm/h',v=>v]],racc:[['mm',v=>v],['in',v=>v/25.4]],radar:[['',v=>v]],sat:[['',v=>v]],gibs:[['',v=>v]],vis:[['km',v=>v/1000],['mi',v=>v/1609.34]],fz:[['m',v=>v],['ft',v=>v*3.28084]],thr:[['m/s',v=>v],['kt',v=>v*1.94384],['ft/min',v=>v*196.85]],uv:[['UV',v=>v]],wave:[['m',v=>v],['ft',v=>v*3.28084]],period:[['s',v=>v]],pct:[['%',v=>v]],soil:[['%',v=>v]],pm:[['µg/m³',v=>v]],aqi:[['EAQI',v=>v]],pres:[['hPa',v=>v]],cape:[['J/kg',v=>v]],snow:[['cm',v=>v]],ptype:[['',v=>v]]};
 const PTK=['ptNone','ptRain','ptSnow','ptFz','ptIce','ptMix'],PTC=['','#3e96e8','#eef0fa','#e83a54','#ee9628','#aa78e6'];
 const unitOf=kind=>UNITS[kind][S.unit[kind]||0];
-const fmt=(kind,v,wu=true)=>{if(v==null||v!==v)return'–';if(kind==='ptype')return t(PTK[Math.round(v)]||'ptNone');if(kind==='aqi'&&wu)return Math.round(v)+' · '+aqT('aqB')[aqBand(v,true)];const[u,f]=unitOf(kind);const x=f(v);
+const fmt=(kind,v,wu=true)=>{if(v==null||v!==v)return'–';if(kind==='ptype')return t(PTK[Math.round(v)]||'ptNone');if(kind==='aqi'&&wu)return(v>=99.5?'100+':Math.round(v))+' · '+aqT('aqB')[aqBand(v>=99.5?101:v,true)];const[u,f]=unitOf(kind);const x=f(v);
   const s=kind==='rain'||kind==='wave'||kind==='vis'||kind==='cur'||kind==='thr'?(x<10?x.toFixed(1):Math.round(x)):Math.round(x);return wu?(kind==='temp'?s+u.replace('C','C').replace('F','F'):s+' '+u):s;};
 
 const TC={n:0,group:null,list:[]};let PAYSEL='y';
