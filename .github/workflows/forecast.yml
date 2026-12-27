@@ -126,6 +126,11 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes' && (steps.icon2i.outcome == 'failure' || steps.icon2i.outcome == 'skipped')
         run: |
           if [ -d /tmp/lastsite/data/icon2i ]; then rm -rf site/data/icon2i && cp -r /tmp/lastsite/data/icon2i site/data/icon2i; echo "Reused last ICON-2I"; fi
+      - name: Air quality layers (CAMS global PM2.5 + European AQI via Open-Meteo open data)
+        if: steps.fresh.outputs.skip != 'yes'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: pip install -q numpy scipy omfiles && python -u cams_build.py
       - name: Ocean currents (NOAA RTOFS)
         if: steps.fresh.outputs.skip != 'yes' && steps.reuse.outputs.reused != 'yes'
         continue-on-error: true
