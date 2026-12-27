@@ -22,6 +22,8 @@ jobs:
           {const el=await p.$('[data-l="pm25"]');if(el){await el.click();await p.waitForTimeout(5000);
             console.log('pm stats',await p.evaluate(()=>{const c=window.__wr.S.cur;if(!c||!c.x)return 'no x';const a=c.x.a;let n=0,s=0,l=0;for(let i=0;i<a.length;i++){if(a[i]>-0.15){n++;s+=a[i];}}return 'cells '+(n/a.length).toFixed(3)+' mean '+(s/n).toFixed(1);}));
             for(const [x,y] of [[640,450],[300,300],[900,500]]){await p.mouse.move(x,y);await p.waitForTimeout(400);console.log('readout',x,y,await p.evaluate(()=>document.getElementById('readout').textContent));}}}
+          {const el=await p.$('[data-l="aqi"]');await el.click();await p.waitForTimeout(5000);for(const [x,y] of [[640,450],[900,500]]){await p.mouse.move(x,y);await p.waitForTimeout(400);console.log('aqi readout',await p.evaluate(()=>document.getElementById('readout').textContent));}
+            await p.evaluate(()=>window.__wr.showStep(window.__wr.S.meta.steps.length-3));await p.waitForTimeout(5000);console.log('late step toast:',await p.evaluate(()=>document.body.innerText.includes('5 days')));await p.evaluate(()=>window.__wr.showStep(2));await p.waitForTimeout(3000);}
           console.log('last step', await p.evaluate(async()=>{const w=window.__wr;return w.S.meta.steps.length+' cams '+w.S.meta.cams;}));
           for(const m of ['ecmwf','gfs']){await p.evaluate(m=>{window.__wr.switchModel(m);},m).catch(e=>console.log('sw err',e));await p.waitForTimeout(5000);
             console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,w.S.layer,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
