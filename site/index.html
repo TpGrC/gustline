@@ -138,7 +138,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 .stats div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}
 .stats span{color:var(--dim)}
 .stats b{font-weight:600;white-space:nowrap}
-.sunmoon span{font-size:12px;line-height:1.25}
+.sunmoon{gap:4px 10px}.sunmoon span{font-size:12px;line-height:1.25;min-width:0}.sunmoon b{font-size:13px;padding-left:4px}
 .sec{font-weight:600;margin:12px 0 6px}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .days div{padding:5px 0;border-radius:7px;background:var(--panel2);font-size:11px}
@@ -1363,18 +1363,18 @@ function moonDay(lat,lon,day){const t0=new Date(day);t0.setHours(0,0,0,0);let pa
     if(pa!==null){if(!rise&&pa<0.0023&&a>=0.0023)rise=t;if(!set&&pa>=0.0023&&a<0.0023)set=t;}pa=a;}return{rise,set};}
 function moonNext(from){let p=MOON.phase(from),full=null,nw=null;
   for(let h=1;h<=24*31&&!(full&&nw);h++){const t=new Date(from.getTime()+h*36e5),q=MOON.phase(t);if(!full&&p<0.5&&q>=0.5)full=t;if(!nw&&p>0.9&&q<0.1)nw=t;p=q;}return{full,nw};}
-const SM_T={en:{title:'Sun & moon',dawn:'First light',dusk:'Last light',len:'Day length',noon:'Solar noon',gm:'Golden hour (morning)',ge:'Golden hour (evening)',bm:'Blue hour (morning)',be:'Blue hour (evening)',
+const SM_T={en:{title:'Sun & moon',dawn:'First light',dusk:'Last light',len:'Day length',noon:'Solar noon',gh:'Golden hour (morning · evening)',bh:'Blue hour (morning · evening)',
     moon:'Moon',mrise:'Moonrise',mset:'Moonset',full:'Next full moon',nw:'Next new moon',vs:'vs yesterday',polarDay:'Sun does not set today',polarNight:'Sun does not rise today',
     note:'Golden hour: sun between 6° above and 4° below the horizon; blue hour: 4° to 6° below; first/last light: civil twilight (6° below). Local times of your device. Calculated, approx. ±2 min.',
     ph:['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']},
-  el:{title:'Ήλιος & σελήνη',dawn:'Πρώτο φως',dusk:'Τελευταίο φως',len:'Διάρκεια ημέρας',noon:'Ηλιακό μεσημέρι',gm:'Χρυσή ώρα (πρωί)',ge:'Χρυσή ώρα (βράδυ)',bm:'Μπλε ώρα (πρωί)',be:'Μπλε ώρα (βράδυ)',
+  el:{title:'Ήλιος & σελήνη',dawn:'Πρώτο φως',dusk:'Τελευταίο φως',len:'Διάρκεια ημέρας',noon:'Ηλιακό μεσημέρι',gh:'Χρυσή ώρα (πρωί · βράδυ)',bh:'Μπλε ώρα (πρωί · βράδυ)',
     moon:'Σελήνη',mrise:'Ανατολή σελήνης',mset:'Δύση σελήνης',full:'Επόμενη πανσέληνος',nw:'Επόμενη νέα σελήνη',vs:'από χθες',polarDay:'Ο ήλιος δεν δύει σήμερα',polarNight:'Ο ήλιος δεν ανατέλλει σήμερα',
     note:'Χρυσή ώρα: ήλιος από 6° πάνω έως 4° κάτω από τον ορίζοντα· μπλε ώρα: 4° έως 6° κάτω· πρώτο/τελευταίο φως: πολιτικό λυκόφως (6° κάτω). Τοπική ώρα της συσκευής σας. Υπολογισμός, περίπου ±2 λεπτά.',
     ph:['Νέα σελήνη','Αύξων μηνίσκος','Πρώτο τέταρτο','Αύξουσα σελήνη','Πανσέληνος','Φθίνουσα σελήνη','Τελευταίο τέταρτο','Φθίνων μηνίσκος']}};
 function sunMoonHTML(d){try{
   const L=SM_T[LANG]||SM_T.en,lat=d._lat,lon=d._lon,now=new Date(),s=smDay(lat,lon,now),y=smDay(lat,lon,new Date(now.getTime()-864e5));
   const p=n=>String(n).padStart(2,'0'),hm=x=>x?p(x.getHours())+':'+p(x.getMinutes()):'–',rng=(a,b)=>a&&b?hm(a)+'–'+hm(b):'–';
-  const dl=m=>Math.floor(m/60)+'h '+p(Math.round(m%60))+'m',diff=Math.round(s.len-y.len);
+  const el=LANG==='el',dl=m=>Math.floor(m/60)+(el?' ώρ. ':'h ')+p(Math.round(m%60))+(el?' λ.':'m'),diff=Math.round(s.len-y.len);
   const ph=MOON.phase(now),ill=Math.round((1-Math.cos(ph*2*Math.PI))/2*100),pi=Math.round(ph*8)%8,mic=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][pi];
   const md=moonDay(lat,lon,now),nx=moonNext(now),dd=x=>x?x.toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'}):'–';
   // 24 h strip: night / blue / golden / day
@@ -1386,12 +1386,12 @@ function sunMoonHTML(d){try{
   const polar=!s.rise&&!s.set?(s.maxAlt>0?L.polarDay:L.polarNight):'';
   return`<div class="sec">☀️ ${L.title}</div>${strip}${polar?`<div style="font-size:13px;margin-bottom:6px">${polar}</div>`:''}<div class="stats sunmoon">
     <div><span>${L.dawn}</span><b>${hm(s.dawn)}</b></div><div><span>${L.dusk}</span><b>${hm(s.dusk)}</b></div>
-    <div><span>${L.len}</span><b>${dl(s.len)}${s.len>0&&s.len<1440&&y.len>0&&y.len<1440?` <small style="color:var(--dim);font-weight:400">${diff>=0?'+':'−'}${Math.abs(diff)}m</small>`:''}</b></div><div><span>${L.noon}</span><b>${hm(s.noon)} · ${Math.round(s.maxAlt)}°</b></div>
-    <div><span>${L.gm}</span><b>${rng(s.gm0,s.gm1)}</b></div><div><span>${L.ge}</span><b>${rng(s.ge0,s.ge1)}</b></div>
-    <div><span>${L.bm}</span><b>${rng(s.dawn,s.gm0)}</b></div><div><span>${L.be}</span><b>${rng(s.ge1,s.dusk)}</b></div>
+    <div style="grid-column:1/-1"><span>${L.len}</span><b>${dl(s.len)}${s.len>0&&s.len<1440&&y.len>0&&y.len<1440?` <small style="color:var(--dim);font-weight:400">${diff===0?'±0':(diff>0?'+':'−')+Math.abs(diff)}${el?' λ.':'m'}</small>`:''}</b></div><div style="grid-column:1/-1"><span>${L.noon}</span><b>${hm(s.noon)} · ${Math.round(s.maxAlt)}°</b></div>
+    <div style="grid-column:1/-1"><span>🟧 ${L.gh}</span><b>${rng(s.gm0,s.gm1)} · ${rng(s.ge0,s.ge1)}</b></div>
+    <div style="grid-column:1/-1"><span>🟦 ${L.bh}</span><b>${rng(s.dawn,s.gm0)} · ${rng(s.ge1,s.dusk)}</b></div>
     <div style="grid-column:1/-1"><span>${L.moon}</span><b>${mic} ${L.ph[pi]} · ${ill}%</b></div>
     <div><span>${L.mrise}</span><b>${hm(md.rise)}</b></div><div><span>${L.mset}</span><b>${hm(md.set)}</b></div>
-    <div><span>${L.full}</span><b>🌕 ${dd(nx.full)}</b></div><div><span>${L.nw}</span><b>🌑 ${dd(nx.nw)}</b></div>
+    <div style="grid-column:1/-1"><span>${L.full}</span><b>🌕 ${dd(nx.full)}</b></div><div style="grid-column:1/-1"><span>${L.nw}</span><b>🌑 ${dd(nx.nw)}</b></div>
   </div><small style="display:block;color:var(--dim);font-size:11px;margin:-4px 0 8px;line-height:1.35">${L.note}</small>`;
 }catch(e){return'';}}
 /* ---------- fishing forecast: moon (solunar), pressure trend, wind, waves ---------- */
