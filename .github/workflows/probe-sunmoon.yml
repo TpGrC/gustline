@@ -1,0 +1,29 @@
+name: Live check sun & moon block
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > c.js <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch();
+          for(const lang of ['en','el']){const ctx=await b.newContext({viewport:{width:1280,height:900},timezoneId:'Europe/Athens'});const p=await ctx.newPage();const errs=[];
+          p.on('pageerror',e=>errs.push(String(e)));const v=Date.now();
+          await p.goto('https://windrova.com/?noxmas=1&lang='+lang+'&v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(5000);
+          await p.evaluate(()=>window.__wr.openForecast(37.98,23.73));await p.waitForTimeout(8000);
+          console.log(lang,'sunmoon:',await p.evaluate(()=>{const s=document.querySelector('#panel .sunmoon');return s?s.innerText.replace(/\n/g,' | '):'MISSING';}));
+          await p.evaluate(()=>{const s=document.querySelector('.sunmoon');if(s)s.scrollIntoView();});await p.screenshot({path:'shot_'+lang+'.png'});
+          if(lang==='en'){await p.evaluate(()=>window.__wr.closePanel());
+            for(const k of ['temp','rain','gustx','wind']){const el=await p.$(`[data-l="${k}"]`);if(el){await el.click();await p.waitForTimeout(4000);console.log('layer',k,await p.evaluate(()=>window.__wr.S.layer));}}
+            for(const m of ['ecmwf','gfs']){await p.evaluate(m=>window.__wr.switchModel(m),m);await p.waitForTimeout(5000);console.log('switch',m,await p.evaluate(()=>{const w=window.__wr,c=w.S.cur;return [w.S.model,w.S.layer,c&&c.u&&c.u.a?c.u.a.length:'no-u'].join(' ');}));}
+            await p.screenshot({path:'shot_map.png'});}
+          console.log(lang,'errors:',errs.join(' | ')||'none');await ctx.close();}
+          await b.close();})();
+          JS
+          node c.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shot, path: 'shot*.png' }
