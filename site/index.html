@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
 <title>Windrova — Live wind, weather &amp; waves map</title>
-<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, gustiness (gust minus mean wind), rain, rain totals, precipitation type (rain, snow, freezing rain), temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, low, medium and high clouds, soil moisture, air quality (PM2.5 and European AQI forecast maps), waves, swell, wind waves, sea currents and dozens more layers, forecasts up to 15 days and a 46-day monthly outlook (ECMWF), from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations and ocean buoys with a chart of their last 24 hours, public webcams near any point, a weather archive for any date since 1940, alerts by email or phone notification when your spot gets the weather you want or the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, NO₂ and SO₂ pollution satellite maps, satellite snow cover and sea ice, air quality and pollen forecasts for any point and AI weather answers.">
+<meta name="author" content="Halewood Systems"><meta name="description" content="Windrova is a fast live weather map: wind, gusts, gustiness (gust minus mean wind), rain, rain totals, precipitation type (rain, snow, freezing rain), temperature, new snow, feels-like, wind chill, UV index, thermals, cloud base, low, medium and high clouds, soil moisture, air quality (PM2.5 and European AQI forecast maps), waves, swell, wind waves, sea currents and dozens more layers, forecasts up to 15 days and a 46-day monthly outlook (ECMWF), from 8 models (ECMWF, GFS, ICON, GEM, ICON-EU 7 km for Europe, AROME high-resolution for France, ICON-D2 2.2 km for Germany and the Alps, ICON-2I 2.2 km for Italy and the Adriatic), a Smart forecast that blends all models tuned on live stations, live airport stations and ocean buoys with a chart of their last 24 hours, public webcams near any point, sunrise, sunset, golden hour, blue hour and moon phase for any point, a weather archive for any date since 1940, alerts by email or phone notification when your spot gets the weather you want or the forecast for your day changes, radar, satellite, lightning, hurricanes, earthquakes, fires, NO₂ and SO₂ pollution satellite maps, satellite snow cover and sea ice, air quality and pollen forecasts for any point and AI weather answers.">
 <link rel="canonical" href="https://windrova.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Windrova"><meta property="og:url" content="https://windrova.com/">
 <meta property="og:title" content="Windrova — Live wind, weather &amp; waves map"><meta property="og:description" content="Live wind animation, rain, temperature and sea waves worldwide. ECMWF, GFS &amp; GEM models, live satellite and lightning. Free, in 13 languages.">
@@ -138,6 +138,7 @@ body:not(.sales) #donBtn{margin-left:auto}
 .stats div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}
 .stats span{color:var(--dim)}
 .stats b{font-weight:600;white-space:nowrap}
+.sunmoon span{font-size:12px;line-height:1.25}
 .sec{font-weight:600;margin:12px 0 6px}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .days div{padding:5px 0;border-radius:7px;background:var(--panel2);font-size:11px}
@@ -1183,6 +1184,7 @@ function renderPanel(d){
     <div><span>${t('uv')}</span><b>${dy.uv_index_max&&dy.uv_index_max[0]!=null?Math.round(dy.uv_index_max[0]):'–'}</b></div>
 
   </div>${sea?`<div class="stats marine"><div><span>${t('waveH')}</span><b>${arrow(sea.wave_direction)} ${fmt('wave',sea.wave_height)} · ${Math.round(sea.wave_period||0)} s</b></div>${sea.swell_height!=null?`<div><span>${t('swell')}</span><b>${arrow(sea.swell_direction)} ${fmt('wave',sea.swell_height)} · ${Math.round(sea.swell_period||0)} s</b></div>`:''}${sea.wind_wave_height!=null?`<div><span>${t('windWaves')}</span><b>${arrow(sea.wind_wave_direction)} ${fmt('wave',sea.wind_wave_height)}</b></div>`:''}</div>`:''}
+  ${sunMoonHTML(d)}
   ${d._fish?fishHTML(d._fish):''}
   ${d._tide?tideHTML(d._tide):''}
   ${d._past?pastHTML(d._past):''}
@@ -1345,6 +1347,53 @@ function pastHTML(D){
   return `<div class="sec">${t('past7')}</div><div class="days">${D.time.map((d,i)=>`<div><span>${new Date(d+'T12:00').toLocaleDateString(LOC(),{weekday:'short'})}</span><div class="mx">${fmt('temp',D.temperature_2m_max[i])}</div><div class="mn">${fmt('temp',D.temperature_2m_min[i])}</div><small style="color:#5ec8ff">${D.precipitation_sum[i]>0.05?D.precipitation_sum[i].toFixed(1)+'mm':'–'}</small></div>`).join('')}</div>`;
 }
 /* tide (sea level incl. tides) + ocean currents + sea temperature at a point, Open-Meteo Marine */
+/* ---------- sun & moon: twilight, golden/blue hour, day length, moon phase/rise/set (computed in the browser, no outside service) ---------- */
+function sunAlt(date,lat,lon){const r=Math.PI/180,d=date/864e5-0.5+2440588-2451545,M=r*(357.5291+0.98560028*d),C=r*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M)),
+  L=M+C+r*102.9372+Math.PI,e=r*23.4397,dec=Math.asin(Math.sin(L)*Math.sin(e)),ra=Math.atan2(Math.sin(L)*Math.cos(e),Math.cos(L)),H=r*(280.16+360.9856235*d)+r*lon-ra,phi=r*lat;
+  return Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H))/r;}
+function smDay(lat,lon,day){const t0=new Date(day);t0.setHours(0,0,0,0);const st=2,A=[],T=[];
+  for(let m=0;m<=1440;m+=st){const t=new Date(t0.getTime()+m*6e4);T.push(t);A.push(sunAlt(t,lat,lon));}
+  const cross=(h,up)=>{for(let i=1;i<A.length;i++){if(up?(A[i-1]<h&&A[i]>=h):(A[i-1]>=h&&A[i]<h)){const f=(h-A[i-1])/(A[i]-A[i-1]);return new Date(T[i-1].getTime()+f*st*6e4);}}return null;};
+  let mx=0;for(let i=1;i<A.length;i++)if(A[i]>A[mx])mx=i;
+  const rise=cross(-0.833,true),set=cross(-0.833,false),up=A.filter(a=>a>=-0.833).length;
+  return{A,T,rise,set,dawn:cross(-6,true),dusk:cross(-6,false),gm0:cross(-4,true),gm1:cross(6,true),ge0:cross(6,false),ge1:cross(-4,false),
+    noon:T[mx],maxAlt:A[mx],len:up<=1?0:(up>=A.length-1?1440:(rise&&set&&set>rise?(set-rise)/6e4:up*st))};}
+function moonDay(lat,lon,day){const t0=new Date(day);t0.setHours(0,0,0,0);let pa=null,rise=null,set=null;
+  for(let m=0;m<=1440;m+=5){const t=new Date(t0.getTime()+m*6e4),a=MOON.pos(t,lat,lon).alt;
+    if(pa!==null){if(!rise&&pa<0.0023&&a>=0.0023)rise=t;if(!set&&pa>=0.0023&&a<0.0023)set=t;}pa=a;}return{rise,set};}
+function moonNext(from){let p=MOON.phase(from),full=null,nw=null;
+  for(let h=1;h<=24*31&&!(full&&nw);h++){const t=new Date(from.getTime()+h*36e5),q=MOON.phase(t);if(!full&&p<0.5&&q>=0.5)full=t;if(!nw&&p>0.9&&q<0.1)nw=t;p=q;}return{full,nw};}
+const SM_T={en:{title:'Sun & moon',dawn:'First light',dusk:'Last light',len:'Day length',noon:'Solar noon',gm:'Golden hour (morning)',ge:'Golden hour (evening)',bm:'Blue hour (morning)',be:'Blue hour (evening)',
+    moon:'Moon',mrise:'Moonrise',mset:'Moonset',full:'Next full moon',nw:'Next new moon',vs:'vs yesterday',polarDay:'Sun does not set today',polarNight:'Sun does not rise today',
+    note:'Golden hour: sun between 6° above and 4° below the horizon; blue hour: 4° to 6° below; first/last light: civil twilight (6° below). Local times of your device. Calculated, approx. ±2 min.',
+    ph:['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']},
+  el:{title:'Ήλιος & σελήνη',dawn:'Πρώτο φως',dusk:'Τελευταίο φως',len:'Διάρκεια ημέρας',noon:'Ηλιακό μεσημέρι',gm:'Χρυσή ώρα (πρωί)',ge:'Χρυσή ώρα (βράδυ)',bm:'Μπλε ώρα (πρωί)',be:'Μπλε ώρα (βράδυ)',
+    moon:'Σελήνη',mrise:'Ανατολή σελήνης',mset:'Δύση σελήνης',full:'Επόμενη πανσέληνος',nw:'Επόμενη νέα σελήνη',vs:'από χθες',polarDay:'Ο ήλιος δεν δύει σήμερα',polarNight:'Ο ήλιος δεν ανατέλλει σήμερα',
+    note:'Χρυσή ώρα: ήλιος από 6° πάνω έως 4° κάτω από τον ορίζοντα· μπλε ώρα: 4° έως 6° κάτω· πρώτο/τελευταίο φως: πολιτικό λυκόφως (6° κάτω). Τοπική ώρα της συσκευής σας. Υπολογισμός, περίπου ±2 λεπτά.',
+    ph:['Νέα σελήνη','Αύξων μηνίσκος','Πρώτο τέταρτο','Αύξουσα σελήνη','Πανσέληνος','Φθίνουσα σελήνη','Τελευταίο τέταρτο','Φθίνων μηνίσκος']}};
+function sunMoonHTML(d){try{
+  const L=SM_T[LANG]||SM_T.en,lat=d._lat,lon=d._lon,now=new Date(),s=smDay(lat,lon,now),y=smDay(lat,lon,new Date(now.getTime()-864e5));
+  const p=n=>String(n).padStart(2,'0'),hm=x=>x?p(x.getHours())+':'+p(x.getMinutes()):'–',rng=(a,b)=>a&&b?hm(a)+'–'+hm(b):'–';
+  const dl=m=>Math.floor(m/60)+'h '+p(Math.round(m%60))+'m',diff=Math.round(s.len-y.len);
+  const ph=MOON.phase(now),ill=Math.round((1-Math.cos(ph*2*Math.PI))/2*100),pi=Math.round(ph*8)%8,mic=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][pi];
+  const md=moonDay(lat,lon,now),nx=moonNext(now),dd=x=>x?x.toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'}):'–';
+  // 24 h strip: night / blue / golden / day
+  const col=a=>a<-6?'#0d1a33':a<-4?'#2a4f9e':a<6?'#f0a23c':'#8ccdf5';let segs='',last=null,x0=0;const n=s.A.length-1;
+  for(let i=0;i<=n;i++){const c=i<n?col(s.A[i]):null;if(c!==last){if(last!==null)segs+=`<rect x="${(x0/n*100).toFixed(2)}" y="0" width="${((i-x0)/n*100+0.05).toFixed(2)}" height="10" fill="${last}"/>`;last=c;x0=i;}}
+  const nm=((now-s.T[0])/864e5*100);
+  const strip=`<svg viewBox="0 0 100 14" preserveAspectRatio="none" style="width:100%;height:18px;display:block;border-radius:4px;margin:2px 0 4px">${segs}<rect x="${Math.min(99.4,Math.max(0,nm)).toFixed(2)}" y="0" width="0.6" height="14" fill="#fff"/></svg>
+  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:6px"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>`;
+  const polar=!s.rise&&!s.set?(s.maxAlt>0?L.polarDay:L.polarNight):'';
+  return`<div class="sec">☀️ ${L.title}</div>${strip}${polar?`<div style="font-size:13px;margin-bottom:6px">${polar}</div>`:''}<div class="stats sunmoon">
+    <div><span>${L.dawn}</span><b>${hm(s.dawn)}</b></div><div><span>${L.dusk}</span><b>${hm(s.dusk)}</b></div>
+    <div><span>${L.len}</span><b>${dl(s.len)}${s.len>0&&s.len<1440&&y.len>0&&y.len<1440?` <small style="color:var(--dim);font-weight:400">${diff>=0?'+':'−'}${Math.abs(diff)}m</small>`:''}</b></div><div><span>${L.noon}</span><b>${hm(s.noon)} · ${Math.round(s.maxAlt)}°</b></div>
+    <div><span>${L.gm}</span><b>${rng(s.gm0,s.gm1)}</b></div><div><span>${L.ge}</span><b>${rng(s.ge0,s.ge1)}</b></div>
+    <div><span>${L.bm}</span><b>${rng(s.dawn,s.gm0)}</b></div><div><span>${L.be}</span><b>${rng(s.ge1,s.dusk)}</b></div>
+    <div style="grid-column:1/-1"><span>${L.moon}</span><b>${mic} ${L.ph[pi]} · ${ill}%</b></div>
+    <div><span>${L.mrise}</span><b>${hm(md.rise)}</b></div><div><span>${L.mset}</span><b>${hm(md.set)}</b></div>
+    <div><span>${L.full}</span><b>🌕 ${dd(nx.full)}</b></div><div><span>${L.nw}</span><b>🌑 ${dd(nx.nw)}</b></div>
+  </div><small style="display:block;color:var(--dim);font-size:11px;margin:-4px 0 8px;line-height:1.35">${L.note}</small>`;
+}catch(e){return'';}}
 /* ---------- fishing forecast: moon (solunar), pressure trend, wind, waves ---------- */
 const MOON={rad:Math.PI/180,
   pos(date,lat,lon){const r=this.rad,d=date/864e5-0.5+2440588-2451545,L=r*(218.316+13.176396*d),M=r*(134.963+13.064993*d),F=r*(93.272+13.229350*d),
