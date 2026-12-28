@@ -13,7 +13,7 @@ jobs:
           (async()=>{const b=await chromium.launch();
           for(const lang of ['en','el']){const ctx=await b.newContext({viewport:{width:1280,height:900},timezoneId:'Europe/Athens'});const p=await ctx.newPage();const errs=[];
           p.on('pageerror',e=>errs.push(String(e)));const v=Date.now();
-          await p.goto('https://windrova.com/?noxmas=1&lang='+lang+'&v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(5000);
+          await p.goto('https://windrova.com/?noxmas=1&capture=1&lang='+lang+'&v='+v,{waitUntil:'networkidle',timeout:60000}).catch(()=>{});await p.waitForTimeout(5000);
           await p.evaluate(()=>window.__wr.openForecast(37.98,23.73));await p.waitForTimeout(8000);
           console.log(lang,'sunmoon:',await p.evaluate(()=>{const s=document.querySelector('#panel .sunmoon');return s?s.innerText.replace(/\n/g,' | '):'MISSING';}));
           await p.evaluate(()=>{const s=document.querySelector('.sunmoon');if(s)s.scrollIntoView();});await p.screenshot({path:'shot_'+lang+'.png'});
