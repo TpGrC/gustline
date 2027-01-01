@@ -1,7 +1,7 @@
 // sidegust.com: serves the Sidegust pages that live on halewoodsystems.com/sidegust/
 const ORIGIN = 'https://halewoodsystems.com';
 const SHARED = ['/img/', '/assets/', '/favicon'];
-const SG_FP = ['0E:D6:02:1C:B0:C7:BC:4D:CF:BE:1F:51:BF:16:29:A1:86:DF:D0:A7:C1:24:5D:6C:09:A8:5E:CC:DA:48:F5:C1'];
+const SG_FP = ['0E:D6:02:1C:B0:C7:BC:4D:CF:BE:1F:51:BF:16:29:A1:86:DF:D0:A7:C1:24:5D:6C:09:A8:5E:CC:DA:48:F5:C1', 'CE:17:EE:A0:7B:8A:1D:6B:67:2D:0F:0F:DA:C0:DA:4A:87:0A:15:E4:44:BA:16:D3:5F:C8:1E:CC:AC:77:8D:B1'];
 const TEXT = /text\/|javascript|json|xml|manifest/;
 function rewrite(t) {
   return t.replace(/https:\/\/(www\.)?halewoodsystems\.com\/sidegust\//g, 'https://sidegust.com/')
