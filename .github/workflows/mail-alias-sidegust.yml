@@ -1,0 +1,18 @@
+name: Sidegust mail alias
+on: { workflow_dispatch: {} }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { T: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
+        run: |
+          H="Authorization: Bearer $T"
+          Z=$(curl -s -H "$H" "https://api.cloudflare.com/client/v4/zones?name=sidegust.com" | jq -r '.result[0].id')
+          echo "zone found: $([ -n "$Z" ] && [ "$Z" != null ] && echo yes || echo no)"
+          curl -s -H "$H" "https://api.cloudflare.com/client/v4/zones/$Z/email/routing/rules" | jq -c '{ok:.success, err:.errors, rules:[.result[]?|{m:[.matchers[]?|.value // .type], a:[.actions[]?|.type], on:.enabled}]}'
+          curl -s -H "$H" "https://api.cloudflare.com/client/v4/zones/$Z/email/routing/rules/catch_all" | jq -c '{ok:.success, m:.result.matchers, a:[.result.actions[]?|.type], on:.result.enabled}'
+          HAS=$(curl -s -H "$H" "https://api.cloudflare.com/client/v4/zones/$Z/email/routing/rules" | jq '[.result[]?|.matchers[]?|select(.value=="admin@sidegust.com")]|length')
+          if [ "$HAS" = "0" ]; then
+            curl -s -X POST -H "$H" -H "Content-Type: application/json" "https://api.cloudflare.com/client/v4/zones/$Z/email/routing/rules" \
+              -d '{"name":"admin","enabled":true,"matchers":[{"type":"literal","field":"to","value":"admin@sidegust.com"}],"actions":[{"type":"forward","value":["halewoodsystems@gmail.com"]}]}' | jq -c '{ok:.success, err:.errors}'
+          else echo "admin rule exists"; fi
