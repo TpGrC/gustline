@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.halewoodsystems.sidegust'
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.halewoodsystems.sidegust"
+        minSdk 24; targetSdk 35; versionCode 1; versionName "1.0.0"
+        resValue "string", "app_name", "Sidegust"
+        resValue "string", "launch_url", "https://sidegust.com/app/"
+        resValue "string", "asset_statements", '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "web", "site": "https://sidegust.com" } }]'
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
