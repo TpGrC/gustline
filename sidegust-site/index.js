@@ -1,6 +1,7 @@
 // sidegust.com: serves the Sidegust pages that live on halewoodsystems.com/sidegust/
 const ORIGIN = 'https://halewoodsystems.com';
 const SHARED = ['/img/', '/assets/', '/favicon'];
+const SG_FP = ['0E:D6:02:1C:B0:C7:BC:4D:CF:BE:1F:51:BF:16:29:A1:86:DF:D0:A7:C1:24:5D:6C:09:A8:5E:CC:DA:48:F5:C1'];
 const TEXT = /text\/|javascript|json|xml|manifest/;
 function rewrite(t) {
   return t.replace(/https:\/\/(www\.)?halewoodsystems\.com\/sidegust\//g, 'https://sidegust.com/')
@@ -11,6 +12,7 @@ export default {
     const u = new URL(req.url);
     if (u.hostname.startsWith('www.') || u.protocol === 'http:') return Response.redirect('https://sidegust.com' + u.pathname + u.search, 301);
     const p = u.pathname;
+    if (p === '/.well-known/assetlinks.json') return new Response(JSON.stringify([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.halewoodsystems.sidegust', sha256_cert_fingerprints: SG_FP } }]), { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
     if (p === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://sidegust.com/sitemap.xml\n', { headers: { 'content-type': 'text/plain' } });
     if (p === '/sitemap.xml') {
       const sm = await fetch(ORIGIN + '/sitemap.xml').then(r => r.text()).catch(() => '');
