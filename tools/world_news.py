@@ -9,7 +9,7 @@ BASE = 'https://windrova.com/news/'
 now = dt.datetime.now(dt.timezone.utc)
 
 REGIONS = [
- ('USA', 'us', [('New York', 40.71, -74.01), ('Chicago', 41.88, -87.63), ('Miami', 25.76, -80.19), ('Dallas', 32.78, -96.80), ('Denver', 39.74, -104.99), ('Los Angeles', 34.05, -118.24), ('Seattle', 47.61, -122.33), ('Atlanta', 33.75, -84.39), ('Minneapolis', 44.98, -93.27), ('Boston', 42.36, -71.06)]),
+ ('USA', 'us', [('New York', 40.71, -74.01), ('Chicago', 41.88, -87.63), ('Miami', 25.76, -80.19), ('Dallas', 32.78, -96.80), ('Denver', 39.74, -104.99), ('Los Angeles', 34.05, -118.24), ('Seattle', 47.61, -122.33), ('Atlanta', 33.75, -84.39), ('Minneapolis', 44.98, -93.27), ('Boston', 42.36, -71.06), ('San Francisco', 37.77, -122.42), ('Sacramento', 38.58, -121.49), ('Houston', 29.76, -95.37), ('New Orleans', 29.95, -90.07), ('Buffalo', 42.89, -78.88), ('Salt Lake City', 40.76, -111.89), ('Portland', 45.52, -122.68), ('Washington DC', 38.91, -77.04)]),
  ('Canada', 'ca', [('Toronto', 43.65, -79.38), ('Montreal', 45.50, -73.57), ('Vancouver', 49.28, -123.12), ('Calgary', 51.05, -114.07), ('Winnipeg', 49.90, -97.14)]),
  ('UK and Ireland', 'uk', [('London', 51.51, -0.13), ('Manchester', 53.48, -2.24), ('Edinburgh', 55.95, -3.19), ('Cardiff', 51.48, -3.18), ('Belfast', 54.60, -5.93), ('Dublin', 53.35, -6.26)]),
  ('Europe', 'europe', [('Paris', 48.86, 2.35), ('Berlin', 52.52, 13.40), ('Madrid', 40.42, -3.70), ('Rome', 41.90, 12.50), ('Amsterdam', 52.37, 4.90), ('Vienna', 48.21, 16.37), ('Warsaw', 52.23, 21.01), ('Stockholm', 59.33, 18.07), ('Athens', 37.98, 23.73), ('Istanbul', 41.01, 28.98), ('Lisbon', 38.72, -9.14), ('Bucharest', 44.43, 26.10)]),
@@ -175,7 +175,9 @@ def main():
             d = t0 + dt.timedelta(days=i)
             if True:
                 slug = f'severe-{typ}-{re.sub("[^a-z0-9]+", "-", c["name"].lower())}-{d.isoformat()}'
-                title = f'{txt[0].upper() + txt[1:]} on {fdate(d)}'
+                short = {'snow': f'about {round(c["snow"])} cm of snow', 'wind': f'gusts to {round(c["gust"])} km/h ({mph(c["gust"])} mph)', 'rain': f'about {round(c["rain"])} mm of rain',
+                         'heat': f'up to {round(c["tmax"])}°C ({F(c["tmax"])}°F)', 'cold': f'down to {round(c["tmin"])}°C ({F(c["tmin"])}°F)'}[typ]
+                title = f'{c["name"]} {dict(snow="snow forecast", wind="wind forecast", rain="heavy rain forecast", heat="heat forecast", cold="cold forecast")[typ]} {fdate(d)}: {short}'
                 body = (f'<h1>{html.escape(title)}</h1><p class="meta">Updated {now.strftime("%d %b %Y %H:%M")} UTC · Windrova</p><div class="alert">⚠️ {html.escape(txt[0].upper() + txt[1:])} expected on {fdate(d)}.</div>'
                         f'<p class="lead">{html.escape(city_line(c))}</p>' + MAP(c['lat'], c['lon'], 6, {'snow': 'nsnow', 'wind': 'gust', 'rain': 'rain', 'heat': 'temp', 'cold': 'temp'}[typ])
                         + '<a class="cta" href="/">Follow it on the live map →</a>' + NOTE)

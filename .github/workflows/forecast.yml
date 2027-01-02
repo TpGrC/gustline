@@ -163,3 +163,7 @@ jobs:
         if: github.event_name == 'push'
         continue-on-error: true
         run: sleep 180 && python tools/indexnow.py
+      - name: Tell search engines about fresh weather news (IndexNow)
+        if: github.event_name != 'push' && steps.fresh.outputs.skip != 'yes'
+        continue-on-error: true
+        run: sleep 120 && python tools/indexnow.py news
