@@ -144,6 +144,10 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes'
         continue-on-error: true
         run: python tools/greek_news.py && python tools/world_news.py
+      - name: Shared Halewood Systems strip on every page
+        if: steps.fresh.outputs.skip != 'yes'
+        continue-on-error: true
+        run: python tools/brand_footer.py site
       - name: Publish to the gh-pages branch
         if: steps.fresh.outputs.skip != 'yes'
         env:

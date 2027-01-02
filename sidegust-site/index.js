@@ -20,6 +20,7 @@ export default {
       if (!urls.includes('https://sidegust.com/')) urls.unshift('https://sidegust.com/');
       return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(x => `<url><loc>${x}</loc></url>`).join('\n') + '\n</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
+    if (/^\/(legal|about|contact)(\/|$)/.test(p)) return Response.redirect(ORIGIN + p, 301);
     const target = SHARED.some(s => p.startsWith(s)) ? ORIGIN + p : ORIGIN + '/sidegust' + p;
     let r = await fetch(target + u.search, { headers: { 'user-agent': req.headers.get('user-agent') || '' }, redirect: 'manual', cf: { cacheTtl: 120 } });
     if (r.status >= 300 && r.status < 400) {
