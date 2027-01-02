@@ -11,6 +11,21 @@ export const SG_FPID = 'YOLIosu_VCuhhH2K1LwZ4g==';
 export const SG_CPID = 'tFX_0akunragfIvWupUPQQ==';
 // owner accounts: always full Pro
 const OWNERS = ['halewoodsystems@gmail.com', 'thomaslipknot1@gmail.com'];
+// early testers (Jan 2027): SHA-256 of personal keys that give Pro for good; each key works for one account
+const VIP_KEYS = [
+  '59f166f98c840e59eb8e71150dbdc557de5c8f1e25561a6aaed67072bbe77e84',
+  '3f6253c2cf135e3470389cd0d67d8b57e220e83ca9308ef920fd12bdf1230fb0',
+  'e592935ad09a7c3954e8cb9a21215cb0beb580e1c09d61f056b6f008a14f74d1',
+  'eda3ce9fbcd7b6306602de5634d86013d997a8fbde36ea74ca508a86be8baca1',
+  'cadbf708d3b552714e7bcfd9dca98863bbd21e3c9017c2fe150a4012ad113f6e',
+  '987f3f5f7cf887f76c66635c9af75b8555abe9ed03275fae97a9bbb04e749549',
+  'c0e6ad82eb83aca02986f1cf42e8e3d104a9e57cc50f879f40ce3f9d839ea866',
+  '733989f48602e39d9daa008d79e3e827aca7de17b68d2c7110575d7c03fdce4f',
+  '2acb9c796d1ca9dcedf8e4413e49a394644f99eab17f2f827144700f7617ec98',
+  'd121f3d72d8c50d4400fee341feeecc88c6883dcd4b22f411f5d8562cd8ad38d',
+  'a617ac96ee506a557f692c88b0de4bc741bbfd84b0b3c3d87f94da9dd887d749',
+  'fcda407c7e754dbf50bd4c14d6cd23b39db4e10d8b8d79e1d7745e4fcf90ddb6',
+];
 
 export class Sidegust {
   constructor(ctx) {
@@ -19,7 +34,8 @@ export class Sidegust {
       CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);
       CREATE TABLE IF NOT EXISTS u(email TEXT PRIMARY KEY, created INTEGER, trial_end INTEGER, pro_key TEXT, pro_ok INTEGER DEFAULT 0, routes TEXT, uday TEXT, un INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS code(email TEXT PRIMARY KEY, code TEXT, exp INTEGER, tries INTEGER DEFAULT 0);
-      CREATE TABLE IF NOT EXISTS sess(id TEXT PRIMARY KEY, email TEXT, at INTEGER);`);
+      CREATE TABLE IF NOT EXISTS sess(id TEXT PRIMARY KEY, email TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS vip(h TEXT PRIMARY KEY, email TEXT);`);
     try { this.sql.exec('ALTER TABLE u ADD COLUMN pw TEXT'); } catch (e) {}
     try { this.sql.exec('ALTER TABLE code ADD COLUMN pw TEXT'); } catch (e) {}
     for (const c of ["u ADD COLUMN kind TEXT DEFAULT 'driver'", 'u ADD COLUMN fleet TEXT', 'u ADD COLUMN frep TEXT', 'u ADD COLUMN fday TEXT', 'code ADD COLUMN kind TEXT', 'u ADD COLUMN fmax INTEGER DEFAULT 0', 'u ADD COLUMN fkey TEXT']) { try { this.sql.exec('ALTER TABLE ' + c); } catch (e) {} }
@@ -110,6 +126,7 @@ export class Sidegust {
       const day = new Date().toISOString().slice(0, 10), n = u.uday === day ? u.un : 0; if (n >= 1) return json({ ok: true, allowed: false });
       this.sql.exec('UPDATE u SET uday=?, un=? WHERE email=?', day, n + 1, u.email); return json({ ok: true, allowed: true, left: 0 }); }
     if (op === 'routes') { const u = this.who(b.session); if (!u) return json({ ok: false }, 401); if (Array.isArray(b.routes)) { const t = JSON.stringify(b.routes.slice(0, 50)); if (t.length < 60000) this.sql.exec('UPDATE u SET routes=? WHERE email=?', t, u.email); } return json({ ok: true, routes: JSON.parse(this.sql.exec('SELECT routes FROM u WHERE email=?', u.email).toArray()[0].routes || '[]') }); }
+    if (op === 'vipuse') { this.sql.exec('INSERT OR IGNORE INTO vip(h,email) VALUES(?,?)', String(b.h), String(b.email)); return json({ ok: this.sql.exec('SELECT email FROM vip WHERE h=?', String(b.h)).toArray()[0].email === b.email }); }
     if (op === 'setpro') { this.sql.exec('UPDATE u SET pro_key=?, pro_ok=? WHERE email=?', String(b.key || ''), b.ok ? 1 : 0, String(b.email || '')); return json({ ok: true }); }
     if (op === 'acct') { const u = this.who(b.session); return u ? json({ ok: true, email: u.email, key: u.pro_key }) : json({ ok: false }, 401); }
     if (op === 'confirm') { const r = this.sql.exec('SELECT id FROM r WHERE tok=?', String(b.tok || '')).toArray()[0]; if (!r) return json({ ok: false }); this.sql.exec('UPDATE r SET ok=1 WHERE id=?', r.id); return json({ ok: true }); }
@@ -162,6 +179,8 @@ export async function sgApi(req, env, url, cors, apiBase, domain) {
     if (op === 'pro') { const a = await sgDO(env, 'acct', b); if (!a.ok) return J(a, 401);
       if (!SG_PID) return J({ ok: false, error: 'soon' }, 400);
       const key = String(b.key || a.key || '').trim(); if (!key) return J({ ok: false, error: 'nokey' }, 400);
+      const vh = hex(await crypto.subtle.digest('SHA-256', enc.encode(key.toUpperCase())));
+      if (VIP_KEYS.includes(vh)) { const g = await sgDO(env, 'vipuse', { h: vh, email: a.email }); if (g.ok) await sgDO(env, 'setpro', { email: a.email, key, ok: true }); return J({ ok: g.ok, error: g.ok ? undefined : 'used' }, g.ok ? 200 : 400); }
       let v = null; for (const pid of [SG_PID, SG_CPID]) { v = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: pid, license_key: key, increment_uses_count: 'false' }) }).then(r => r.json()).catch(() => null); if (v && v.success) break; }
       if (!v) return J({ ok: false, error: 'net' }, 502);
       const p = v.purchase || {}, ok = !!(v.success && !p.refunded && !p.chargebacked && !p.disputed && !p.subscription_ended_at && !p.subscription_failed_at && !p.subscription_cancelled_at);
