@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free wind forecast widget for your website | Windrova</title>
+<meta name="description" content="Add a free live wind forecast widget to your kite school, surf shop, sailing club or marina website. Wind and gusts in knots, km/h, m/s or mph. Copy, paste, done.">
+<link rel="canonical" href="https://windrova.com/widget/"><link rel="icon" href="/logo.svg" type="image/svg+xml"><meta name="theme-color" content="#0d1117">
+<meta property="og:title" content="Free wind forecast widget for your website"><meta property="og:image" content="https://windrova.com/og-image.png">
+<style>
+:root{color-scheme:dark}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0d1117;color:#e9eef3}
+a{color:#4da3ff}header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08)}header a{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:700}
+main{max-width:860px;margin:0 auto;padding:22px 18px 40px}h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.02em}.sub{color:#93a0ad;margin:0 0 22px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:#93a0ad;margin:12px 0 5px}input,select,textarea{width:100%;box-sizing:border-box;background:#161d26;color:#e9eef3;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;font:inherit}
+textarea{height:96px;font-family:ui-monospace,Menlo,monospace;font-size:12px}.row{display:flex;gap:10px}.row>div{flex:1}
+button{margin-top:10px;background:linear-gradient(135deg,#4da3ff,#2f6df0);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;font:inherit;cursor:pointer}
+iframe{border:0;border-radius:14px;width:100%;max-width:400px;height:230px;background:#0d1117}p{line-height:1.6;color:#c9d4df}h2{font-size:18px;margin:30px 0 8px}
+</style></head><body>
+<header><a href="/"><img src="/logo.svg" width="28" height="28" alt="">Windrova</a></header>
+<main><h1>Free wind forecast widget</h1>
+<p class="sub">Show live wind and gusts for your spot on your own website. For kite and windsurf schools, surf shops, sailing clubs, marinas and beach bars. Free, no sign-up, no ads.</p>
+<div class="grid"><div>
+<label>Spot</label><select id="spot"><option value="">Custom location…</option></select>
+<label>Name shown</label><input id="name" value="Tarifa">
+<div class="row"><div><label>Latitude</label><input id="lat" value="36.01"></div><div><label>Longitude</label><input id="lon" value="-5.60"></div></div>
+<div class="row"><div><label>Units</label><select id="u"><option value="kn">Knots</option><option value="kmh">km/h</option><option value="ms">m/s</option><option value="mph">mph</option></select></div>
+<div><label>Theme</label><select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></div></div>
+<label>Copy this code into your website</label><textarea id="code" readonly></textarea><button id="copy">Copy code</button>
+</div><div><label>Preview</label><iframe id="pv" title="Wind widget preview"></iframe></div></div>
+<h2>Live examples</h2><p>Same free widget, different places and styles. Every one of these is live.</p>
+<div class="grid">
+<div><p><b>Kite school</b> · Tarifa, knots, dark</p><iframe loading="lazy" title="Tarifa wind" src="/embed/?lat=36.013&lon=-5.604&name=Tarifa&u=kn"></iframe></div>
+<div><p><b>Marina</b> · Piraeus, knots, light</p><iframe loading="lazy" title="Piraeus wind" src="/embed/?lat=37.937&lon=23.640&name=Piraeus%20Marina&u=kn&theme=light"></iframe></div>
+<div><p><b>Hotel / holiday rental</b> · Mykonos, km/h</p><iframe loading="lazy" title="Mykonos wind" src="/embed/?lat=37.446&lon=25.329&name=Mykonos&u=kmh"></iframe></div>
+<div><p><b>Local news site</b> · Lake Garda, m/s, light</p><iframe loading="lazy" title="Lake Garda wind" src="/embed/?lat=45.877&lon=10.857&name=Lake%20Garda&u=ms&theme=light"></iframe></div>
+</div>
+<h2>Who uses it</h2><p>Kite, windsurf and sailing schools, marinas and yacht charters, beach hotels and holiday rentals, paragliding clubs, local news and tourism sites, farmers' cooperatives. Free, no sign-up, no ads in the widget. A small "Windrova" link sits at the bottom.</p>
+<h2>How it works</h2><p>Paste the code where you want the widget, like any YouTube embed. It shows the wind now, gusts, direction and the next 24 hours, and updates every time someone opens your page. Forecast data comes from MET Norway (CC BY 4.0).</p>
+<h2>Need more?</h2><p>The full <a href="/">Windrova live map</a> has animated wind, rain and temperature worldwide. <a rel="nofollow" href="/?go=premium">Windrova Premium</a> adds waves and swell, satellite, lightning and hurricane tracking.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);let spots=[];
+function upd(){const q=new URLSearchParams({lat:(+$('lat').value).toFixed(3),lon:(+$('lon').value).toFixed(3),name:$('name').value,u:$('u').value});if($('theme').value==='light')q.set('theme','light');
+const src='https://windrova.com/embed/?'+q.toString();$('pv').src='/embed/?'+q.toString();
+$('code').value='<iframe src="'+src.replace(/&/g,'&amp;')+'" width="400" height="230" style="border:0;border-radius:14px;max-width:100%" loading="lazy" title="Wind forecast by Windrova"></iframe>';}
+$('spot').onchange=()=>{const s=spots.find(x=>x[4]===$('spot').value);if(s){$('name').value=s[0];$('lat').value=s[2];$('lon').value=s[3];}upd();};
+['name','lat','lon','u','theme'].forEach(i=>$(i).addEventListener('change',upd));
+$('copy').onclick=()=>{$('code').select();(navigator.clipboard?navigator.clipboard.writeText($('code').value):Promise.resolve(document.execCommand('copy'))).then(()=>{$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy code',1500);});};
+fetch('/spots/list.json').then(r=>r.json()).then(l=>{spots=l.sort((a,b)=>a[0].localeCompare(b[0]));$('spot').insertAdjacentHTML('beforeend',spots.map(s=>'<option value="'+s[4]+'">'+s[0].replace(/</g,'&lt;')+' ('+s[1]+')</option>').join(''));
+const want=new URLSearchParams(location.search).get('spot')||'tarifa-es';if(spots.some(s=>s[4]===want)){$('spot').value=want;$('spot').onchange();}else upd();}).catch(upd);
+</script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1ae1639f8474498a89536545d9edbd7e"}'></script></body></html>

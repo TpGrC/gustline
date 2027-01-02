@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wind forecast widget | Windrova</title><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0d1117;color:#e9eef3;font-size:13px}
+body.light{background:#fff;color:#14202b}body.light .bar{background:#eef2f6}body.light .mut{color:#5b6875}
+.w{padding:12px 14px;height:100vh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now{font-size:28px;font-weight:800;margin:6px 0 8px}.now small{font-size:13px;font-weight:500}.mut{color:#93a0ad}
+.bars{display:flex;gap:3px;align-items:flex-end;flex:1;min-height:60px}.b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px}
+.bar{width:100%;border-radius:4px 4px 0 0;background:#1d2733;position:relative}.fill{position:absolute;bottom:0;left:0;right:0;border-radius:4px 4px 0 0}
+.ar{display:inline-block;font-size:11px}.ft{display:flex;justify-content:space-between;margin-top:6px;font-size:11px}a{color:#4da3ff;text-decoration:none;font-weight:600}
+</style></head><body><div class="w">
+<div class="top"><div class="nm" id="nm">Wind forecast</div><a id="lk" target="_blank" rel="noopener">Live map ↗</a></div>
+<div class="now" id="now">…</div><div class="bars" id="bars"></div>
+<div class="ft"><span class="mut" id="unit"></span><a href="https://windrova.com/" target="_blank" rel="noopener">Powered by Windrova</a></div></div>
+<script>
+(function(){const q=new URLSearchParams(location.search),lat=+q.get('lat'),lon=+q.get('lon'),name=q.get('name')||'Wind forecast',u=(q.get('u')||'kn').toLowerCase();
+if(q.get('theme')==='light')document.body.classList.add('light');
+const U={kn:[1.94384,'kn'],kmh:[3.6,'km/h'],ms:[1,'m/s'],mph:[2.23694,'mph']}[u]||[1.94384,'kn'],cv=v=>Math.round(v*U[0]);
+const col=k=>k<8?'#4aa3df':k<12?'#3cc5a0':k<18?'#7bd148':k<25?'#f1c40f':k<32?'#f39c12':'#e74c3c';
+const arrow=d=>'<span class="ar" style="transform:rotate('+(d+180)+'deg)">↑</span>',dirs=['N','NE','E','SE','S','SW','W','NW'];
+document.getElementById('nm').textContent=name;document.getElementById('unit').textContent='Wind & gusts, '+U[1];
+document.getElementById('lk').href='https://windrova.com/#'+lat.toFixed(2)+','+lon.toFixed(2)+',9,wind';
+if(!isFinite(lat)||!isFinite(lon)){document.getElementById('now').textContent='Add ?lat=…&lon=…';return;}
+const f=new Intl.DateTimeFormat('en',{hour:'2-digit',hour12:false});
+fetch('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat='+lat.toFixed(4)+'&lon='+lon.toFixed(4)).then(r=>r.json()).then(j=>{const ts=j.properties.timeseries,d=ts[0].data.instant.details;
+const kn0=d.wind_speed*1.94384;document.getElementById('now').innerHTML=cv(d.wind_speed)+' <small>'+U[1]+' '+arrow(d.wind_from_direction)+' '+dirs[Math.round(d.wind_from_direction/45)%8]+(d.wind_speed_of_gust!=null?' · gusts '+cv(d.wind_speed_of_gust):'')+'</small>';
+const pts=ts.slice(0,24).filter((x,i)=>i%2===0),mx=Math.max(...pts.map(x=>x.data.instant.details.wind_speed_of_gust||x.data.instant.details.wind_speed),5);
+document.getElementById('bars').innerHTML=pts.map(x=>{const e=x.data.instant.details,h=Math.max(6,e.wind_speed/mx*100),g=e.wind_speed_of_gust?e.wind_speed_of_gust/mx*100:h;
+return '<div class="b"><b>'+cv(e.wind_speed)+'</b><div class="bar" style="height:'+g+'%"><div class="fill" style="height:'+(h/g*100)+'%;background:'+col(e.wind_speed*1.94384)+'"></div></div>'+arrow(e.wind_from_direction)+'<span class="mut">'+f.format(new Date(x.time))+'</span></div>';}).join('');
+}).catch(()=>{document.getElementById('now').textContent='Forecast unavailable';});})();
+</script></body></html>
