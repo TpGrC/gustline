@@ -74,7 +74,7 @@ try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).the
 ${faq.map(([q, a]) => `<h2>${esc(q)}</h2><p>${esc(a)}</p>`).join('')}
 <h2>Weather and wind map</h2><p>The Windrova live map animates the wind everywhere on Earth, with gusts, rain, temperature, waves and 40+ more layers from 8 weather models, forecasts up to 15 days, live airport stations and ocean buoys. It is free and works on phones and computers.</p>
 <h2>Wind speed in big cities</h2><div class="near">${big.map(([n, s]) => `<a href="/weather/${s}/">${esc(n)}</a>`).join('')}<a href="/weather/">All 5,000 cities</a></div>
-</main><footer>Windrova · Halewood Systems · Wind data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) · <a href="/windy-alternative/">Windy alternative</a> · <a href="/privacy.html">Privacy</a></footer>
+</main><footer>Windrova · Halewood Systems · Wind data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) · <a href="/weather-map/">Live weather map</a> · <a href="/privacy.html">Privacy</a></footer>
 ${js}${BEACON}</body></html>`;
   fs.mkdirSync(path.join(SITE, 'wind-speed'), { recursive: true });
   fs.writeFileSync(path.join(SITE, 'wind-speed', 'index.html'), html); urls.push([url, '0.9']);

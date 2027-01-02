@@ -44,7 +44,7 @@ for L, t in T.items():
     html = f'''<!DOCTYPE html><html lang="{L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t["title"]} | Windrova</title><meta name="description" content="{t["desc"]}"><link rel="canonical" href="{url}">{alt}
 <meta property="og:title" content="{t["title"]}"><meta property="og:description" content="{t["desc"]}"><meta property="og:image" content="https://windrova.com/og-image.png"><meta property="og:url" content="{url}"><link rel="icon" href="/favicon.ico">
 <script type="application/ld+json">{ld}</script><style>{CSS}</style></head><body><header><a href="/">🌬️ Windrova</a></header><main><h1>{t["h1"]}</h1><p class="sub">{t["sub"]}</p><a class="cta" href="/">{t["open"]} →</a>
-<div class="nums">{nums}</div>{secs}<p style="margin-top:26px"><a class="cta" href="/">{t["open"]} →</a> <a href="/windy-alternative/">Windy alternative</a> · <a href="/embed/">Widget</a> · <a href="/spots/">Spots</a></p></main><footer>© Windrova · Halewood Systems</footer></body></html>'''
+<div class="nums">{nums}</div>{secs}<p style="margin-top:26px"><a class="cta" href="/">{t["open"]} →</a> <a href="/weather-map/">Live weather map</a> · <a href="/embed/">Widget</a> · <a href="/spots/">Spots</a></p></main><footer>© Windrova · Halewood Systems</footer></body></html>'''
     d = os.path.join(SITE, pre, 'features'); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'index.html'), 'w').write(html)
 # sitemap
