@@ -1,3 +1,5 @@
 name = "warsonar-live"
 main = "index.js"
 compatibility_date = "2026-10-01"
+workers_dev = true
+routes = [{ pattern = "live.windrova.com", custom_domain = true }]
